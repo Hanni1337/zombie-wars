@@ -1,15 +1,101 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="de">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0d10" />
-    <link rel="icon" href="data:," />
-    <title>Zombie Wars</title>
-    <link rel="stylesheet" href="/src/style.css" />
-  </head>
-  <body>
-    <canvas id="game" aria-label="Zombie Wars Spielfeld"></canvas>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<title>Nebelstadt</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#161c20">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/src/fonts.css">
+<style>
+:root{color-scheme:dark;--sky:#161c20;--fog:#6d7b7b;--bone:#e8dcb0;--blood:#b3202b;--ink:#0e1113}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;overscroll-behavior:none;background:linear-gradient(var(--sky),#2b3639 45%,#1a2023 46%,var(--ink));color:var(--bone);font:20px/1.2 'Jersey 15',ui-monospace,monospace;display:grid;justify-content:center}
+[hidden]{display:none!important}
+img{image-rendering:pixelated}
+#stage{position:relative;height:100%;width:min(100vw,calc(100vh*.62));overflow:hidden;background:var(--sky);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{position:absolute;left:0;top:0;image-rendering:pixelated}
+button{font:inherit;font-size:22px;color:var(--bone);background:#0e1113cc;border:3px solid #4c5a5c;padding:9px 18px;min-height:48px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--bone)}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid var(--bone);outline-offset:3px}
+button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e0594f #6d1018 #6d1018 #e0594f;padding:10px 34px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="stage" data-state="title">
+<canvas id="view" aria-label="Spielfeld"></canvas>
+
+<style>
+#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink)}
+#hud .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;padding:12px 12px 0;gap:8px}
+#hearts{display:flex;gap:2px;padding-top:5px}
+#hearts img{width:min(26px,5.4vw)}
+#score{font-size:40px;line-height:.9;text-align:center}
+#wave{text-align:center;color:#b9c4bf}
+#stop{pointer-events:auto;justify-self:end;width:48px;height:48px;padding:0;display:grid;place-content:center;grid-auto-flow:column;gap:5px}
+#stop i{width:5px;height:18px;background:var(--bone)}
+#next{margin:7px auto 0;width:46%;max-width:210px;height:8px;background:#0e1113b0;border:2px solid #0e1113}
+#fill{height:100%;background:var(--bone);width:0}
+#boss{margin:10px auto 0;width:82%;text-align:center;font-size:22px}
+#boss div{height:14px;background:#0e1113c0;border:3px solid #0e1113}
+#bossfill{display:block;height:100%;background:var(--blood);box-shadow:inset 0 3px #e0594f}
+#gates div{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1;color:#ccd5d0}
+#gates img{width:36px;margin-bottom:2px}
+#gates b{font-weight:400;font-size:clamp(15px,4.4vw,19px)}
+#gates span{font-size:clamp(14px,3.8vw,16px);opacity:.85;margin-top:1px}
+#gates .on{color:#fff4dc}
+#toast{position:absolute;left:0;right:0;top:36%;text-align:center;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;padding:0 12px}
+#toast.show{opacity:1;transform:none}
+#toast b{display:block;font:400 46px/1 'Jacquard 24','Jersey 15',serif;color:#f3ead0}
+#toast.red b{color:#ff6a5c;font-size:54px}
+</style>
+<div id="hud" hidden>
+  <div class="top"><div id="hearts" role="img"></div><div><div id="score">0</div><div id="wave">Welle 1</div></div><button id="stop" aria-label="Pause"><i></i><i></i></button></div>
+  <div id="next" aria-hidden="true"><div id="fill"></div></div>
+  <div id="boss" hidden><span id="bossname"></span><div><i id="bossfill"></i></div></div>
+  <div id="gates" hidden></div>
+  <div id="toast" aria-live="polite"></div>
+</div>
+
+<style>
+.sheet{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px}
+.sheet h1,.sheet h2{margin:0;font:400 clamp(60px,21vw,104px)/.9 'Jacquard 24','Jersey 15',serif;color:#f3ead0;text-shadow:0 4px 0 var(--ink),0 0 22px #0e1113}
+#stage .sheet h1{font-size:min(21vw,13vh,104px)}
+.sheet p{margin:0;text-shadow:0 2px 0 var(--ink),0 0 8px var(--ink)}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#title h1{margin-top:7vh}
+#title .foot{margin-top:auto;display:flex;gap:10px;align-items:center;padding-bottom:1vh}
+#t-best{margin-top:10px!important;max-width:15em}
+#pause,#over{justify-content:center;gap:18px;background:#0e1113b8}
+#over{background:linear-gradient(#0e1113d0,#2a080cd8)}
+#r-score{font-size:76px;line-height:.85;color:#fff4dc}
+#over dl{display:grid;grid-template-columns:repeat(3,minmax(72px,auto));gap:4px 18px;margin:0}
+#over dl div{display:flex;flex-direction:column-reverse}
+#over dd{margin:0;font-size:34px;line-height:1}
+#over dt{color:#b9c4bf}
+</style>
+<section id="title" class="sheet">
+  <h1>Nebelstadt</h1>
+  <p id="t-best"></p>
+  <div class="foot"><button id="go" class="main">Spielen</button><button data-mute>Ton ist an</button></div>
+</section>
+<section id="pause" class="sheet" hidden>
+  <h2>Pause</h2>
+  <button id="resume" class="main">Weiter</button>
+  <div class="row"><button id="restart">Neu starten</button><button data-mute>Ton ist an</button></div>
+</section>
+<section id="over" class="sheet" hidden>
+  <h2>Gefressen</h2>
+  <div><div id="r-score">0</div><p id="r-best"></p></div>
+  <dl><div><dt>Welle</dt><dd id="r-wave">0</dd></div><div><dt>Zombies</dt><dd id="r-kills">0</dd></div><div><dt>Bosse</dt><dd id="r-boss">0</dd></div></dl>
+  <button id="again" class="main">Nochmal</button>
+  <button id="home">Zum Titel</button>
+</section>
+</main>
+<noscript>Das Spiel braucht JavaScript.</noscript>
+<script type="module" src="/src/main.js"></script>
+</body>
 </html>

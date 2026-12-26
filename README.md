@@ -2,7 +2,9 @@
 
 Düsterer Pixel-Art-Shooter fürs Handy, der im Browser läuft. Du schiebst deine Figur mit dem Finger nach links und rechts, sie feuert von selbst, und die Zombies kommen auf dich zu.
 
-**Stand:** Grundgerüst mit Canvas im Hochformat und Fingersteuerung, noch mit Platzhalter-Grafik. Zombies, Schüsse, Tore, Bosse und Sound fehlen noch.
+**Stand:** Erstes MVP mit normalen und schnellen Zombies, Upgrade-Toren, Bossen, Pixel-Art-Stadt, Synth-Musik und lokalem Rekord. Der Titel im Spiel lautet vorerst „Nebelstadt“.
+
+**Spielen:** https://hanni1337.github.io/zombie-wars/
 
 - [Anforderungen](docs/anforderungen.md)
 - [Fahrplan](docs/fahrplan.md)
@@ -29,11 +31,19 @@ npm run dev
 
 | Datei | Inhalt |
 | --- | --- |
-| `src/main.ts` | Start und Spielschleife mit festem Zeitschritt |
-| `src/game.ts` | Spiellogik und Zeichnen |
-| `src/input.ts` | Fingersteuerung |
-| `src/config.ts` | Auflösung und Balancing-Werte |
+| `index.html` | Seite, Menüs und Anzeige |
+| `src/main.js` | Verbindet Logik, Bild, Ton und Bedienung |
+| `src/config.js` | Alle Balancing-Werte |
+| `src/game.js` | Spiellogik ohne Grafik und Ton |
+| `src/render.js`, `src/street.js`, `src/sprites.js` | Zeichnen |
+| `src/audio.js` | Musik und Geräusche, im Browser erzeugt |
+
+Der Spielcode liegt hier als kompiliertes JavaScript aus dem MVP. Der TypeScript-Quellcode soll ihn ersetzen.
 
 ## Veröffentlichen
 
-Jeder Push auf `main` wird gebaut. Sobald unter **Settings > Pages** als Quelle **GitHub Actions** gewählt ist, wird er auch auf GitHub Pages veröffentlicht.
+Jeder Push auf `main` wird gebaut und auf GitHub Pages veröffentlicht.
+
+## Schriften
+
+Eingebettet sind Jersey 15 und Jacquard 24, beide unter der [SIL Open Font License 1.1](https://openfontlicense.org).

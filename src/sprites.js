@@ -1,0 +1,222 @@
+// Alle Figuren werden beim Start aus Rechtecken und Ellipsen gezeichnet.
+// Umriss, Schatten und Lichtkante kommen automatisch dazu.
+export function canvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(h));
+    const g = c.getContext('2d', { willReadFrequently: false });
+    g.imageSmoothingEnabled = false;
+    return [c, g];
+}
+export class Pen {
+    g;
+    constructor(g) {
+        this.g = g;
+    }
+    r(x, y, w, h, col) { this.g.fillStyle = col; this.g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); return this; }
+    e(cx, cy, rx, ry, col) {
+        this.g.fillStyle = col;
+        for (let y = -Math.ceil(ry); y <= ry; y++) {
+            const w = rx * Math.sqrt(Math.max(0, 1 - (y / (ry + 0.3)) ** 2));
+            if (w > 0.3)
+                this.g.fillRect(Math.round(cx - w), Math.round(cy + y), Math.max(1, Math.round(w * 2)), 1);
+        }
+        return this;
+    }
+    line(x0, y0, x1, y1, col, w = 1) {
+        const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+        for (let i = 0; i <= n; i++)
+            this.r(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w, col);
+        return this;
+    }
+}
+// Zeichnet mit einem Pixel Rand, schattiert rechts/unten und zieht einen dunklen Umriss.
+function sprite(w, h, draw, outline = '#0b0c10') {
+    const [c, g] = canvas(w + 2, h + 2);
+    g.translate(1, 1);
+    draw(new Pen(g));
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const W = c.width, H = c.height, img = g.getImageData(0, 0, W, H), src = new Uint8ClampedArray(img.data), d = img.data;
+    const solid = (x, y) => x >= 0 && y >= 0 && x < W && y < H && src[(y * W + x) * 4 + 3] > 0;
+    const o = [parseInt(outline.slice(1, 3), 16), parseInt(outline.slice(3, 5), 16), parseInt(outline.slice(5, 7), 16)];
+    for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+            const i = (y * W + x) * 4;
+            if (solid(x, y)) {
+                const k = !solid(x + 1, y) || !solid(x, y + 1) ? 0.68 : !solid(x - 1, y) || !solid(x, y - 1) ? 1.22 : 1;
+                for (let n = 0; n < 3; n++)
+                    d[i + n] = src[i + n] * k;
+            }
+            else if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) {
+                d[i] = o[0];
+                d[i + 1] = o[1];
+                d[i + 2] = o[2];
+                d[i + 3] = 255;
+            }
+        }
+    g.putImageData(img, 0, 0);
+    return c;
+}
+function whiten(s) {
+    const [c, g] = canvas(s.width, s.height);
+    g.drawImage(s, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#fff2dc';
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+}
+const look = (frames, eyes, eye) => ({ frames, white: frames.map(whiten), eyes, eye });
+const BLOOD = '#8e1019', BLOOD_D = '#5c0a12', BONE = '#d9cfb4';
+// ---- Zombies, von vorn ----
+function walker(i) {
+    const skin = ['#97a58c', '#a89f90', '#8597a0', '#9fa57f'][i], dark = ['#66735f', '#776c62', '#596a74', '#6d7354'][i];
+    const shirt = ['#6d4a3f', '#4a5a72', '#8a8478', '#5a4668'][i], pants = ['#343b4a', '#4a4237', '#2f3640', '#3b3a36'][i];
+    const hair = ['#2c2522', '#6b5a44', '#1f2226', '#7d3b2a'][i];
+    const frames = [0, 1, 2, 3].map(f => sprite(18, 21, p => {
+        const a = [0, 1, 0, -1][f], up = f % 2, y = up;
+        // Beine
+        p.r(5, 14, 3, 6 - (a > 0 ? 2 : 0), pants).r(10, 14, 3, 6 - (a < 0 ? 2 : 0), pants);
+        p.r(4, 19 - (a > 0 ? 2 : 0), 4, 1, '#1a1a1c').r(10, 19 - (a < 0 ? 2 : 0), 4, 1, '#1a1a1c');
+        // Rumpf mit Rissen
+        p.r(5, 8 + y, 8, 7, shirt).r(4, 8 + y, 10, 2, shirt);
+        if (i === 0)
+            p.r(7, 11 + y, 3, 3, BLOOD).r(8, 12 + y, 1, 2, BONE);
+        if (i === 1)
+            p.r(8, 8 + y, 2, 6, '#c9c2ae').r(9, 9 + y, 1, 4, BLOOD);
+        if (i === 2)
+            p.r(5, 12 + y, 8, 3, skin).r(7, 13 + y, 4, 1, BLOOD_D);
+        if (i === 3)
+            p.r(10, 9 + y, 3, 4, BLOOD).r(6, 13 + y, 2, 2, dark);
+        // Arme greifen nach vorn
+        const l = 6 + a, r = 6 - a;
+        p.r(2, 9 + y, 2, l, i === 2 ? skin : shirt).r(1, 9 + y + l, 3, 2, skin);
+        if (i !== 3)
+            p.r(14, 9 + y, 2, r, i === 2 ? skin : shirt).r(14, 9 + y + r, 3, 2, skin);
+        else
+            p.r(14, 9 + y, 2, 3, shirt).r(14, 12 + y, 2, 1, BLOOD).r(14, 13 + y, 1, 1, BONE);
+        // Kopf
+        p.r(6, 1 + y, 6, 7, skin).r(5, 2 + y, 8, 4, skin);
+        if (i === 0)
+            p.r(5, 0 + y, 8, 2, hair).r(5, 2 + y, 1, 2, hair);
+        if (i === 1)
+            p.r(5, 0 + y, 7, 2, hair).r(12, 1 + y, 1, 5, hair).r(5, 1 + y, 1, 6, hair);
+        if (i === 2)
+            p.r(6, 0 + y, 3, 1, hair).r(10, 1 + y, 2, 2, BLOOD);
+        if (i === 3)
+            p.r(5, 0 + y, 8, 2, '#7a2f2a').r(5, 2 + y, 8, 1, '#561f1d');
+        p.r(6, 3 + y, 2, 2, '#1c1d1a').r(10, 3 + y, 2, 2, '#1c1d1a');
+        p.r(7, 6 + y, 4, 2, '#2a0b0d').r(8, 6 + y, 1, 1, BONE).r(10, 7 + y, 1, 2, BLOOD);
+    }));
+    return look(frames, [[-2, 17], [2, 17]], '#e9e2b8');
+}
+function runner(i) {
+    const skin = ['#d3c3ae', '#c9b3a5', '#cfc9ba', '#d8b9a6'][i], dark = '#93796c';
+    const cloth = ['#6b2026', '#2f3b45', '#6b2026', '#3d3a2e'][i];
+    const frames = [0, 1, 2, 3].map(f => sprite(18, 17, p => {
+        const a = [2, 0, -2, 0][f], y = f % 2;
+        p.r(6, 11, 2, 5 - Math.max(0, a), skin).r(10, 11, 2, 5 - Math.max(0, -a), skin);
+        p.r(5, 9 + y, 8, 3, cloth);
+        // eingefallener Brustkorb
+        p.r(6, 5 + y, 6, 5, skin).r(7, 6 + y, 1, 3, dark).r(10, 6 + y, 1, 3, dark).r(8, 8 + y, 2, 1, BLOOD);
+        // lange Krallen
+        p.line(5, 6 + y, 2, 9 + y + a, skin, 2).line(12, 6 + y, 15, 9 + y - a, skin, 2);
+        p.r(1, 11 + y + a, 1, 3, BONE).r(3, 11 + y + a, 1, 3, BONE).r(15, 11 + y - a, 1, 3, BONE).r(17, 11 + y - a, 1, 3, BONE);
+        // Kopf vorgereckt, Maul offen
+        p.r(6, 0 + y, 6, 6, skin).r(6, 2 + y, 2, 2, '#1d0d0e').r(10, 2 + y, 2, 2, '#1d0d0e').r(7, 4 + y, 4, 3, '#3a0a0f').r(7, 4 + y, 1, 1, BONE).r(10, 4 + y, 1, 1, BONE);
+        if (i % 2)
+            p.r(6, 0 + y, 4, 1, '#3a2b26');
+    }));
+    return look(frames, [[-2, 14], [2, 14]], '#ff4a3a');
+}
+function boss(i) {
+    const skin = ['#9a8f86', '#7f8f86', '#7a6a63'][i], dark = ['#6b5d57', '#54655d', '#4d3f3b'][i];
+    const frames = [0, 1, 2, 3].map(f => sprite(56, 50, p => {
+        const a = [0, 2, 0, -2][f], y = f % 2;
+        // Beine wie Säulen
+        p.r(15, 36, 11, 12 - Math.max(0, a), '#2d2c30').r(31, 36, 11, 12 - Math.max(0, -a), '#2d2c30');
+        p.r(13, 46 - Math.max(0, a), 14, 3, '#17171a').r(30, 46 - Math.max(0, -a), 14, 3, '#17171a');
+        // Werkzeug hinter dem Körper
+        if (i === 1)
+            p.r(50, 4 + a, 2, 38, '#5d4a36').r(47, 0 + a, 8, 9, '#7d858a').r(48, 9 + a, 6, 2, '#59626a').r(49, 1 + a, 4, 3, BLOOD);
+        // Leib und Schultern
+        p.e(28, 25 + y, 18, 14, skin).e(28, 17 + y, 21, 9, skin);
+        // Arme
+        p.e(8, 21 + y, 7, 8, skin).r(2, 22 + y, 8, 14 + a, skin).e(6, 38 + y + a, 5, 4, dark);
+        p.e(48, 21 + y, 7, 8, skin).r(46, 22 + y, 8, 14 - a, skin).e(50, 38 + y - a, 5, 4, dark);
+        if (i === 0) {
+            // Schlachter: blutige Schürze und Hackbeil
+            p.r(17, 18 + y, 22, 23, '#b9ad98').r(20, 14 + y, 3, 5, '#7c7264').r(33, 14 + y, 3, 5, '#7c7264');
+            p.e(26, 30 + y, 6, 6, BLOOD).e(34, 24 + y, 3, 4, BLOOD).r(24, 35 + y, 2, 6, BLOOD).r(31, 28 + y, 2, 10, BLOOD_D);
+            p.r(1, 34 + y + a, 3, 10, '#5d4a36').r(-1, 39 + y + a, 11, 9, '#a3abad').r(-1, 46 + y + a, 11, 2, BLOOD);
+        }
+        else if (i === 1) {
+            // Totengräber: Mantel und Rippen
+            p.r(11, 15 + y, 9, 26, '#2f3331').r(37, 15 + y, 9, 26, '#2f3331').r(9, 12 + y, 38, 4, '#3b413e');
+            for (let k = 0; k < 4; k++)
+                p.r(22, 20 + k * 4 + y, 13, 1, BONE).r(28, 19 + k * 4 + y, 1, 4, BONE);
+            p.r(23, 35 + y, 11, 4, BLOOD_D);
+        }
+        else {
+            // Heizer: glühender Bauch
+            p.e(28, 28 + y, 11, 10, '#26201f').e(28, 28 + y, 8, 7, '#8f2a12').e(28, 29 + y, 5, 4, '#e8742a').e(28, 30 + y, 3, 2, '#ffd58a');
+            p.r(20, 24 + y, 17, 1, '#26201f').r(20, 29 + y, 17, 1, '#26201f').r(24, 20 + y, 1, 17, '#26201f').r(32, 20 + y, 1, 17, '#26201f');
+            p.r(6, 12 + y, 3, 8, '#55585c').r(47, 12 + y, 3, 8, '#55585c');
+        }
+        // Kopf, tief zwischen den Schultern
+        p.e(28, 10 + y, 8, 8, skin).r(22, 8 + y, 5, 4, '#160d0e').r(30, 8 + y, 5, 4, '#160d0e');
+        p.r(23, 14 + y, 11, 4, '#2c090c');
+        for (let k = 0; k < 5; k++)
+            p.r(23 + k * 2 + (k > 2 ? 1 : 0), 14 + y + (k % 2) * 2, 1, 2, BONE);
+        if (i === 0)
+            p.r(21, 3 + y, 15, 2, '#5b4c46').r(33, 3 + y, 2, 6, BLOOD);
+        if (i === 1)
+            p.r(17, 3 + y, 23, 2, '#1d201f').r(21, -1 + y, 15, 5, '#262b29');
+        if (i === 2)
+            p.r(21, 3 + y, 15, 3, '#6a6d70').r(21, 5 + y, 15, 1, '#3c3e41');
+    }));
+    return look(frames, [[-4, 40], [4, 40]], '#ff3a2a');
+}
+// ---- Figur, von hinten ----
+function player() {
+    return [0, 1, 2, 3].map(f => sprite(18, 25, p => {
+        const a = [1, 0, -1, 0][f], y = f % 2;
+        p.r(5, 18, 3, 6 - Math.max(0, a) * 2, '#3a4048').r(10, 18, 3, 6 - Math.max(0, -a) * 2, '#3a4048');
+        p.r(5, 23 - Math.max(0, a) * 2, 3, 1, '#17181b').r(10, 23 - Math.max(0, -a) * 2, 3, 1, '#17181b');
+        // Gewehr
+        p.r(11, 0 + y, 2, 9, '#8a9197').r(11, 6 + y, 2, 5, '#6b4a30').r(11, 0 + y, 1, 2, '#c9d0d2');
+        // Mantel
+        p.r(4, 10 + y, 10, 9, '#5f5a4c').r(3, 11 + y, 12, 5, '#5f5a4c').r(5, 18 + y, 8, 2, '#4b473c');
+        // Arme am Gewehr
+        p.r(13, 8 + y, 2, 5, '#6d6757').r(12, 7 + y, 2, 2, '#d0a88a').r(3, 9 + y, 2, 5, '#6d6757');
+        // Rucksack mit Schlafrolle
+        p.r(5, 12 + y, 7, 6, '#7d5236').r(5, 11 + y, 7, 2, '#a58a5c').r(7, 14 + y, 3, 2, '#59371f');
+        // Kopf und roter Schal
+        p.r(5, 3 + y, 6, 6, '#3a2a22').r(4, 4 + y, 8, 3, '#3a2a22').r(4, 8 + y, 8, 2, '#b3202b').r(3, 9 + y, 2, 4 + Math.abs(a), '#b3202b');
+    }));
+}
+// ---- Symbole ----
+const HEART = (p, on) => {
+    const c = on ? '#c21f2c' : '#2c3134', l = on ? '#ef6a63' : '#3b4246';
+    p.r(1, 1, 4, 5, c).r(6, 1, 4, 5, c).r(0, 2, 11, 3, c).r(1, 5, 9, 1, c).r(2, 6, 7, 1, c).r(3, 7, 5, 1, c).r(4, 8, 3, 1, c).r(5, 9, 1, 1, c).r(2, 2, 2, 2, l);
+};
+const shell = (p, x, y, h = 8) => p.r(x, y + 2, 3, h - 2, '#c79a4a').r(x, y + 1, 3, 2, '#e8dcb0').r(x + 1, y, 1, 1, '#e8dcb0').r(x, y + h - 1, 3, 1, '#8a6428');
+const ICONS = {
+    rate: p => { shell(p, 2, 1); shell(p, 7, 3); shell(p, 12, 1); p.r(3, 11, 1, 4, '#c21f2c').r(8, 12, 1, 3, '#c21f2c').r(13, 11, 1, 4, '#c21f2c'); },
+    damage: p => { p.r(5, 5, 7, 9, '#c79a4a').r(5, 3, 7, 3, '#e8dcb0').r(6, 1, 5, 2, '#e8dcb0').r(7, 0, 3, 1, '#e8dcb0').r(5, 13, 7, 2, '#8a6428').r(6, 6, 1, 7, '#e8c884'); },
+    multi: p => { shell(p, 3, 3, 10); shell(p, 10, 3, 10); },
+    spread: p => { shell(p, 7, 6, 9); p.line(7, 6, 2, 1, '#e8dcb0', 2).line(9, 6, 13, 1, '#e8dcb0', 2).r(8, 0, 1, 5, '#e8dcb0'); },
+    pierce: p => { p.r(2, 6, 12, 4, '#7c8a78').r(6, 5, 4, 6, '#8e1019').r(7, 1, 2, 14, '#e8dcb0').r(5, 3, 6, 1, '#e8dcb0').r(6, 2, 4, 1, '#e8dcb0'); },
+    blast: p => { p.e(8, 8, 5, 5, '#c2481f').e(8, 8, 3, 3, '#ffd58a'); for (const [x, y] of [[1, 1], [13, 1], [1, 13], [13, 13], [7, 0], [7, 14], [0, 7], [14, 7]])
+        p.r(x, y, 2, 2, '#e8742a'); },
+    heal: p => { p.r(1, 4, 14, 10, '#d9cfb4').r(5, 2, 6, 2, '#8d8571').r(7, 6, 2, 6, '#c21f2c').r(5, 8, 6, 2, '#c21f2c'); },
+    bounty: p => { p.e(8, 6, 5, 5, '#d9cfb4').r(5, 11, 6, 3, '#d9cfb4').r(5, 5, 2, 3, '#17181b').r(9, 5, 2, 3, '#17181b').r(7, 11, 1, 3, '#17181b').r(9, 11, 1, 3, '#17181b'); },
+};
+export function buildSprites() {
+    const icons = {};
+    for (const [id, draw] of Object.entries(ICONS))
+        icons[id] = sprite(17, 16, draw).toDataURL();
+    return {
+        walker: [0, 1, 2, 3].map(walker), runner: [0, 1, 2, 3].map(runner), boss: [0, 1, 2].map(boss), player: player(), icons,
+        heart: sprite(11, 10, p => HEART(p, true)).toDataURL(), heartOff: sprite(11, 10, p => HEART(p, false)).toDataURL(),
+    };
+}

@@ -4,14 +4,21 @@
 
 Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und Sound spielbar ist.
 
-- [ ] **Grundgerüst:** TypeScript und Canvas im Hochformat, flüssig auf dem Handy (steht, Test auf echtem Handy fehlt)
-- [ ] **Figur:** Steuerung per Finger und Dauerfeuer mit Platzhalter-Grafik (Steuerung steht, Dauerfeuer fehlt)
-- [ ] **Zombies:** normale und schnelle Zombies in Wellen, Treffer, Punkte, Game Over
-- [ ] **Tore:** Auslöser über Abschüsse, Auswahl aus drei Upgrades
-- [ ] **Bosse:** alle paar Wellen einer, mit steigender Härte
-- [ ] **Look:** Pixel-Art-Figuren, verlassene Stadt, Nebel und Blut
-- [ ] **Sound:** Schüsse, Treffer und Synth-Musik, die bei Bossen anzieht
-- [ ] **Feinschliff:** Startbildschirm, lokaler Highscore, Balancing, Test auf echten Handys
+- [x] **Grundgerüst:** TypeScript und Canvas im Hochformat, flüssig auf dem Handy
+- [x] **Figur:** Steuerung per Finger und Dauerfeuer mit Platzhalter-Grafik
+- [x] **Zombies:** normale und schnelle Zombies in Wellen, Treffer, Punkte, Game Over
+- [x] **Tore:** Auslöser über Abschüsse, Auswahl aus drei Upgrades
+- [x] **Bosse:** alle paar Wellen einer, mit steigender Härte
+- [x] **Look:** Pixel-Art-Figuren, verlassene Stadt, Nebel und Blut
+- [x] **Sound:** Schüsse, Treffer und Synth-Musik, die bei Bossen anzieht
+- [ ] **Feinschliff:** Startbildschirm und lokaler Highscore stehen; offen sind Balancing und Test auf echten Handys
+
+### Feedback zum ersten MVP
+
+- [ ] Steuerung langsamer und weniger empfindlich
+- [ ] Zombies treffen nicht mehr von der Seite, unten am Bildschirm kann man ihnen ausweichen
+- [ ] Viel mehr Zombies, damit es sich nach Horden anfühlt
+- [ ] Mehr Abwechslung, das Spiel wirkt noch eintönig
 
 ## Version 2: Roguelite
 
