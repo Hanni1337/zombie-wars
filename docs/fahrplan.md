@@ -11,6 +11,7 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 - [x] **Bosse:** alle paar Wellen einer, mit steigender Härte
 - [x] **Look:** Pixel-Art-Figuren, verlassene Stadt, Nebel und Blut
 - [x] **Sound:** Schüsse, Treffer und Synth-Musik, die bei Bossen anzieht
+- [x] **Vollbild:** Knopf auf dem Startbildschirm und in der Pause, am Computer auch Taste F
 - [ ] **Feinschliff:** Startbildschirm und lokaler Highscore stehen; offen sind Balancing und Test auf echten Handys
 
 ### Feedback zum ersten MVP

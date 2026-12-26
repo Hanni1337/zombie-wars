@@ -4,6 +4,7 @@ import { Game } from './game.js';
 import { buildSprites } from './sprites.js';
 import { Renderer } from './render.js';
 import { Sound } from './audio.js';
+import { setupFullscreen, toggleFullscreen } from './fullscreen.ts';
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'), view = $('view');
 const spr = buildSprites(), render = new Renderer(view, spr), sound = new Sound();
@@ -41,8 +42,8 @@ function layout() {
         if (game.gate)
             game.gate.y += dy;
         game.h = H;
-        // Hinter Laden und Pause steht das Bild still, die neue Größe hat es gerade gelöscht.
-        if (state === 'pause' || state === 'shop')
+        // Hinter Laden, Pause und Unterschlupf nach der Runde steht das Bild still, die neue Größe hat es gerade gelöscht.
+        if (state === 'pause' || state === 'shop' || (state === 'base' && baseFrom === 'over'))
             render.draw(game, 0, 'play');
     }
 }
@@ -399,6 +400,8 @@ addEventListener('keydown', e => {
     }
     if (e.key === 'm')
         return setMute(!store.muted);
+    if (e.key === 'f' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)
+        return void toggleFullscreen();
     if (/^(Arrow(Left|Right)|a|d)$/.test(e.key)) {
         keys.add(e.key);
         if (state === 'play')
@@ -423,6 +426,9 @@ $('stop').onclick = () => pause();
 $('home').onclick = () => { titleScreen(); sound.setMood('title'); };
 for (const b of document.querySelectorAll('[data-mute]'))
     b.onclick = () => { sound.start(); setMute(!store.muted); };
+// Wer das Vollbild mitten in der Runde verlässt, bekommt eine Pause statt eines springenden Bildes.
+setupFullscreen(document.querySelectorAll('[data-full]'), on => { if (!on)
+    pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) {
     if (state === 'play')
         pause();

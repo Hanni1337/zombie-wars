@@ -36,6 +36,7 @@ npm run dev
 | `src/config.js` | Alle Balancing-Werte |
 | `src/game.js` | Spiellogik ohne Grafik und Ton |
 | `src/render.js`, `src/street.js`, `src/sprites.js` | Zeichnen |
+| `src/fullscreen.ts` | Vollbild ein- und ausschalten |
 | `src/audio.js` | Musik und Geräusche, im Browser erzeugt |
 
 Dieses Repo ist die Referenz für den Stand des Spiels. Der Spielcode liegt hier noch als JavaScript, TypeScript soll ihn ersetzen.
