@@ -240,6 +240,19 @@ export class Sound {
         this.lastGem = t;
         this.synth('triangle', hz([74, 77, 79, 81, 84, 86, 89, 91, 93, 96][this.gemRun]), t, 0.09, 0.1, 4000, 1, this.fx);
     }
+    // Kristallzombie: kalter, schwebender Zweiklang
+    crystal() { const t = this.ready; if (t >= 0)
+        [74, 80, 86].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.16, 1.1, 0.16, 3600, 3, this.fx, hz(m - 1))); }
+    // Ein Brocken Kristall platzt ab
+    shard(last) {
+        const t = this.ready;
+        if (t < 0)
+            return;
+        this.hiss(t, 0.18, 0.4, 5200, 'bandpass', this.fx, 1800, 2);
+        (last ? [81, 86, 90, 93, 98] : [86, 93]).forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.05, 0.4, 0.2, 5000, 1, this.fx));
+    }
+    bank() { const t = this.ready; if (t >= 0)
+        [74, 81, 86].forEach((m, i) => this.synth('square', hz(m), t + 0.5 + i * 0.09, 0.3, 0.1, 3000, 1, this.fx)); }
     buy() { const t = this.ready; if (t >= 0)
         [57, 69, 74, 81].forEach((m, i) => this.synth('square', hz(m), t + i * 0.05, 0.2, 0.1, 2800, 1, this.fx)); }
     warn() { const t = this.ready; if (t >= 0)

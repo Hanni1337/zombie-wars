@@ -46,6 +46,7 @@ export class Renderer {
     spark = round(34, [255, 210, 140]);
     charge = round(30, [96, 255, 220]);
     sheen = round(20, [90, 255, 80]);
+    aura = round(44, [80, 235, 80]);
     belly = round(46, [255, 110, 40]);
     bits = [];
     pops = [];
@@ -184,9 +185,9 @@ export class Renderer {
         if (e.t === 'kill') {
             const big = e.kind === 'boss';
             this.splash(e.x, e.y - (big ? 22 : 9), big ? 130 : 17, big ? 130 : 74);
-            this.pool(e.x, e.y, big ? 26 : 8 + R() * 3, e.kind);
+            this.pool(e.x, e.y, big ? 26 : e.kind === 'crystal' ? 15 : 8 + R() * 3, e.kind);
             // Punkte nur noch bei besonderen Gegnern, sonst verdecken sie die Horde
-            if (e.kind !== 'walker')
+            if (e.kind !== 'walker' && e.kind !== 'crystal')
                 this.pops.push({ x: e.x, y: e.y - (big ? 50 : 20), life: big ? 1.6 : 0.7, text: '+' + e.points, col: e.kind === 'walker' ? '#d9cfb4' : '#ff8a6a' });
             if (big) {
                 this.kick(9);
@@ -202,6 +203,12 @@ export class Renderer {
             this.rings.push({ x: e.x, y: e.y - 8, r: e.t === 'pickup' ? 30 : 20, life: 0.22, cold: true });
         if (e.t === 'gem' && e.kind === 'green')
             this.rings.push({ x: e.x, y: e.y, r: 18, life: 0.22, green: true });
+        if (e.t === 'shard') {
+            this.rings.push({ x: e.x, y: e.y - 16, r: e.last ? 44 : 28, life: 0.22, green: true });
+            this.splash(e.x, e.y - 14, 14, 80);
+            this.pops.push({ x: e.x, y: e.y - 44, life: 1.1, text: '+' + e.n, col: '#ccff9e' });
+            this.kick(e.last ? 5 : 2);
+        }
         if (e.t === 'boss')
             this.kick(6);
     }
@@ -283,6 +290,8 @@ export class Renderer {
                 g.fillStyle = '#d6fff4';
                 g.fillRect(Math.round(e.x + ox) - 2, Math.round(e.y) - 11 + Math.floor(e.phase) % 2, 4, 4);
             }
+        if (game.crystal)
+            this.crystalBars(game.crystal);
         for (const b of game.bullets) {
             const X = Math.round(b.x + ox), Y = Math.round(b.y), lean = b.vx / 110;
             g.fillStyle = '#c98a3c';
@@ -372,8 +381,25 @@ export class Renderer {
         this.bits = this.bits.filter(b => b.life > 0);
     }
     enemy(e) {
-        const L = this.spr[e.kind][e.look], set = e.flash > 0.04 ? L.white : L.frames, s = set[Math.floor(e.phase) % 4];
+        // Der Kristallzombie wird dauernd getroffen und blitzt nur ab und zu auf, sonst sähe man ihn nie.
+        const lit = e.flash > 0.04 && (e.kind !== 'crystal' || (!this.calm && this.t * 4 % 1 < 0.15));
+        const L = this.spr[e.kind][e.look], set = lit ? L.white : L.frames, s = set[Math.floor(e.phase) % 4];
         this.g.drawImage(s, Math.round(e.x + this.ox - s.width / 2), Math.round(e.y) - s.height + 2);
+    }
+    // Über dem Kristallzombie: vier Lebensviertel, darunter die Zeit, bis er verschwindet
+    crystalBars(e) {
+        const { g } = this, w = 7, X = Math.round(e.x + this.ox) - 15, Y = Math.round(e.y) - 42, left = Math.max(0, e.stay / TUNE.crystalStay);
+        g.fillStyle = '#0b0c10';
+        g.fillRect(X - 1, Y - 1, 33, 8);
+        for (let i = 0; i < 4; i++) {
+            const part = Math.max(0, Math.min(1, e.hp / e.max * 4 - i));
+            g.fillStyle = '#1b3a20';
+            g.fillRect(X + i * 8, Y, w, 3);
+            g.fillStyle = '#4be03c';
+            g.fillRect(X + i * 8, Y, Math.ceil(part * w), 3);
+        }
+        g.fillStyle = left < 0.25 && Math.floor(this.t * 6) % 2 && !this.calm ? '#ff6a5c' : '#e8dcb0';
+        g.fillRect(X, Y + 4, Math.ceil(31 * left), 2);
     }
     eyes(e) {
         const L = this.spr[e.kind][e.look], big = e.kind === 'boss', bob = Math.floor(e.phase) % 2;
@@ -410,6 +436,8 @@ export class Renderer {
         for (const e of game.enemies)
             if (e.kind === 'carrier')
                 add(this.charge, e.x + ox, e.y - 9, 0.85);
+            else if (e.kind === 'crystal')
+                add(this.aura, e.x + ox, e.y - 16, 0.95 - e.look * 0.12);
         for (const c of game.gems)
             if (c.kind === 'green')
                 add(this.sheen, c.x + ox, c.y - 4, 0.8);

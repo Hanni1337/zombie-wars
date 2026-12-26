@@ -1,6 +1,6 @@
 // Verbindet Logik, Bild, Ton und Bedienung.
 import { BOSS_NAMES, FOOT, PERKS, ROAD_L, ROAD_R, TUNE, UPGRADES, WORLD_W } from './config.js';
-import { Game } from './game.js';
+import { Game, rescued } from './game.js';
 import { buildSprites } from './sprites.js';
 import { Renderer } from './render.js';
 import { Sound } from './audio.js';
@@ -13,7 +13,7 @@ let game;
 let scale = 1;
 // ---- Speichern auf dem Gerät ----
 const KEY = 'nebelstadt.v1';
-const store = { best: 0, bestWave: 0, muted: false, played: false, green: 0, perks: {}, hints: {} };
+const store = { best: 0, bestWave: 0, muted: false, played: false, green: 0, risk: 0, perks: {}, hints: {} };
 try {
     Object.assign(store, JSON.parse(localStorage.getItem(KEY) ?? '{}'));
 }
@@ -22,6 +22,15 @@ const persist = () => { try {
     localStorage.setItem(KEY, JSON.stringify(store));
 }
 catch { /* dito */ } };
+// Ungesicherte grüne Kristalle stehen in store.risk. Endet die Runde, egal wie, bleibt davon ein Teil.
+// Das gilt auch, wenn man neu startet oder den Browser mitten im Spiel schließt.
+function settle() {
+    const n = rescued(store.risk);
+    store.green += n;
+    store.risk = 0;
+    persist();
+    return n;
+}
 // ---- Größe: ganze Bildschirmpixel pro Spielpixel ----
 function layout() {
     const box = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -49,12 +58,14 @@ function layout() {
 }
 // ---- Anzeige ----
 const gateEls = [0, 1, 2].map(() => { const d = document.createElement('div'); d.innerHTML = '<img alt=""><b></b><span></span>'; $('gates').append(d); return d; });
-let shown = { score: -1, hearts: -1, gate: '', wave: -1, bar: -1, boss: -2, red: -1, green: -1 };
+let shown = { score: -1, hearts: -1, gate: '', wave: -1, bar: -1, boss: -2, red: -1, safe: -1, risk: -1 };
 function hud() {
-    for (const k of ['red', 'green'])
+    for (const k of ['red', 'safe', 'risk'])
         if (shown[k] !== game[k]) {
             shown[k] = game[k];
-            $('n-' + k).textContent = game[k].toLocaleString('de-DE');
+            $('n-' + k).textContent = (k === 'risk' ? '+' : '') + game[k].toLocaleString('de-DE');
+            if (k === 'risk')
+                $('n-risk').hidden = !game.risk;
         }
     if (shown.score !== game.score) {
         shown.score = game.score;
@@ -138,7 +149,6 @@ function handle(e) {
             sound.kill(e.kind);
             if (e.kind === 'boss') {
                 sound.setMood('play');
-                toast('Erledigt', `+${e.points} Punkte`);
                 buzz(80);
             }
             break;
@@ -161,14 +171,33 @@ function handle(e) {
         case 'gem':
             sound.gem(e.kind);
             if (e.kind === 'green') {
-                // Sofort sichern, damit auch ein Abbruch der Runde nichts kostet.
-                store.green += e.n;
+                // Direkt nach einem Boss sind sie sofort sicher, sonst erst beim nächsten.
+                if (game.shopIn >= 0)
+                    store.green += e.n;
+                store.risk = game.risk;
                 persist();
                 buzz(20);
-                hint('green', 'Grüner Kristall', 'Bleibt dir auch nach der Runde');
+                hint('risk', 'Grüner Kristall', 'Sicher erst nach dem nächsten Boss. Stirbst du vorher, verlierst du die Hälfte.');
             }
             else
                 hint('red', 'Rote Kristalle', 'Damit kaufst du nach dem Boss ein');
+            break;
+        case 'bank':
+            toast('Erledigt', `+${e.points} Punkte` + (e.n ? `, ${e.n} ${e.n === 1 ? 'grüner Kristall' : 'grüne Kristalle'} gesichert` : ''));
+            store.green += e.n;
+            store.risk = 0;
+            persist();
+            if (e.n)
+                sound.bank();
+            break;
+        case 'crystal':
+            sound.crystal();
+            buzz(30);
+            hint('crystal', 'Kristallzombie', 'Gibt grüne Kristalle, solange du auf ihn hältst');
+            break;
+        case 'shard':
+            sound.shard(e.last);
+            buzz(e.last ? 60 : 25);
             break;
         case 'shop':
             openShop();
@@ -210,10 +239,11 @@ function show(next) {
 }
 function begin(save) {
     sound.start();
+    settle();
     game = new Game(render.H, store.perks);
     if (save)
         game.load(save);
-    shown = { score: -1, hearts: -1, gate: '-', wave: -1, bar: -1, boss: -2, red: -1, green: -1 };
+    shown = { score: -1, hearts: -1, gate: '-', wave: -1, bar: -1, boss: -2, red: -1, safe: -1, risk: -1 };
     $('toast').className = '';
     sound.setMood('off');
     sound.setMood('play');
@@ -314,7 +344,7 @@ function drawOver() {
     $('r-base').hidden = !up;
     $('r-base2').hidden = up;
     $('again').classList.toggle('main', !up);
-    $('r-have').textContent = `mitgenommen, du hast jetzt ${store.green.toLocaleString('de-DE')}`;
+    $('r-have').textContent = `Du hast jetzt ${store.green.toLocaleString('de-DE')}`;
 }
 function finish() {
     sound.setMood('off');
@@ -322,12 +352,13 @@ function finish() {
     const record = game.score > store.best;
     store.best = Math.max(store.best, game.score);
     store.bestWave = Math.max(store.bestWave, game.wave);
-    persist();
+    settle();
     $('r-score').textContent = game.score.toLocaleString('de-DE');
     $('r-wave').textContent = String(game.wave);
     $('r-kills').textContent = String(game.kills);
     $('r-boss').textContent = String(game.bossCount - (game.boss ? 1 : 0));
-    $('r-green').textContent = '+' + game.green;
+    $('r-green').textContent = '+' + game.kept;
+    $('r-lost').textContent = game.green > game.kept ? `, ${game.green - game.kept} verloren` : '';
     drawOver();
     $('r-best').textContent = record ? 'Neuer Rekord' : 'Dein Rekord: ' + store.best.toLocaleString('de-DE');
     setTimeout(() => { if (state === 'play') {
@@ -478,11 +509,16 @@ for (const el of document.querySelectorAll('[data-gem]'))
 new ResizeObserver(layout).observe(stage);
 layout();
 setMute(store.muted);
+const refunded = settle();
 titleScreen();
 const hot = window.claude?.hot;
 const restore = (d) => { if (d?.run && state === 'title') {
     game = new Game(render.H, store.perks);
     game.load(d.run);
+    // Die Runde geht weiter, also stehen ihre ungesicherten Kristalle wieder auf dem Spiel.
+    store.green -= Math.min(refunded, rescued(game.risk));
+    store.risk = refunded ? game.risk : 0;
+    persist();
     shown.gate = '-';
     hud();
     show('pause');

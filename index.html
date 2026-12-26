@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nebelstadt</title>
-<meta name="claude:search" content="Nebelstadt ist ein düsterer Pixel-Art-Shooter fürs Handy im Browser. Man schiebt eine Figur mit dem Finger nach links und rechts, sie schießt von selbst auf Zombies, sammelt rote Kristalle für den Laden nach jedem Boss und grüne für dauerhafte Verbesserungen, dazu Power-ups, die Zombies in gelben Schutzanzügen liegen lassen, und kämpft gegen Bosse. Verlassene Stadt im Nebel, Blut, Synth-Musik. Zombie-Spiel, Lane-Shooter, Roguelite, endlos, ähnlich wie die Minispiele aus der Last-War-Werbung.">
+<meta name="claude:search" content="Nebelstadt ist ein düsterer Pixel-Art-Shooter fürs Handy im Browser. Man schiebt eine Figur mit dem Finger nach links und rechts, sie schießt von selbst auf Zombies, sammelt rote Kristalle für den Laden nach jedem Boss und grüne für dauerhafte Verbesserungen, vor allem von Kristallzombies, dazu Power-ups, die Zombies in gelben Schutzanzügen liegen lassen, und kämpft gegen Bosse. Verlassene Stadt im Nebel, Blut, Synth-Musik. Zombie-Spiel, Lane-Shooter, Roguelite, endlos, ähnlich wie die Minispiele aus der Last-War-Werbung.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#161c20">
 <link rel="icon" href="data:,">
@@ -46,6 +46,7 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
 #loot{display:flex;gap:10px;font-size:19px;line-height:20px}
 #loot span{display:flex;align-items:center;gap:4px}
 #loot img{width:11px}
+#n-risk{color:#ffb45c}
 #boss{position:relative;flex:1;text-align:center;font-size:17px;line-height:20px}
 #boss div{height:20px;background:#0e1113c0;border:2px solid #0e1113}
 #bossname{position:absolute;inset:0;z-index:1}
@@ -63,7 +64,7 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
 <div id="hud" hidden>
   <div class="top"><div id="hearts" role="img"></div><div id="mid"><div id="score">0</div><div id="wave">Welle 1</div></div><button id="stop" aria-label="Pause"><i></i><i></i></button></div>
   <div id="next" aria-hidden="true"><div id="fill"></div></div>
-  <div id="under"><div id="loot"><span><img data-gem="red" alt="Rote Kristalle"><b id="n-red">0</b></span><span><img data-gem="green" alt="Grüne Kristalle"><b id="n-green">0</b></span></div>
+  <div id="under"><div id="loot"><span><img data-gem="red" alt="Rote Kristalle"><b id="n-red">0</b></span><span><img data-gem="green" alt="Grüne Kristalle"><b id="n-safe">0</b><b id="n-risk" title="Noch nicht gesichert" hidden>+0</b></span></div>
   <div id="boss" hidden><span id="bossname"></span><div><i id="bossfill"></i></div></div></div>
   <div id="gates" hidden></div>
   <div id="toast" aria-live="polite"></div>
@@ -88,7 +89,9 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
 .gem{width:14px;vertical-align:-3px}
 .purse{display:flex;align-items:center;justify-content:center;gap:8px;font-size:34px;line-height:1;color:#fff4dc}
 .purse .gem{width:20px;vertical-align:0}
-#r-loot{font-size:22px;color:#ccff9e;display:flex;align-items:center;justify-content:center;gap:6px}
+#r-loot{font-size:26px;color:#ccff9e;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 6px}
+#r-lost{color:#ffb45c}
+#r-have{flex-basis:100%;font-size:20px;color:#b9c4bf}
 #shop,#base{justify-content:center;gap:12px;padding:16px 14px;background:#0e1113d8}
 #base{background:#0e1113e6}
 #shop h2,#base h2{font-size:min(15vw,9.5vh,72px)}
@@ -120,7 +123,7 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
   <h2>Gefressen</h2>
   <div><div id="r-score">0</div><p id="r-best"></p></div>
   <dl><div><dt>Welle</dt><dd id="r-wave">0</dd></div><div><dt>Zombies</dt><dd id="r-kills">0</dd></div><div><dt>Bosse</dt><dd id="r-boss">0</dd></div></dl>
-  <p id="r-loot"><img data-gem="green" class="gem" alt="Grüne Kristalle"> <span id="r-green">+0</span> <span id="r-have"></span></p>
+  <p id="r-loot"><img data-gem="green" class="gem" alt="Grüne Kristalle"> <span><span id="r-green">+0</span><span id="r-lost"></span></span><small id="r-have"></small></p>
   <button id="r-base" class="main" data-base>Verbessern</button>
   <button id="again" class="main">Nochmal</button>
   <div class="row"><button id="r-base2" data-base>Unterschlupf</button><button id="home">Zum Titel</button></div>

@@ -25,6 +25,7 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 
 - [x] Währung, die du nach dem Scheitern behältst
 - [x] Menü zwischen den Runden für dauerhafte Skills und Waffen-Upgrades
+- [x] Kristallzombies und ungesicherte grüne Kristalle: Entscheidung zwischen Runde und Langzeit-Fortschritt
 - [x] Speicherstand lokal auf dem Gerät
 - [x] Schwierigkeit neu abstimmen (mit simulierten Spielern, Test auf echten Handys steht aus)
 

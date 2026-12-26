@@ -142,6 +142,42 @@ function carrier() {
     }));
     return look(frames, [[-2, 17], [2, 17]], '#7ff0d8');
 }
+// Kristallzombie: aufgequollen, aus Schultern, Kopf und Brust wachsen grüne Kristalle.
+// gone: so viele Brocken sind schon herausgeschossen, an ihrer Stelle klafft eine Wunde.
+function crystalZombie(gone) {
+    const skin = '#7f8c74', dark = '#55604d', G = ['#4be03c', '#ccff9e', '#1f9a2c'];
+    const spike = (p, x, y, r, h) => {
+        for (let k = 0; k < h; k++) {
+            const w = Math.min(r, k, h - 1 - k + r);
+            p.r(x - w, y - h + k, w * 2 + 1, 1, G[0]).r(x, y - h + k, w + 1, 1, G[2]).r(x - w, y - h + k, Math.max(1, w), 1, G[1]);
+        }
+    };
+    const wound = (p, x, y) => p.e(x, y, 3, 2, BLOOD).r(x - 1, y, 2, 1, BLOOD_D);
+    const frames = [0, 1, 2, 3].map(f => sprite(30, 34, p => {
+        const y = [0, 0, 1, 1][f];
+        // Steht breitbeinig und schwankt nur
+        p.r(8, 27, 5, 6, '#2d2f33').r(17, 27, 5, 6, '#2d2f33').r(7, 32, 7, 2, '#17171a').r(16, 32, 7, 2, '#17171a');
+        if (gone < 2)
+            spike(p, 6, 14 + y, 2, 11);
+        if (gone < 1)
+            spike(p, 24, 14 + y, 2, 10);
+        p.e(15, 21 + y, 10, 8, skin).e(15, 15 + y, 11, 5, skin).r(7, 25 + y, 16, 3, '#4a4237');
+        p.r(2, 15 + y, 4, 11, skin).r(2, 25 + y, 4, 3, dark).r(24, 15 + y, 4, 11, skin).r(24, 25 + y, 4, 3, dark);
+        if (gone < 4)
+            spike(p, 12, 25 + y, 2, 7), spike(p, 18, 26 + y, 2, 8), spike(p, 15, 24 + y, 2, 9);
+        if (gone >= 1)
+            wound(p, 23, 14 + y);
+        if (gone >= 2)
+            wound(p, 7, 14 + y);
+        // Kopf
+        if (gone < 3)
+            spike(p, 13, 8 + y, 1, 7), spike(p, 17, 8 + y, 1, 8);
+        p.r(11, 6 + y, 8, 8, skin).r(10, 7 + y, 10, 5, skin).r(11, 8 + y, 3, 2, '#141a12').r(16, 8 + y, 3, 2, '#141a12').r(12, 11 + y, 6, 3, '#2a0b0d').r(13, 11 + y, 1, 1, BONE).r(16, 13 + y, 1, 1, BONE);
+        if (gone >= 3)
+            wound(p, 15, 6 + y);
+    }));
+    return look(frames, [[-2, 25], [3, 25]], '#ccff9e');
+}
 function boss(i) {
     const skin = ['#9a8f86', '#7f8f86', '#7a6a63'][i], dark = ['#6b5d57', '#54655d', '#4d3f3b'][i];
     const frames = [0, 1, 2, 3].map(f => sprite(56, 50, p => {
@@ -264,7 +300,7 @@ export function buildSprites() {
     icons.heart = icons.heal;
     return {
         gems, gemIcon,
-        walker: [0, 1, 2, 3].map(walker), runner: [0, 1, 2, 3].map(runner), boss: [0, 1, 2].map(boss), carrier: [carrier()], player: player(), icons, crates,
+        walker: [0, 1, 2, 3].map(walker), runner: [0, 1, 2, 3].map(runner), boss: [0, 1, 2].map(boss), carrier: [carrier()], crystal: [0, 1, 2, 3].map(crystalZombie), player: player(), icons, crates,
         heart: sprite(11, 10, p => HEART(p, true)).toDataURL(), heartOff: sprite(11, 10, p => HEART(p, false)).toDataURL(),
     };
 }

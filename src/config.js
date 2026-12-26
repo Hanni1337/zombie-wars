@@ -63,13 +63,23 @@ export const TUNE = {
     bossRedGrow: 8, // ... so viele mehr pro weiterem Boss
     bossGreen: 10, // so viele grüne: Nach dem ersten Boss reicht es für die erste Verbesserung
     bossGreenGrow: 2,
+    greenLoss: 0.5, // so viel der ungesicherten grünen geht beim Scheitern verloren, ein Boss sichert sie
     gemPull: 25, // so nah muss die Figur vorbeilaufen, damit ein Kristall zu ihr fliegt
     gemMax: 170, // liegen mehr herum, werden neue auf die letzten draufgelegt
     shopDelay: 2, // Sekunden vom Tod des Bosses bis zum Laden
     shopOffers: 4, // jedes Angebot gibt es pro Besuch einmal
     bossGate: false, // true: nach dem Laden kommen zusätzlich noch drei Gratis-Tore
     priceGrow: 0.8, // Aufschlag pro Stufe, die man schon hat
-    points: { walker: 10, runner: 30, carrier: 50, boss: 500 },
+    // ---- Kristallzombie: steht still am Straßenrand und gibt grüne Kristalle, solange man auf ihn hält ----
+    crystalEvery: 2, // kommt in jeder zweiten Welle ...
+    crystalAt: 2.5, // ... so viele Sekunden nach ihrem Beginn, damit die Horde schon da ist
+    crystalStay: 12, // so lange bleibt er stehen, dann verschwindet er im Nebel
+    crystalSpot: 0.56, // Standort zwischen Nebel (0) und Figur (1)
+    crystalHp: 65, // hält so viel aus wie so viele normale Zombies dieser Welle ...
+    crystalFire: 6.5, // ... aber mindestens so viele Sekunden Dauerfeuer, auch gegen starke Waffen
+    crystalGreen: [2, 2, 3, 6], // grüne Kristalle für jedes verlorene Viertel seines Lebens
+    crystalGreenGrow: 0.5, // Zuschlag bei jedem weiteren Kristallzombie der Runde
+    points: { walker: 10, runner: 30, carrier: 50, crystal: 200, boss: 500 },
 };
 export const UPGRADES = [
     { id: 'rate', name: 'Schnellfeuer', effect: '+18 % Tempo', price: 90, max: 6 },
