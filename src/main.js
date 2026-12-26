@@ -1,5 +1,5 @@
 // Verbindet Logik, Bild, Ton und Bedienung.
-import { BOSS_NAMES, ROAD_L, ROAD_R, TUNE, UPGRADES, WORLD_W } from './config.js';
+import { BOSS_NAMES, FOOT, PERKS, ROAD_L, ROAD_R, TUNE, UPGRADES, WORLD_W } from './config.js';
 import { Game } from './game.js';
 import { buildSprites } from './sprites.js';
 import { Renderer } from './render.js';
@@ -12,7 +12,7 @@ let game;
 let scale = 1;
 // ---- Speichern auf dem Gerät ----
 const KEY = 'nebelstadt.v1';
-const store = { best: 0, bestWave: 0, muted: false, played: false };
+const store = { best: 0, bestWave: 0, muted: false, played: false, green: 0, perks: {}, hints: {} };
 try {
     Object.assign(store, JSON.parse(localStorage.getItem(KEY) ?? '{}'));
 }
@@ -35,18 +35,26 @@ function layout() {
     view.style.width = W * scale + 'px';
     view.style.height = H * scale + 'px';
     if (game) {
-        const dy = Math.round(H * 0.8) - game.py;
-        for (const e of game.enemies)
+        const dy = Math.round(H * FOOT) - game.py;
+        for (const e of [...game.enemies, ...game.items, ...game.gems])
             e.y += dy;
         if (game.gate)
             game.gate.y += dy;
         game.h = H;
+        // Hinter Laden und Pause steht das Bild still, die neue Größe hat es gerade gelöscht.
+        if (state === 'pause' || state === 'shop')
+            render.draw(game, 0, 'play');
     }
 }
 // ---- Anzeige ----
 const gateEls = [0, 1, 2].map(() => { const d = document.createElement('div'); d.innerHTML = '<img alt=""><b></b><span></span>'; $('gates').append(d); return d; });
-let shown = { score: -1, hearts: -1, gate: '', wave: -1, bar: -1, boss: -2 };
+let shown = { score: -1, hearts: -1, gate: '', wave: -1, bar: -1, boss: -2, red: -1, green: -1 };
 function hud() {
+    for (const k of ['red', 'green'])
+        if (shown[k] !== game[k]) {
+            shown[k] = game[k];
+            $('n-' + k).textContent = game[k].toLocaleString('de-DE');
+        }
     if (shown.score !== game.score) {
         shown.score = game.score;
         $('score').textContent = game.score.toLocaleString('de-DE');
@@ -60,7 +68,7 @@ function hud() {
         $('hearts').innerHTML = Array.from({ length: Math.max(TUNE.hearts, game.hearts) }, (_, i) => `<img alt="" src="${i < game.hearts ? spr.heart : spr.heartOff}">`).join('');
         $('hearts').setAttribute('aria-label', `${game.hearts} Herzen`);
     }
-    const bar = Math.round(game.gateProgress * 100);
+    const bar = Math.round(game.dropProgress * 100);
     if (shown.bar !== bar) {
         shown.bar = bar;
         $('fill').style.width = bar + '%';
@@ -101,6 +109,14 @@ function toast(text, small = '', red = false, ms = 1700) {
     clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => { t.className = red ? 'red' : ''; }, ms);
 }
+// Erklärungen zu den Kristallen kommen genau einmal.
+function hint(id, text, small) {
+    if (store.hints[id])
+        return;
+    store.hints[id] = true;
+    persist();
+    toast(text, small, false, 2800);
+}
 const buzz = (p) => { try {
     navigator.vibrate?.(p);
 }
@@ -132,8 +148,31 @@ function handle(e) {
         case 'gate':
             sound.gate();
             if (game.gateCount === 1)
-                toast('Lauf durch ein Tor', 'Das Upgrade gilt für diese Runde', false, 2600);
+                toast('Such dir eins aus', 'Belohnung für den Boss', false, 2600);
             break;
+        case 'carrier':
+            if (game.dropCount === 1)
+                toast('Power-up voraus', 'Den im gelben Anzug abschießen', false, 2800);
+            break;
+        case 'drop':
+            sound.drop();
+            break;
+        case 'gem':
+            sound.gem(e.kind);
+            if (e.kind === 'green') {
+                // Sofort sichern, damit auch ein Abbruch der Runde nichts kostet.
+                store.green += e.n;
+                persist();
+                buzz(20);
+                hint('green', 'Grüner Kristall', 'Bleibt dir auch nach der Runde');
+            }
+            else
+                hint('red', 'Rote Kristalle', 'Damit kaufst du nach dem Boss ein');
+            break;
+        case 'shop':
+            openShop();
+            break;
+        case 'pickup':
         case 'upgrade': {
             sound.upgrade();
             const u = UPGRADES.find(x => x.id === e.id);
@@ -163,17 +202,17 @@ function handle(e) {
 function show(next) {
     state = next;
     stage.dataset.state = next;
-    for (const id of ['title', 'pause', 'over'])
+    for (const id of ['title', 'pause', 'over', 'shop', 'base'])
         $(id).hidden = id !== next;
-    $('hud').hidden = next === 'title';
+    $('hud').hidden = next === 'title' || next === 'base';
     view.style.cursor = next === 'play' ? 'none' : 'default';
 }
 function begin(save) {
     sound.start();
-    game = new Game(render.H);
+    game = new Game(render.H, store.perks);
     if (save)
         game.load(save);
-    shown = { score: -1, hearts: -1, gate: '-', wave: -1, bar: -1, boss: -2 };
+    shown = { score: -1, hearts: -1, gate: '-', wave: -1, bar: -1, boss: -2, red: -1, green: -1 };
     $('toast').className = '';
     sound.setMood('off');
     sound.setMood('play');
@@ -186,6 +225,96 @@ function pause() { if (state === 'play') {
     sound.sleep();
 } }
 function resume() { sound.start(); sound.wake(); sound.setMood(game.boss ? 'boss' : 'play'); show('play'); }
+// ---- Kaufen: im Laden mit roten, im Unterschlupf mit grünen Kristallen ----
+const byId = (id) => UPGRADES.find(u => u.id === id);
+let openedAt = 0;
+// Eine Zeile zum Antippen: Bild, Name, Wirkung, Preis
+function ware(box, { id, name, effect, note, icon, gem, price, ok, tag }, onBuy) {
+    const b = document.createElement('button');
+    b.className = 'ware' + (ok ? '' : ' off') + (tag ? ' done' : '');
+    b.dataset.id = id;
+    b.innerHTML = '<img alt=""><span><b></b><small></small></span><i><img alt=""><em></em></i>';
+    b.children[0].src = icon;
+    b.querySelector('b').textContent = name;
+    b.querySelector('small').textContent = effect + (note ? ', ' + note : '');
+    b.querySelector('i img').src = spr.gemIcon[gem];
+    b.querySelector('i img').hidden = !!tag;
+    b.querySelector('em').textContent = tag || price;
+    b.setAttribute('aria-disabled', String(!ok));
+    b.onclick = () => {
+        // Wer beim Öffnen noch auf den Schirm tippt, soll nichts aus Versehen kaufen.
+        if (!ok || performance.now() - openedAt < 450)
+            return;
+        onBuy();
+        sound.buy();
+        buzz(25);
+    };
+    box.append(b);
+}
+const refocus = (box, id) => box.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true });
+function drawShop() {
+    $('s-red').textContent = game.red.toLocaleString('de-DE');
+    const box = $('offers');
+    box.replaceChildren();
+    for (const id of game.shop) {
+        const u = byId(id), can = game.canBuy(id), have = game.level(id);
+        ware(box, { ...u, note: have ? 'hast du ' + have + '×' : '', icon: spr.icons[id], gem: 'red', price: game.price(id), ok: can === 'ok', tag: can === 'sold' ? 'Gekauft' : can === 'full' ? 'Voll' : '' }, () => { game.buy(id); hud(); drawShop(); refocus(box, id); });
+    }
+    $('leave').textContent = game.sold.length ? 'Weiter' : 'Nichts kaufen';
+}
+function openShop() {
+    openedAt = performance.now();
+    $('toast').className = '';
+    drawShop();
+    show('shop');
+}
+$('leave').onclick = () => {
+    if (performance.now() - openedAt < 450)
+        return;
+    game.closeShop();
+    show('play');
+};
+let baseFrom = 'title';
+function drawBase() {
+    $('b-green').textContent = store.green.toLocaleString('de-DE');
+    const box = $('perks');
+    box.replaceChildren();
+    for (const p of PERKS) {
+        const have = store.perks[p.id] ?? 0, price = p.costs[have], full = have >= p.costs.length;
+        ware(box, { ...p, note: `${have} von ${p.costs.length}`, icon: spr.icons[p.id], gem: 'green', price, ok: !full && store.green >= price, tag: full ? 'Voll' : '' }, () => {
+            store.green -= price;
+            store.perks[p.id] = have + 1;
+            persist();
+            drawBase();
+            refocus(box, p.id);
+        });
+    }
+}
+function openBase() {
+    baseFrom = state;
+    openedAt = performance.now();
+    drawBase();
+    show('base');
+}
+for (const b of document.querySelectorAll('[data-base]'))
+    b.onclick = openBase;
+$('back').onclick = () => { if (baseFrom === 'over') {
+    drawOver();
+    show('over');
+}
+else
+    titleScreen(); };
+$('b-go').onclick = () => begin();
+// Reichen die grünen Kristalle für irgendeine dauerhafte Verbesserung?
+const canImprove = () => PERKS.some(p => store.green >= (p.costs[store.perks[p.id] ?? 0] ?? Infinity));
+// Dann führt der große Knopf nach dem Scheitern in den Unterschlupf, sonst gleich in die nächste Runde.
+function drawOver() {
+    const up = canImprove();
+    $('r-base').hidden = !up;
+    $('r-base2').hidden = up;
+    $('again').classList.toggle('main', !up);
+    $('r-have').textContent = `mitgenommen, du hast jetzt ${store.green.toLocaleString('de-DE')}`;
+}
 function finish() {
     sound.setMood('off');
     sound.over();
@@ -197,15 +326,18 @@ function finish() {
     $('r-wave').textContent = String(game.wave);
     $('r-kills').textContent = String(game.kills);
     $('r-boss').textContent = String(game.bossCount - (game.boss ? 1 : 0));
+    $('r-green').textContent = '+' + game.green;
+    drawOver();
     $('r-best').textContent = record ? 'Neuer Rekord' : 'Dein Rekord: ' + store.best.toLocaleString('de-DE');
     setTimeout(() => { if (state === 'play') {
         show('over');
-        $('again').focus({ preventScroll: true });
+        $(canImprove() ? 'r-base' : 'again').focus({ preventScroll: true });
     } }, 1300);
 }
 function titleScreen() {
     game = new Game(render.H);
-    $('t-best').textContent = store.best ? `Rekord ${store.best.toLocaleString('de-DE')}, Welle ${store.bestWave}` : 'Schieb die Figur mit dem Finger. Lass keinen durch.';
+    $('t-best').textContent = store.best ? `Rekord ${store.best.toLocaleString('de-DE')}, Welle ${store.bestWave}` : 'Schieb die Figur mit dem Finger. Schieß dir den Weg frei und weich aus.';
+    $('t-green').textContent = store.green.toLocaleString('de-DE');
     show('title');
 }
 // Hinter dem Titel schlurft eine Horde aus dem Nebel, geschossen wird noch nicht.
@@ -223,26 +355,39 @@ function idle(dt) {
     game.enemies = game.enemies.filter(e => e.y < game.py - 36);
 }
 // ---- Bedienung ----
-let grip = null;
+// Finger: schiebt die Figur relativ, ohne Sprung beim Auftippen. Maus: Figur folgt dem Zeiger.
+let grip = null, gripX = 0;
 const aim = (e) => { game.target = (e.clientX - stage.getBoundingClientRect().left) / scale - render.ox; };
 stage.addEventListener('pointerdown', e => {
     if (state !== 'play' || e.target.closest('button'))
         return;
     grip = e.pointerId;
-    aim(e);
+    gripX = e.clientX;
+    if (e.pointerType === 'mouse')
+        aim(e);
     e.preventDefault();
     try {
         stage.setPointerCapture(e.pointerId);
     }
     catch { /* egal */ }
 });
-stage.addEventListener('pointermove', e => { if (state === 'play' && (e.pointerType === 'mouse' || e.pointerId === grip))
-    aim(e); });
+stage.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') {
+        if (state === 'play')
+            aim(e);
+    }
+    else if (e.pointerId === grip) {
+        if (state === 'play')
+            game.drag((e.clientX - gripX) / scale);
+        gripX = e.clientX;
+    }
+});
 for (const n of ['pointerup', 'pointercancel'])
     stage.addEventListener(n, e => { if (e.pointerId === grip)
         grip = null; });
 stage.addEventListener('contextmenu', e => e.preventDefault());
-stage.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+stage.addEventListener('touchmove', e => { if (!e.target.closest('.wares'))
+    e.preventDefault(); }, { passive: false });
 const keys = new Set();
 addEventListener('keydown', e => {
     if (e.key === 'Escape' || e.key === 'p') {
@@ -290,27 +435,30 @@ addEventListener('blur', () => { if (state === 'play' && !document.hasFocus() &&
     pause(); });
 // ---- Takt: feste Schritte, damit das Spiel auf jedem Gerät gleich schnell ist ----
 const STEP = 1 / 60;
-let last = 0, debt = 0;
+let last = 0, debt = 0, steered = 0;
 function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000 || 0);
     last = now;
-    if (state === 'pause')
+    if (state === 'pause' || state === 'shop' || (state === 'base' && baseFrom === 'over'))
         return;
     advance(dt);
 }
 function advance(dt) {
-    if (state === 'title') {
+    if (state === 'title' || state === 'base') {
         idle(dt);
         render.draw(game, dt, 'title');
         return;
     }
     debt += dt;
-    while (debt >= STEP) {
+    while (debt >= STEP && state !== 'shop') {
         debt -= STEP;
         const dir = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
         if (dir)
-            game.target = Math.max(ROAD_L, Math.min(ROAD_R, game.x + dir * 6));
+            game.target = Math.max(ROAD_L, Math.min(ROAD_R, game.x + dir * 16));
+        else if (steered)
+            game.target = game.x + steered * 3;
+        steered = dir;
         if (state === 'play')
             game.step(STEP);
         for (const e of game.events.splice(0))
@@ -319,19 +467,21 @@ function advance(dt) {
     render.draw(game, dt, 'play');
     hud();
 }
+for (const el of document.querySelectorAll('[data-gem]'))
+    el.src = spr.gemIcon[el.dataset.gem];
 new ResizeObserver(layout).observe(stage);
 layout();
 setMute(store.muted);
 titleScreen();
 const hot = window.claude?.hot;
 const restore = (d) => { if (d?.run && state === 'title') {
-    game = new Game(render.H);
+    game = new Game(render.H, store.perks);
     game.load(d.run);
     shown.gate = '-';
     hud();
     show('pause');
 } };
-hot?.snapshot?.(() => ((state === 'play' || state === 'pause') && !game.over ? { run: game.save() } : {}));
+hot?.snapshot?.(() => ((state === 'play' || state === 'pause' || state === 'shop') && !game.over ? { run: game.save() } : {}));
 if (hot?.ready)
     hot.ready(restore);
 else

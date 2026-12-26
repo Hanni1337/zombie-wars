@@ -1,5 +1,5 @@
 // Zeichnet den Spielstand in ein kleines Pixelbild, das ganzzahlig vergrößert wird.
-import { ROAD_L, ROAD_R, TUNE, WORLD_W } from './config.js';
+import { FOOT, SKY, ROAD_L, ROAD_R, TUNE, WORLD_W } from './config.js';
 import { canvas, Pen } from './sprites.js';
 import { Street } from './street.js';
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
@@ -33,6 +33,8 @@ export class Renderer {
     g;
     light;
     lg;
+    shine;
+    sg;
     street;
     sky;
     veil;
@@ -42,6 +44,8 @@ export class Renderer {
     lamp = round(58, [255, 214, 150]);
     fire = round(64, [255, 140, 62]);
     spark = round(34, [255, 210, 140]);
+    charge = round(30, [96, 255, 220]);
+    sheen = round(20, [90, 255, 80]);
     belly = round(46, [255, 110, 40]);
     bits = [];
     pops = [];
@@ -64,8 +68,9 @@ export class Renderer {
         this.view.height = H;
         this.g.imageSmoothingEnabled = false;
         [this.light, this.lg] = canvas(W, H);
+        [this.shine, this.sg] = canvas(W, H);
         this.street = new Street(W, H, this.ox);
-        const hz = Math.round(H * 0.2), py = Math.round(H * 0.8), len = py - hz + 26;
+        const hz = Math.round(H * SKY), py = Math.round(H * FOOT), len = py - hz + 26;
         this.cone = glow(170, len + 30, [255, 232, 188], (x, y) => {
             const d = len - y, a = Math.abs(x - 85);
             if (d < 0)
@@ -86,7 +91,7 @@ export class Renderer {
                 p.r(x, y, 1, 1, bands[Math.min(bands.length - 1, Math.floor(v + BAYER[(y % 4) * 4 + (x % 4)]))]);
             }
         // Mond hinter Dunst
-        const mx = Math.round(W * 0.7), my = Math.round(hz * 0.44);
+        const mx = Math.round(W * 0.8), my = Math.round(hz * 0.26);
         for (let y = -26; y <= 26; y++)
             for (let x = -26; x <= 26; x++) {
                 const v = 1 - Math.hypot(x, y) / 26;
@@ -120,7 +125,7 @@ export class Renderer {
         return c;
     }
     makeVeil(hz) {
-        const h = Math.round(this.H * 0.32), [c, g] = canvas(this.W, h), p = new Pen(g);
+        const h = Math.round(this.H * 0.17), [c, g] = canvas(this.W, h), p = new Pen(g);
         for (let y = 0; y < h; y++) {
             const k = y < 16 ? y / 16 : Math.pow(1 - (y - 16) / (h - 16), 1.5);
             for (let x = 0; x < this.W; x++) {
@@ -172,14 +177,17 @@ export class Renderer {
         if (e.t === 'hit')
             this.splash(e.x, e.y, e.boss ? 3 : 4, 46);
         if (e.t === 'blast') {
-            this.rings.push({ x: e.x, y: e.y, r: e.r, life: 0.22 });
+            if (this.rings.length < 14)
+                this.rings.push({ x: e.x, y: e.y, r: e.r, life: 0.22 });
             this.kick(1.2);
         }
         if (e.t === 'kill') {
             const big = e.kind === 'boss';
             this.splash(e.x, e.y - (big ? 22 : 9), big ? 130 : 17, big ? 130 : 74);
             this.pool(e.x, e.y, big ? 26 : 8 + R() * 3, e.kind);
-            this.pops.push({ x: e.x, y: e.y - (big ? 50 : 20), life: big ? 1.6 : 0.7, text: '+' + e.points, col: e.kind === 'walker' ? '#d9cfb4' : '#ff8a6a' });
+            // Punkte nur noch bei besonderen Gegnern, sonst verdecken sie die Horde
+            if (e.kind !== 'walker')
+                this.pops.push({ x: e.x, y: e.y - (big ? 50 : 20), life: big ? 1.6 : 0.7, text: '+' + e.points, col: e.kind === 'walker' ? '#d9cfb4' : '#ff8a6a' });
             if (big) {
                 this.kick(9);
                 this.flash = 0.25;
@@ -190,6 +198,10 @@ export class Renderer {
             this.flash = 0.6;
             this.splash(e.x, e.y - 12, 16, 70);
         }
+        if (e.t === 'drop' || e.t === 'pickup')
+            this.rings.push({ x: e.x, y: e.y - 8, r: e.t === 'pickup' ? 30 : 20, life: 0.22, cold: true });
+        if (e.t === 'gem' && e.kind === 'green')
+            this.rings.push({ x: e.x, y: e.y, r: 18, life: 0.22, green: true });
         if (e.t === 'boss')
             this.kick(6);
     }
@@ -261,6 +273,16 @@ export class Renderer {
         // Alles Leuchtende kommt nach der Dunkelheit
         if (gate)
             this.gateGlow(game, gate.y, gate.chosen, gate.fade);
+        this.gems(game, list);
+        for (const p of game.items) {
+            const pop = Math.max(0, Math.sin(Math.min(1, p.age * 3) * Math.PI)) * 12, bob = this.calm ? 0 : Math.round(Math.sin(p.age * 5));
+            g.drawImage(spr.crates[p.id][Math.floor(p.age * 4) % 2], Math.round(p.x + ox) - 12, Math.round(p.y - 20 - pop) + bob);
+        }
+        for (const e of list)
+            if (e.kind === 'carrier' && Math.floor(e.phase * 2) % 2) {
+                g.fillStyle = '#d6fff4';
+                g.fillRect(Math.round(e.x + ox) - 2, Math.round(e.y) - 11 + Math.floor(e.phase) % 2, 4, 4);
+            }
         for (const b of game.bullets) {
             const X = Math.round(b.x + ox), Y = Math.round(b.y), lean = b.vx / 110;
             g.fillStyle = '#c98a3c';
@@ -278,7 +300,7 @@ export class Renderer {
         }
         for (const r of this.rings) {
             const k = 1 - r.life / 0.22, n = 18, rad = r.r * (0.4 + k * 0.6);
-            g.fillStyle = k < 0.35 ? '#fff0c4' : k < 0.7 ? '#ff9a4a' : '#b0401f';
+            g.fillStyle = r.green ? (k < 0.5 ? '#ccff9e' : '#4be03c') : r.cold ? (k < 0.5 ? '#d6fff4' : '#4fc4b0') : k < 0.35 ? '#fff0c4' : k < 0.7 ? '#ff9a4a' : '#b0401f';
             for (let i = 0; i < n; i++) {
                 const a = i / n * 6.283 + k;
                 g.fillRect(Math.round(r.x + ox + Math.cos(a) * rad) - 1, Math.round(r.y + Math.sin(a) * rad * 0.8) - 1, 3, 3);
@@ -289,12 +311,13 @@ export class Renderer {
         // Himmel und Nebel legen sich über die Ferne
         g.drawImage(this.sky, 0, 0);
         g.drawImage(this.veil, 0, hz - 14);
-        this.fog(hz - 26, 5, 1);
-        this.fog(hz + 10, -8, 0.8);
+        this.fog(hz - 10, 5, 1, 44);
+        this.fog(hz + 10, -8, 0.6, 48);
         this.fog(H * 0.44, 7, 0.4);
         this.fog(H * 0.7, -5, 0.34);
         for (const e of list)
-            this.eyes(e);
+            if (e.y > hz - 2)
+                this.eyes(e);
         for (const p of this.pops) {
             this.number(p.text, p.x + ox, p.y, p.col);
             p.y -= dt * 16;
@@ -308,6 +331,31 @@ export class Renderer {
             g.drawImage(this.edge, 0, 0);
             g.globalAlpha = 1;
         }
+    }
+    // Kristalle leuchten im Dunkeln, liegen aber am Boden: Zombies verdecken sie.
+    gems(game, list) {
+        if (!game.gems.length)
+            return;
+        const { sg, g, ox, spr, W, H } = this;
+        const put = (to, c) => {
+            const s = spr.gems[c.kind][c.n > 2 || c.kind === 'green' ? 1 : 0][!this.calm && (c.age * 1.3 + c.x * 0.13) % 1.6 < 0.16 ? 1 : 0];
+            const hop = c.fly ? 0 : Math.max(0, Math.sin(Math.min(1, c.age * 2.4) * Math.PI)) * 7;
+            to.drawImage(s, Math.round(c.x + ox - s.width / 2), Math.round(c.y - s.height + 1 - hop));
+        };
+        sg.globalCompositeOperation = 'source-over';
+        sg.clearRect(0, 0, W, H);
+        for (const c of game.gems)
+            if (!c.fly)
+                put(sg, c);
+        sg.globalCompositeOperation = 'destination-out';
+        for (const e of list) {
+            const L = spr[e.kind][e.look], s = L.frames[Math.floor(e.phase) % 4];
+            sg.drawImage(s, Math.round(e.x + ox - s.width / 2), Math.round(e.y) - s.height + 2);
+        }
+        g.drawImage(this.shine, 0, 0);
+        for (const c of game.gems)
+            if (c.fly)
+                put(g, c);
     }
     moveBits(dt, scroll) {
         for (const b of this.bits) {
@@ -359,6 +407,14 @@ export class Renderer {
             add(this.spark, game.x + ox + 2, py - 28, 0.7);
         for (const r of this.rings)
             add(this.spark, r.x + ox, r.y, r.life * 4);
+        for (const e of game.enemies)
+            if (e.kind === 'carrier')
+                add(this.charge, e.x + ox, e.y - 9, 0.85);
+        for (const c of game.gems)
+            if (c.kind === 'green')
+                add(this.sheen, c.x + ox, c.y - 4, 0.8);
+        for (const p of game.items)
+            add(this.charge, p.x + ox, p.y - 8, 0.8);
         if (game.boss?.look === 2)
             add(this.belly, game.boss.x + ox, game.boss.y - 20, 0.8);
         if (game.gate)
@@ -369,11 +425,11 @@ export class Renderer {
         this.g.globalCompositeOperation = 'source-over';
         void mode;
     }
-    fog(y, speed, a) {
+    fog(y, speed, a, tall = 96) {
         const x = -(((this.t * speed) % 256) + 256) % 256;
         this.g.globalAlpha = a;
         for (let k = x; k < this.W; k += 256)
-            this.g.drawImage(this.mist, Math.round(k), Math.round(y - 14));
+            this.g.drawImage(this.mist, Math.round(k), Math.round(y - 14), 256, tall);
         this.g.globalAlpha = 1;
     }
     // ---- Tore ----

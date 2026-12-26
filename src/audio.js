@@ -17,6 +17,10 @@ export class Sound {
     timer = 0;
     lastShot = 0;
     lastHit = 0;
+    lastKill = 0;
+    lastBlast = 0;
+    lastGem = 0;
+    gemRun = 0;
     // Muss aus einem Fingertipp heraus aufgerufen werden, sonst bleibt der Browser stumm.
     start() {
         if (!this.c) {
@@ -191,14 +195,23 @@ export class Sound {
             this.hiss(t + 0.25, 0.9, 0.5, 900, 'lowpass', this.fx, 60);
             return;
         }
+        // In der Horde sterben viele zugleich, ein Matscher reicht dann für alle.
+        if (t - this.lastKill < 0.06)
+            return;
+        this.lastKill = t;
         this.hiss(t, 0.16, 0.34, 950 + Math.random() * 500, 'lowpass', this.fx, 130, 5);
         if (kind === 'runner')
             this.synth('sawtooth', 640 + Math.random() * 160, t, 0.2, 0.09, 2200, 7, this.fx, 170);
         else if (Math.random() < 0.4)
             this.synth('sawtooth', 95 + Math.random() * 40, t, 0.28, 0.13, 520, 8, this.fx, 48);
     }
-    blast() { const t = this.ready; if (t >= 0)
-        this.hiss(t, 0.22, 0.26, 1300, 'lowpass', this.fx, 90); }
+    blast() {
+        const t = this.ready;
+        if (t < 0 || t - this.lastBlast < 0.08)
+            return;
+        this.lastBlast = t;
+        this.hiss(t, 0.22, 0.26, 1300, 'lowpass', this.fx, 90);
+    }
     hurt() {
         const t = this.ready;
         if (t < 0)
@@ -208,8 +221,27 @@ export class Sound {
     }
     gate() { const t = this.ready; if (t >= 0)
         [62, 69].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.13, 0.4, 0.16, 2400, 1, this.fx)); }
+    drop() { const t = this.ready; if (t >= 0)
+        [81, 74].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.07, 0.3, 0.18, 3200, 1, this.fx)); }
     upgrade() { const t = this.ready; if (t >= 0)
         [62, 65, 69, 74].forEach((m, i) => this.synth('square', hz(m), t + i * 0.065, 0.26, 0.11, 2600, 1, this.fx)); }
+    // Rote klingeln leise und klettern in der Tonleiter, solange man in einem Zug einsammelt.
+    gem(kind) {
+        const t = this.ready;
+        if (t < 0)
+            return;
+        if (kind === 'green') {
+            [86, 93, 98].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.06, 0.35, 0.2, 5000, 1, this.fx));
+            return;
+        }
+        if (t - this.lastGem < 0.045)
+            return;
+        this.gemRun = t - this.lastGem < 0.35 ? Math.min(9, this.gemRun + 1) : 0;
+        this.lastGem = t;
+        this.synth('triangle', hz([74, 77, 79, 81, 84, 86, 89, 91, 93, 96][this.gemRun]), t, 0.09, 0.1, 4000, 1, this.fx);
+    }
+    buy() { const t = this.ready; if (t >= 0)
+        [57, 69, 74, 81].forEach((m, i) => this.synth('square', hz(m), t + i * 0.05, 0.2, 0.1, 2800, 1, this.fx)); }
     warn() { const t = this.ready; if (t >= 0)
         for (let i = 0; i < 3; i++)
             this.synth('sawtooth', 73, t + i * 0.7, 0.62, 0.3, 700, 6, this.fx, 69); }

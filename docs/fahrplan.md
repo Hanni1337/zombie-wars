@@ -15,17 +15,17 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 
 ### Feedback zum ersten MVP
 
-- [ ] Steuerung langsamer und weniger empfindlich
-- [ ] Zombies treffen nicht mehr von der Seite, unten am Bildschirm kann man ihnen ausweichen
-- [ ] Viel mehr Zombies, damit es sich nach Horden anfühlt
+- [x] Steuerung langsamer und weniger empfindlich
+- [x] Zombies treffen nicht mehr von der Seite, unten am Bildschirm kann man ihnen ausweichen
+- [x] Viel mehr Zombies, damit es sich nach Horden anfühlt
 - [ ] Mehr Abwechslung, das Spiel wirkt noch eintönig
 
 ## Version 2: Roguelite
 
-- [ ] Währung, die du nach dem Scheitern behältst
-- [ ] Menü zwischen den Runden für dauerhafte Skills und Waffen-Upgrades
-- [ ] Speicherstand lokal auf dem Gerät
-- [ ] Schwierigkeit neu abstimmen
+- [x] Währung, die du nach dem Scheitern behältst
+- [x] Menü zwischen den Runden für dauerhafte Skills und Waffen-Upgrades
+- [x] Speicherstand lokal auf dem Gerät
+- [x] Schwierigkeit neu abstimmen (mit simulierten Spielern, Test auf echten Handys steht aus)
 
 ## Version 3: Mehr Abwechslung (Vorschlag)
 

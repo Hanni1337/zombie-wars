@@ -2,7 +2,7 @@
 
 Düsterer Pixel-Art-Shooter fürs Handy, der im Browser läuft. Du schiebst deine Figur mit dem Finger nach links und rechts, sie feuert von selbst, und die Zombies kommen auf dich zu.
 
-**Stand:** Erstes MVP mit normalen und schnellen Zombies, Upgrade-Toren, Bossen, Pixel-Art-Stadt, Synth-Musik und lokalem Rekord. Der Titel im Spiel lautet vorerst „Nebelstadt“.
+**Stand:** Zombie-Horden, Power-ups zum Einsammeln, Bosse, Laden nach jedem Boss (rote Kristalle), dauerhafte Verbesserungen im Unterschlupf (grüne Kristalle), Pixel-Art-Stadt, Synth-Musik und lokaler Rekord. Der Titel im Spiel lautet vorerst „Nebelstadt“.
 
 **Spielen:** https://hanni1337.github.io/zombie-wars/
 
@@ -38,7 +38,7 @@ npm run dev
 | `src/render.js`, `src/street.js`, `src/sprites.js` | Zeichnen |
 | `src/audio.js` | Musik und Geräusche, im Browser erzeugt |
 
-Der Spielcode liegt hier als kompiliertes JavaScript aus dem MVP. Der TypeScript-Quellcode soll ihn ersetzen.
+Dieses Repo ist die Referenz für den Stand des Spiels. Der Spielcode liegt hier noch als JavaScript, TypeScript soll ihn ersetzen.
 
 ## Veröffentlichen
 

@@ -15,10 +15,16 @@
 
 ## Upgrades
 
-- Nach einer bestimmten Zahl abgeschossener Zombies gibt es ein Upgrade.
-- Upgrades kommen als Tore, durch die du läufst; dabei wählst du eines von dreien aus.
-- Upgrades aus den Toren gelten für die laufende Runde.
-- Skills und Waffen-Upgrades, die über Runden hinweg bleiben, kommen erst nach dem MVP.
+- Nach einer bestimmten Zahl abgeschossener Zombies kommt ein Zombie im gelben Schutzanzug. Er lässt ein Power-up liegen, das du einsammelst.
+- Die meisten Zombies lassen rote Kristalle fallen. Damit kaufst du nach jedem Boss ein: vier Angebote, kaufen kannst du mehrere oder keins. Der Rest bleibt bis zum Ende der Runde.
+- Manche Zombies und jeder Boss lassen grüne Kristalle fallen. Die behältst du und kaufst damit im Unterschlupf dauerhafte Verbesserungen.
+- Power-ups und Käufe im Laden gelten nur für die laufende Runde.
+
+## Progression
+
+- In der allerersten Runde schaffst du den ersten Boss und danach noch ein, zwei Wellen, dann ist Schluss.
+- Weiter kommst du erst mit dauerhaften Verbesserungen für grüne Kristalle.
+- Umgesetzt über `hpSteps`, `hpGrow` und `bossHpWall` in `src/config.js`: sanft bis zum ersten Boss (Welle 3), danach eine Wand in den Wellen 4 bis 6.
 
 ## Look und Sound
 

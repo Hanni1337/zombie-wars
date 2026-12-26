@@ -128,6 +128,20 @@ function runner(i) {
     }));
     return look(frames, [[-2, 14], [2, 14]], '#ff4a3a');
 }
+// Träger: Zombie im Schutzanzug, der leuchtende Behälter auf der Brust ist sein Power-up.
+function carrier() {
+    const suit = '#b08a3a', dark = '#7a5c26';
+    const frames = [0, 1, 2, 3].map(f => sprite(20, 22, p => {
+        const a = [0, 1, 0, -1][f], y = f % 2;
+        p.r(5, 15, 4, 6 - (a > 0 ? 2 : 0), suit).r(11, 15, 4, 6 - (a < 0 ? 2 : 0), suit);
+        p.r(4, 20 - (a > 0 ? 2 : 0), 5, 1, '#1a1a1c').r(11, 20 - (a < 0 ? 2 : 0), 5, 1, '#1a1a1c');
+        p.r(4, 8 + y, 12, 8, suit).r(4, 14 + y, 12, 1, dark).r(3, 9 + y, 14, 3, suit);
+        p.r(1, 9 + y, 3, 6 + a, suit).r(1, 15 + y + a, 3, 2, '#2b2d2c').r(16, 9 + y, 3, 6 - a, suit).r(16, 15 + y - a, 3, 2, '#2b2d2c');
+        p.r(5, 0 + y, 10, 8, suit).r(4, 2 + y, 12, 5, suit).r(6, 2 + y, 8, 4, '#101a1c').r(12, 5 + y, 3, 4, BLOOD).r(5, 12 + y, 2, 4, BLOOD_D);
+        p.r(7, 9 + y, 6, 6, '#16312f').r(8, 10 + y, 4, 4, '#7ff0d8');
+    }));
+    return look(frames, [[-2, 17], [2, 17]], '#7ff0d8');
+}
 function boss(i) {
     const skin = ['#9a8f86', '#7f8f86', '#7a6a63'][i], dark = ['#6b5d57', '#54655d', '#4d3f3b'][i];
     const frames = [0, 1, 2, 3].map(f => sprite(56, 50, p => {
@@ -211,12 +225,46 @@ const ICONS = {
     heal: p => { p.r(1, 4, 14, 10, '#d9cfb4').r(5, 2, 6, 2, '#8d8571').r(7, 6, 2, 6, '#c21f2c').r(5, 8, 6, 2, '#c21f2c'); },
     bounty: p => { p.e(8, 6, 5, 5, '#d9cfb4').r(5, 11, 6, 3, '#d9cfb4').r(5, 5, 2, 3, '#17181b').r(9, 5, 2, 3, '#17181b').r(7, 11, 1, 3, '#17181b').r(9, 11, 1, 3, '#17181b'); },
 };
+// Kristalle: gleiche Form, Farbe klar getrennt vom Blut und vom Türkis der Power-ups
+const GEMS = { red: ['#ff2f55', '#ff93a4', '#c0103a'], green: ['#4be03c', '#ccff9e', '#1f9a2c'] };
+function gem(kind, big, lit) {
+    const [c, l, d] = GEMS[kind], w = big ? 7 : 5, h = big ? 10 : 7, m = (w - 1) / 2;
+    return sprite(w, h, p => {
+        for (let y = 0; y < h; y++) {
+            const r = Math.min(m, y, h - 1 - y);
+            p.r(m - r, y, r * 2 + 1, 1, c).r(m, y, r + 1, 1, d).r(m - r, y, Math.max(1, r), 1, y < h / 2 ? l : c);
+        }
+        if (lit)
+            p.r(m - 1, 1, 2, big ? 4 : 3, '#fffbe8');
+    });
+}
+Object.assign(ICONS, {
+    magnet: p => { p.r(2, 2, 4, 9, '#c21f2c').r(10, 2, 4, 9, '#c21f2c').r(3, 9, 10, 4, '#c21f2c').r(5, 12, 6, 2, '#c21f2c').r(2, 1, 4, 3, '#d9cfb4').r(10, 1, 4, 3, '#d9cfb4'); },
+    luck: p => { p.e(7, 7, 5, 5, '#8a6428').e(7, 7, 3, 3, '#9fc7bd').r(5, 5, 2, 1, '#e8fff6').line(11, 11, 14, 14, '#8a6428', 2); },
+    haggle: p => { p.e(8, 11, 6, 3, '#8a6428').e(8, 9, 6, 3, '#e2b45c').e(8, 6, 6, 3, '#8a6428').e(8, 4, 6, 3, '#e8c884').r(6, 4, 4, 1, '#8a6428'); },
+});
 export function buildSprites() {
-    const icons = {};
-    for (const [id, draw] of Object.entries(ICONS))
-        icons[id] = sprite(17, 16, draw).toDataURL();
+    const icons = {}, crates = {};
+    for (const [id, draw] of Object.entries(ICONS)) {
+        const icon = sprite(17, 16, draw);
+        icons[id] = icon.toDataURL();
+        // Liegendes Power-up, einmal normal und einmal aufleuchtend
+        crates[id] = ['#4fc4b0', '#d6fff4'].map(rim => {
+            const [c, g] = canvas(25, 24), p = new Pen(g);
+            p.r(1, 0, 23, 24, '#0b0c10').r(0, 1, 25, 22, '#0b0c10').r(2, 1, 21, 22, rim).r(1, 2, 23, 20, rim).r(3, 3, 19, 18, '#17393a');
+            g.drawImage(icon, 3, 3);
+            return c;
+        });
+    }
+    const gems = {}, gemIcon = {};
+    for (const kind of ['red', 'green']) {
+        gems[kind] = [false, true].map(big => [gem(kind, big, false), gem(kind, big, true)]);
+        gemIcon[kind] = gem(kind, true, false).toDataURL();
+    }
+    icons.heart = icons.heal;
     return {
-        walker: [0, 1, 2, 3].map(walker), runner: [0, 1, 2, 3].map(runner), boss: [0, 1, 2].map(boss), player: player(), icons,
+        gems, gemIcon,
+        walker: [0, 1, 2, 3].map(walker), runner: [0, 1, 2, 3].map(runner), boss: [0, 1, 2].map(boss), carrier: [carrier()], player: player(), icons, crates,
         heart: sprite(11, 10, p => HEART(p, true)).toDataURL(), heartOff: sprite(11, 10, p => HEART(p, false)).toDataURL(),
     };
 }
