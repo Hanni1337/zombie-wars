@@ -5,6 +5,8 @@ import { ZOMBIES } from '../config/zombies.ts';
 import { BOSSES } from '../config/bosses.ts';
 import { LOOT } from '../config/loot.ts';
 import { crossingDue, openCrossing } from './crossing.ts';
+import { FEATURES } from '../config/features.ts';
+import { beginFlight, bounds } from './course.ts';
 import { clamp } from './math.ts';
 import { spawnBoss } from './bosses.ts';
 import { spawnCrystal } from './crystal.ts';
@@ -12,6 +14,8 @@ import { openShop, openGate } from './shop.ts';
 import type { Game } from './game.ts';
 
 export function direct(g: Game, dt: number) {
+  if (g.flight)
+    return;
   if (g.kills >= g.nextDrop) {
     g.carriers++;
     g.dropCount++;
@@ -69,8 +73,14 @@ export function direct(g: Game, dt: number) {
   g.lull -= dt;
   const boss = g.wave > 0 && g.wave % BOSSES.bossEvery === 0 && g.bossCount < g.wave / BOSSES.bossEvery;
   // Die Kreuzung folgt den letzten Zombies aus dem Nebel, deshalb muss sie nicht warten, bis alle weg sind.
-  if (!boss && crossingDue(g)) {
+  if (!FEATURES.course && !boss && crossingDue(g)) {
     openCrossing(g);
+    return;
+  }
+  // Die Flucht beginnt erst, wenn niemand mehr von vorn kommt.
+  if (FEATURES.course && !boss && g.wave + 1 >= g.nextFlight) {
+    if (g.enemies.every(e => e.past) && !g.crystal)
+      beginFlight(g);
     return;
   }
   if (g.enemies.length > 2 && g.lull > -5)
@@ -108,8 +118,8 @@ export function flow(g: { wave: number }) {
 
 // Ein Schub: ein unordentlicher Haufen, mal schmal und dicht, mal über die ganze Straße.
 export function horde(g: Game, n: number) {
-  const room = ROAD_R - ROAD_L - 16, wide = Math.min(room, Math.max(44, room * (0.35 + g.rnd() * 0.75)));
-  const from = ROAD_L + 8 + g.rnd() * (room - wide), perRow = Math.max(3, Math.floor(wide / 13));
+  const [L, R] = bounds(g, g.horizon), room = R - L - 16, wide = Math.min(room, Math.max(Math.min(room, 44), room * (0.35 + g.rnd() * 0.75)));
+  const from = L + 8 + g.rnd() * (room - wide), perRow = Math.max(3, Math.floor(wide / 13));
   const fast = g.wave >= 2 ? Math.min(0.3, 0.06 + g.wave * 0.02) : 0;
   for (let i = 0; i < n && g.enemies.length < WAVES.crowd; i++) {
     const col = i % perRow, row = Math.floor(i / perRow);
@@ -125,14 +135,14 @@ export function horde(g: Game, n: number) {
 }
 
 export function spawn(g: Game, kind: 'walker' | 'runner' | 'carrier', x = ROAD_L + 10 + g.rnd() * (ROAD_R - ROAD_L - 20), row = 0) {
-  const w = g.wave - 1;
+  const w = Math.max(0, g.wave - 1), [L, R] = bounds(g, g.horizon);
   const base = kind === 'runner' ? ZOMBIES.runnerHp : ZOMBIES.walkerHp;
   let hp = Math.round(base * toughness(g) * (1 + g.extra));
   if (kind === 'carrier')
     hp = hp * ZOMBIES.carrierHp + ZOMBIES.carrierExtra;
   g.enemies.push({
     kind, hp, max: hp, half: kind === 'runner' ? 5 : 6.5, tall: kind === 'runner' ? 15 : 19,
-    x: clamp(x, ROAD_L + 7, ROAD_R - 7), y: g.horizon + 4 - row * 10 - g.rnd() * 8,
+    x: clamp(x, L + 7, R - 7), y: g.horizon + 4 - row * 10 - g.rnd() * 8,
     speed: (kind === 'runner' ? ZOMBIES.runnerSpeed : ZOMBIES.walkerSpeed) * (1 + w * WAVES.speedGrow) * (0.88 + g.rnd() * 0.24),
     look: kind === 'carrier' ? 0 : Math.floor(g.rnd() * 4), phase: g.rnd() * 6, flash: 0, push: 0, shove: 0, past: false,
   });

@@ -1,5 +1,5 @@
 // Beute auf der Straße: Kristalle und Kisten mit Power-ups.
-import { ROAD_L, ROAD_R } from '../config/world.ts';
+import { bounds } from './course.ts';
 import { LOOT } from '../config/loot.ts';
 import { SHELTER } from '../config/shelter.ts';
 import { clamp } from './math.ts';
@@ -12,7 +12,8 @@ export function drop(g: Game, x: number, y: number) {
   const all = available(g), fresh = all.filter(u => u.id !== g.lastId), from = fresh.length ? fresh : all;
   const id = from[Math.floor(g.rnd() * from.length)]!.id;
   g.lastId = id;
-  g.items.push({ id, x: clamp(x, ROAD_L + 12, ROAD_R - 12), y: Math.max(y, g.horizon + 12), age: 0 });
+  const [l, r] = bounds(g, y);
+  g.items.push({ id, x: clamp(x, l + 12, r - 12), y: Math.max(y, g.horizon + 12), age: 0 });
   g.events.push({ t: 'drop', x, y });
 }
 
@@ -51,7 +52,8 @@ export function gem(g: Game, kind: GemKind, x: number, y: number) {
       return;
     }
   }
-  g.gems.push({ kind, n: 1, x: clamp(x + (g.rnd() - 0.5) * 8, ROAD_L + 4, ROAD_R - 4), y: Math.max(y - g.rnd() * 5, g.horizon + 6), age: g.rnd(), fly: 0 });
+  const [l, r] = bounds(g, y);
+  g.gems.push({ kind, n: 1, x: clamp(x + (g.rnd() - 0.5) * 8, l + 4, r - 4), y: Math.max(y - g.rnd() * 5, g.horizon + 6), age: g.rnd(), fly: 0 });
 }
 
 export function moveGems(g: Game, dt: number) {

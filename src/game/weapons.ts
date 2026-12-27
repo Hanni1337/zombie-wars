@@ -22,9 +22,11 @@ export interface Arm {
 
 // Was die Waffen vom Spiel brauchen
 export interface Host {
+  strike(x: number, half: number, y0: number, y1: number, amount: number, quiet?: boolean): number;
   x: number;
   py: number;
   horizon: number;
+  span: number;
   stretch: number;
   time: number;
   road: number; // Tempo der Straße
@@ -45,7 +47,7 @@ export interface Host {
 
 export const newArm = (id: WeaponId): Arm => ({ id, dmg: 0, rate: 0, special: 0, perk: null, cool: 0.4, count: 0, kills: 0, rage: 0 });
 export const upsOf = (a: Arm): number => a.dmg + a.rate + a.special;
-const path = (g: Host) => g.py - g.horizon;
+const path = (g: Host) => g.span;
 export const reachOf = (g: Host, id: WeaponId): number => path(g) * WEAPONS[id].reach;
 export const damageOf = (g: Host, a: Arm): number => WEAPONS[a.id].dmg * g.power * (1 + LEVELS.upDamage * a.dmg);
 export const everyOf = (g: Host, a: Arm): number => WEAPONS[a.id].every * g.haste / (1 + LEVELS.upRate * a.rate) * (a.rage > 0 ? 0.5 : 1);
@@ -120,6 +122,7 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
       } else if (e.kind === 'boss') e.y = Math.max(g.horizon + 20, e.y - W.bossPush);
       else if (e.kind !== 'crystal') e.shove = Math.max(e.shove, 45 * g.level('pierce'));
     }
+    hits += g.strike(g.x, half, g.py - reach, g.py + 6, dmg);
     g.events.push({ t: 'swing', side: a.count % 2 ? 1 : -1, reach, half, spin, hits });
     return true;
   },
@@ -142,6 +145,7 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
       g.hurtEnemy(e, dmg, e.x, mid(e), true);
       if (e.hp > 0) ignite(e, W.burn + a.special, dmg * W.heat, a.perk === 'wild');
     }
+    g.strike(g.x, 12, g.py - reach, g.py - 4, dmg * 1.5, true);
     // Feuerteppich: Alle paar Stöße bleibt ein brennender Streifen liegen.
     if (a.perk === 'carpet' && a.count % 12 === 11)
       g.zones.push({ x: g.x, y: g.py - reach * 0.75, w: 34, h: 26, life: 4, tick: 0, heat: dmg * W.heat * 1.5 });

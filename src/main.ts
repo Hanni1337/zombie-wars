@@ -1,5 +1,4 @@
 // Startet das Spiel und gibt den Takt vor. Menüs und Bedienung stehen in ui/, die Regeln in game/.
-import { ROAD_L, ROAD_R } from './config/world.ts';
 import { Game, rescued } from './game/game.ts';
 import { $, $$, game, render, setGame, show, sound, spr, stage, state } from './ui/app.ts';
 import { handle } from './ui/events.ts';
@@ -37,7 +36,7 @@ function advance(dt: number): void {
     debt -= STEP;
     const dir = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
     if (dir)
-      game.target = Math.max(ROAD_L, Math.min(ROAD_R, game.x + dir * 16));
+      game.target = game.x + dir * 16; // Am Straßenrand hält step() die Figur auf.
     else if (steered)
       game.target = game.x + steered * 3;
     steered = dir;
