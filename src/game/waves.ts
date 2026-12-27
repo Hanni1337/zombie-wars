@@ -85,7 +85,7 @@ export function direct(g: Game, dt: number) {
     return;
   }
   g.wave++;
-  g.left = Math.round((WAVES.waveSize + WAVES.waveSizeGrow * g.wave) * (1 + g.extra));
+  g.left = Math.round(waveSize(g.wave) * (1 + g.extra));
   g.lull = 1.2;
   g.spawnIn = 0.6;
   if (g.wave % ZOMBIES.crystalEvery === 0 && !g.crystal)
@@ -99,7 +99,10 @@ export function toughness(g: Game) {
   return over <= 0 ? steps[Math.max(0, g.wave - 1)]! : steps.at(-1)! * Math.pow(WAVES.hpGrow, over);
 }
 
-export function flow(g: Game) {
+export const waveSize = (wave: number): number => WAVES.waveSize + WAVES.waveSizeGrow * wave;
+
+// Zombies pro Sekunde
+export function flow(g: { wave: number }) {
   return Math.min(WAVES.flowMax, WAVES.flow + (g.wave - 1) * WAVES.flowGrow);
 }
 
