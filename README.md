@@ -2,7 +2,7 @@
 
 Düsterer Pixel-Art-Shooter fürs Handy, der im Browser läuft. Du schiebst deine Figur mit dem Finger nach links und rechts, sie feuert von selbst, und die Zombies kommen auf dich zu.
 
-**Stand:** drei Figuren, acht Waffen mit Power-ups und Perks, Zombie-Horden, Power-ups zum Einsammeln, Bosse, Laden nach jedem Boss (rote Kristalle), dauerhafte Verbesserungen im Unterschlupf (grüne Kristalle), Kristallzombies in jeder zweiten Welle, Pixel-Art-Stadt, Synth-Musik und lokaler Rekord. Der Titel im Spiel lautet vorerst „Nebelstadt“.
+**Stand:** drei Figuren, acht Waffen mit Power-ups und Perks, Zombie-Horden, Power-ups zum Einsammeln, Bosse, Laden nach jedem Boss (rote Kristalle), dauerhafte Verbesserungen im Unterschlupf (grüne Kristalle), Kristallzombies in jeder zweiten Welle, eine Spielwelt vom Sonnenuntergang in der Ödnis bis zur brennenden Stadt, Kreuzungen mit Kamerafahrt, Synth-Musik und lokaler Rekord. Der Titel im Spiel lautet vorerst „Nebelstadt“.
 
 **Spielen:** https://hanni1337.github.io/zombie-wars/
 
@@ -29,6 +29,10 @@ npm run dev
 | `npm run build` | Prüfen und nach `dist/` bauen |
 | `npm run preview` | Fertigen Build lokal ansehen |
 
+### Eine bestimmte Welle ansehen
+
+`?welle=15` an die Adresse hängen, zum Beispiel https://hanni1337.github.io/zombie-wars/?welle=15. Jede Runde beginnt dann bei dieser Welle, mit voll ausgebauter Figur, die nicht scheitern kann. Rekord und Kristalle werden dabei nicht gespeichert.
+
 ## Aufbau
 
 | Datei | Inhalt |
@@ -36,13 +40,13 @@ npm run dev
 | `index.html` | Seite, Menüs und Anzeige |
 | `src/main.ts` | Startet das Spiel und gibt den Takt vor |
 | `src/config/` | Alle Balancing-Werte, eine Datei pro Spielbereich |
-| `src/game/` | Spiellogik ohne Grafik und Ton. `game.ts` hält den Spielstand, `types.ts` beschreibt alle Daten und Ereignisse, der Rest ist nach Thema getrennt: Wellen, Zombies, Bosse, Kristallzombie, Kugeln, Waffen, Beute, Laden, Level |
-| `src/render/` | Zeichnen. `render.ts` setzt die Schichten zusammen: Hintergrund, Figuren, Effekte, Beute, Licht |
+| `src/game/` | Spiellogik ohne Grafik und Ton. `game.ts` hält den Spielstand, `types.ts` beschreibt alle Daten und Ereignisse, der Rest ist nach Thema getrennt: Wellen, Zombies, Bosse, Kristallzombie, Kreuzungen, Anblick je Welle, Kugeln, Waffen, Beute, Laden, Level |
+| `src/render/` | Zeichnen. `render.ts` setzt die Schichten zusammen: Hintergrund, Straße (`tiles.ts` malt sie), Kreuzung (`junction.ts`), Licht und Himmel je Welle (`air.ts`), Feuer (`inferno.ts`), Figuren, Effekte, Beute |
 | `src/ui/` | Menüs, Anzeige, Bedienung und Speichern, eine Datei pro Bildschirm |
 | `src/audio.js` | Musik und Geräusche, im Browser erzeugt |
 | `test/` | Tests und simulierte Spieler |
 
-Dieses Repo ist die Referenz für den Stand des Spiels. Figuren (`sprites.js`), Straße (`street.js`) und Ton (`audio.js`) sind noch JavaScript, TypeScript soll sie ersetzen.
+Dieses Repo ist die Referenz für den Stand des Spiels. Figuren (`sprites.js`) und Ton (`audio.js`) sind noch JavaScript, TypeScript soll sie ersetzen.
 
 ## Zwei Features gleichzeitig
 

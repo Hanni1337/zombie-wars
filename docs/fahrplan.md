@@ -32,7 +32,8 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 ## Technik
 
 - [x] Aufgeräumt für parallele Features: Tests, Typprüfung, Config und große Dateien nach Themen getrennt
-- [ ] `sprites.js`, `street.js` und `audio.js` nach TypeScript überführen
+- [x] `street.js` nach TypeScript überführt
+- [ ] `sprites.js` und `audio.js` nach TypeScript überführen
 
 ## Version 3: Mehr Abwechslung (Vorschlag)
 
@@ -42,6 +43,10 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 - [x] Erfahrung, Level und Power-ups mit Perks
 - [x] Fünf weitere Waffen auf Level 6, 9 und 18
 - [ ] Waffen und Upgrades, die sich gegenseitig verstärken
+- [x] Spielwelt: Ödnis in der Dämmerung, Stadt nach dem ersten Boss, tiefe Nacht ab Welle 7
+- [x] Kreuzungen mit Kamerafahrt, ein Weg ist schwerer
+- [x] Roter Himmel und brennende Häuser ab Welle 15
+- [ ] Belohnung für den schwereren Weg, falls er zu selten gewählt wird
 - [ ] Weitere Schauplätze, etwa Friedhof oder Wald
 
 ## Version 4: Online (Vorschlag)

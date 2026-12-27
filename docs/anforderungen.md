@@ -31,6 +31,21 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 - **Kristallzombies** kommen in jeder zweiten Welle (2, 4, 6 …). Sie stehen still am Straßenrand, tief genug für die Axt, halten sehr viel aus und schlucken jede Kugel. Waffen, die selbst zielen, lassen sie in Ruhe. Nach 12 Sekunden verschwinden sie im Nebel.
 - **Bosse** kommen immer wieder, jeder härter als der vorige.
 
+## Spielwelt
+
+- Jede Runde beginnt in der Dämmerung in einer kargen Ödnis vor der Stadt, mit etwas Sonne am Horizont.
+- Nach dem ersten Boss beginnt die Stadt.
+- Mit jeder Welle wird es dunkler. Nach dem zweiten Boss, ab Welle 7, ist tiefe Nacht.
+- Ab Welle 15 wird der Himmel rot, und die Häuser fangen Feuer. Bis Welle 18 brennt fast alles. Das Feuer schadet niemandem.
+
+## Kreuzungen
+
+- In der Stadt teilt sich die Straße in ein Y, das erste Mal vor Welle 5, danach alle 3 bis 5 Wellen. Nie zwischen einer Welle und ihrem Boss.
+- Du wählst, indem du auf einer Seite des Bildschirms bleibst. Die Kamera dreht sich in diese Richtung, dann ist der neue Weg wieder die normale Straße.
+- Ein Weg ist schwerer, zufällig links oder rechts: 20 % an der ersten Kreuzung, 30 % an der zweiten und so weiter. Um so viel mehr Zombies kommen dort, und um so viel mehr halten sie aus. Das gilt bis zur nächsten Kreuzung.
+- Welcher Weg schwerer ist, sieht man vorher: mehr Zombies mit glühenden Augen im Nebel, rote statt helle Pfeile und eine Meldung.
+- Eine Belohnung für den schwereren Weg gibt es noch nicht.
+
 ## Upgrades
 
 - Nach einer bestimmten Zahl abgeschossener Zombies kommt ein Zombie im gelben Schutzanzug. Er lässt ein Power-up liegen, das du einsammelst.
@@ -49,7 +64,7 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 ## Look und Sound
 
 - Pixel Art, richtig düster.
-- Schauplatz ist eine verlassene Stadt im Nebel mit Zombie-Apokalypse-Stimmung.
+- Hauptschauplatz ist eine verlassene Stadt im Nebel mit Zombie-Apokalypse-Stimmung.
 - Es darf blutig sein, zum Beispiel mit Blutspritzern, die kurz auf der Straße liegen bleiben.
 - Soundeffekte und Musik sind schon im MVP dabei: dunkler, pulsierender Synth, der bei Bossen anzieht.
 

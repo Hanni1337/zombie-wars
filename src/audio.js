@@ -261,6 +261,9 @@ export class Sound {
     }
     gate() { const t = this.ready; if (t >= 0)
         [62, 69].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.13, 0.4, 0.16, 2400, 1, this.fx)); }
+    // Abbiegen: ein Rauschen, das an einem vorbeizieht
+    turn() { const t = this.ready; if (t >= 0)
+        this.hiss(t, 0.7, 0.16, 300, 'bandpass', this.fx, 1500, 0.8); }
     drop() { const t = this.ready; if (t >= 0)
         [81, 74].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.07, 0.3, 0.18, 3200, 1, this.fx)); }
     upgrade() { const t = this.ready; if (t >= 0)

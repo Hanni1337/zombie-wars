@@ -8,6 +8,7 @@ import { keys, setMute } from './ui/input.ts';
 import { layout } from './ui/layout.ts';
 import { begin, frozen, idle, titleScreen } from './ui/screens.ts';
 import { persist, settle, store } from './ui/storage.ts';
+import { protect } from './ui/trial.ts';
 
 // ---- Takt: feste Schritte, damit das Spiel auf jedem Gerät gleich schnell ist ----
 const STEP = 1 / 60;
@@ -37,8 +38,10 @@ function advance(dt: number): void {
     else if (steered)
       game.target = game.x + steered * 3;
     steered = dir;
-    if (state === 'play')
+    if (state === 'play') {
+      protect(game);
       game.step(STEP);
+    }
     for (const e of game.events.splice(0))
       handle(e);
     if (state === 'play' && game.arms.some(a => a.id === 'flame'))

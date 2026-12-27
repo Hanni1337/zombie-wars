@@ -4,6 +4,7 @@ import { WAVES } from '../config/waves.ts';
 import { ZOMBIES } from '../config/zombies.ts';
 import { BOSSES } from '../config/bosses.ts';
 import { LOOT } from '../config/loot.ts';
+import { crossingDue, openCrossing } from './crossing.ts';
 import { clamp } from './math.ts';
 import { spawnBoss } from './bosses.ts';
 import { spawnCrystal } from './crystal.ts';
@@ -38,6 +39,12 @@ export function direct(g: Game, dt: number) {
       spawnBoss(g);
     return;
   }
+  if (g.crossing)
+    return;
+  if (g.hurry > 0) {
+    g.hurry -= dt;
+    return;
+  }
   g.spawnIn -= dt;
   if (g.boss) {
     if (g.spawnIn <= 0) {
@@ -49,21 +56,28 @@ export function direct(g: Game, dt: number) {
   }
   if (g.left > 0) {
     if (g.spawnIn <= 0) {
-      const size = Math.min(WAVES.packMax, WAVES.pack + g.wave * WAVES.packGrow);
+      // Auf dem schwereren Weg kommen mehr Zombies in derselben Zeit.
+      const size = Math.min(WAVES.packMax, WAVES.pack + g.wave * WAVES.packGrow) * (1 + g.extra);
       const pack = Math.min(g.left, Math.round(size * (0.7 + g.rnd() * 0.6)));
       horde(g, pack);
       g.left -= pack;
       // Vor den Toren etwas Luft lassen, damit man in Ruhe wählen kann.
-      g.spawnIn = pack / flow(g) * (g.gate ? 1.4 : 1);
+      g.spawnIn = pack / (flow(g) * (1 + g.extra)) * (g.gate ? 1.4 : 1);
     }
     return;
   }
   g.lull -= dt;
+  const boss = g.wave > 0 && g.wave % BOSSES.bossEvery === 0 && g.bossCount < g.wave / BOSSES.bossEvery;
+  // Die Kreuzung folgt den letzten Zombies aus dem Nebel, deshalb muss sie nicht warten, bis alle weg sind.
+  if (!boss && crossingDue(g)) {
+    openCrossing(g);
+    return;
+  }
   if (g.enemies.length > 2 && g.lull > -5)
     return;
   if (g.lull > 0)
     return;
-  if (g.wave > 0 && g.wave % BOSSES.bossEvery === 0 && g.bossCount < g.wave / BOSSES.bossEvery) {
+  if (boss) {
     if (g.gate || g.crystal || g.crystalIn >= 0)
       return;
     g.warnIn = 2.2;
@@ -71,7 +85,7 @@ export function direct(g: Game, dt: number) {
     return;
   }
   g.wave++;
-  g.left = WAVES.waveSize + WAVES.waveSizeGrow * g.wave;
+  g.left = Math.round((WAVES.waveSize + WAVES.waveSizeGrow * g.wave) * (1 + g.extra));
   g.lull = 1.2;
   g.spawnIn = 0.6;
   if (g.wave % ZOMBIES.crystalEvery === 0 && !g.crystal)
@@ -110,7 +124,7 @@ export function horde(g: Game, n: number) {
 export function spawn(g: Game, kind: 'walker' | 'runner' | 'carrier', x = ROAD_L + 10 + g.rnd() * (ROAD_R - ROAD_L - 20), row = 0) {
   const w = g.wave - 1;
   const base = kind === 'runner' ? ZOMBIES.runnerHp : ZOMBIES.walkerHp;
-  let hp = Math.round(base * toughness(g));
+  let hp = Math.round(base * toughness(g) * (1 + g.extra));
   if (kind === 'carrier')
     hp = hp * ZOMBIES.carrierHp + ZOMBIES.carrierExtra;
   g.enemies.push({

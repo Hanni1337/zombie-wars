@@ -8,13 +8,16 @@ import { openLevel } from './levelup.ts';
 import { pickFrom } from './pick.ts';
 import { baseFrom, canImprove } from './shelter.ts';
 import { persist, settle, store } from './storage.ts';
+import { trialPerks, trialWave } from './trial.ts';
 
 export function begin(save?: Parameters<Game['load']>[0]): void {
   sound.start();
   settle();
-  setGame(new Game(render.H, store.perks, store.who));
+  setGame(new Game(render.H, trialWave ? trialPerks : store.perks, store.who));
   if (save)
     game.load(save);
+  else if (trialWave)
+    game.skipTo(trialWave);
   resetHud();
   $('toast').className = '';
   sound.setMood('off');

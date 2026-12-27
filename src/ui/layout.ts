@@ -23,6 +23,8 @@ export function layout(): void {
       e.y += dy;
     if (game.gate)
       game.gate.y += dy;
+    if (game.crossing)
+      game.crossing.y += dy;
     game.h = H;
     // Hinter Laden, Pause und Unterschlupf nach der Runde steht das Bild still, die neue Größe hat es gerade gelöscht.
     if (frozen())
