@@ -23,7 +23,7 @@ npm run dev
 | Befehl | Zweck |
 | --- | --- |
 | `npm run dev` | Entwicklungsserver |
-| `npm run check` | TypeScript prüfen |
+| `npm run check` | TypeScript und JavaScript auf Tippfehler und falsche Aufrufe prüfen |
 | `npm test` | Spielregeln und Balancing mit simulierten Spielern prüfen |
 | `npm run sim` | Tabelle: Wie weit kommen simulierte Spieler? |
 | `npm run build` | Prüfen und nach `dist/` bauen |

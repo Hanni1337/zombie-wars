@@ -7,7 +7,9 @@ import { Renderer } from './render.js';
 import { Sound } from './audio.js';
 import { setupFullscreen, toggleFullscreen } from './fullscreen.ts';
 const $ = (id) => document.getElementById(id);
-const stage = $('stage'), view = $('view');
+/** @returns {NodeListOf<HTMLElement>} */
+const $$ = (query) => document.querySelectorAll(query);
+const stage = $('stage'), view = /** @type {HTMLCanvasElement} */ ($('view'));
 const spr = buildSprites(), render = new Renderer(view, spr), sound = new Sound();
 let state = 'title';
 let game;
@@ -114,7 +116,7 @@ function hud() {
     if (shown.gate !== key) {
         shown.gate = key;
         $('gates').hidden = !g;
-        g?.options.forEach((id, i) => { const u = UPGRADES.find(x => x.id === id), el = gateEls[i]; el.children[0].src = spr.icons[id]; el.children[1].textContent = u.name; el.children[2].textContent = effectOf(u); });
+        g?.options.forEach((id, i) => { const u = UPGRADES.find(x => x.id === id), el = gateEls[i]; el.querySelector('img').src = spr.icons[id]; el.children[1].textContent = u.name; el.children[2].textContent = effectOf(u); });
     }
     if (g) {
         const w = (ROAD_R - ROAD_L) / 3, aim = g.chosen >= 0 ? g.chosen : game.slotAt(game.x);
@@ -318,11 +320,12 @@ function ware(box, { id, name, effect, note, icon, gem, price, ok, tag }, onBuy)
     b.className = 'ware' + (ok ? '' : ' off') + (tag ? ' done' : '');
     b.dataset.id = id;
     b.innerHTML = '<img alt=""><span><b></b><small></small></span><i><img alt=""><em></em></i>';
-    b.children[0].src = icon;
+    b.querySelector('img').src = icon;
     b.querySelector('b').textContent = name;
     b.querySelector('small').textContent = effect + (note ? ', ' + note : '');
-    b.querySelector('i img').src = spr.gemIcon[gem];
-    b.querySelector('i img').hidden = !!tag;
+    const coin = /** @type {HTMLImageElement} */ (b.querySelector('i img'));
+    coin.src = spr.gemIcon[gem];
+    coin.hidden = !!tag;
     b.querySelector('em').textContent = tag || price;
     b.setAttribute('aria-disabled', String(!ok));
     b.onclick = () => {
@@ -364,7 +367,7 @@ function card(box, i, icon, name, effect, side) {
     const b = document.createElement('button');
     b.className = 'ware';
     b.innerHTML = '<img alt=""><span><b></b><small></small></span><i></i>';
-    b.children[0].src = icon;
+    b.querySelector('img').src = icon;
     b.querySelector('b').textContent = name;
     b.querySelector('small').textContent = effect;
     b.querySelector('i').innerHTML = side;
@@ -429,7 +432,7 @@ function openPick() {
         b.onclick = () => { store.who = c.id; persist(); mark(); };
         box.append(b);
     }
-    const mark = () => { for (const b of box.children)
+    const mark = () => { for (const b of box.querySelectorAll('button'))
         b.setAttribute('aria-checked', String(b.dataset.id === store.who)); };
     mark();
     show('pick');
@@ -475,7 +478,7 @@ function openBase() {
     drawBase();
     show('base');
 }
-for (const b of document.querySelectorAll('[data-base]'))
+for (const b of $$('[data-base]'))
     b.onclick = openBase;
 $('back').onclick = () => { if (baseFrom === 'over') {
     drawOver();
@@ -537,9 +540,10 @@ function idle(dt) {
 // ---- Bedienung ----
 // Finger: schiebt die Figur relativ, ohne Sprung beim Auftippen. Maus: Figur folgt dem Zeiger.
 let grip = null, gripX = 0;
+const inside = (e, query) => /** @type {Element} */ (e.target).closest(query);
 const aim = (e) => { game.target = (e.clientX - stage.getBoundingClientRect().left) / scale - render.ox; };
 stage.addEventListener('pointerdown', e => {
-    if (state !== 'play' || e.target.closest('button'))
+    if (state !== 'play' || inside(e, 'button'))
         return;
     grip = e.pointerId;
     gripX = e.clientX;
@@ -562,11 +566,11 @@ stage.addEventListener('pointermove', e => {
         gripX = e.clientX;
     }
 });
-for (const n of ['pointerup', 'pointercancel'])
+for (const n of /** @type {const} */ (['pointerup', 'pointercancel']))
     stage.addEventListener(n, e => { if (e.pointerId === grip)
         grip = null; });
 stage.addEventListener('contextmenu', e => e.preventDefault());
-stage.addEventListener('touchmove', e => { if (!e.target.closest('.wares, #heroes'))
+stage.addEventListener('touchmove', e => { if (!inside(e, '.wares, #heroes'))
     e.preventDefault(); }, { passive: false });
 const keys = new Set();
 addEventListener('keydown', e => {
@@ -592,7 +596,7 @@ function setMute(on) {
     store.muted = on;
     persist();
     sound.mute(on);
-    for (const b of document.querySelectorAll('[data-mute]')) {
+    for (const b of $$('[data-mute]')) {
         b.textContent = on ? 'Ton ist aus' : 'Ton ist an';
         b.setAttribute('aria-pressed', String(!on));
     }
@@ -602,10 +606,10 @@ for (const id of ['go', 'again', 'restart'])
 $('resume').onclick = () => resume();
 $('stop').onclick = () => pause();
 $('home').onclick = () => { titleScreen(); sound.setMood('title'); };
-for (const b of document.querySelectorAll('[data-mute]'))
+for (const b of $$('[data-mute]'))
     b.onclick = () => { sound.start(); setMute(!store.muted); };
 // Wer das Vollbild mitten in der Runde verlässt, bekommt eine Pause statt eines springenden Bildes.
-setupFullscreen(document.querySelectorAll('[data-full]'), on => { if (!on)
+setupFullscreen($$('[data-full]'), on => { if (!on)
     pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) {
     if (state === 'play')
@@ -653,14 +657,14 @@ function advance(dt) {
     render.draw(game, dt, 'play');
     hud();
 }
-for (const el of document.querySelectorAll('[data-gem]'))
+for (const el of /** @type {NodeListOf<HTMLImageElement>} */ ($$('[data-gem]')))
     el.src = spr.gemIcon[el.dataset.gem];
 new ResizeObserver(layout).observe(stage);
 layout();
 setMute(store.muted);
 const refunded = settle();
 titleScreen();
-const hot = window.claude?.hot;
+const hot = /** @type {any} */ (window).claude?.hot;
 const restore = (d) => { if (d?.run && state === 'title') {
     game = new Game(render.H, store.perks);
     game.load(d.run);

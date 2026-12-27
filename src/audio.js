@@ -26,7 +26,7 @@ export class Sound {
     start() {
         if (!this.c) {
             try {
-                const nav = navigator;
+                const nav = /** @type {any} */ (navigator); // audioSession kennt bisher nur Safari
                 if (nav.audioSession)
                     nav.audioSession.type = 'playback'; // iPhone: Ton auch bei Stummschalter
             }

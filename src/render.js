@@ -109,7 +109,9 @@ export class Renderer {
         // Drei Reihen Ruinen, hinten heller
         let seed = 7;
         const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        for (const [col, win, min, max] of [['#4b5a5c', '', 0.35, 0.75], ['#3a474a', '#4b5a5c', 0.25, 0.62], ['#262f33', '#38454a', 0.12, 0.48]]) {
+        /** @type {[string, string, number, number][]} */
+        const rows = [['#4b5a5c', '', 0.35, 0.75], ['#3a474a', '#4b5a5c', 0.25, 0.62], ['#262f33', '#38454a', 0.12, 0.48]];
+        for (const [col, win, min, max] of rows) {
             let x = -4;
             while (x < W) {
                 const w = 11 + r() * 17, mid = Math.abs(x + w / 2 - W / 2) / (W / 2), h = hz * (min + (max - min) * (0.25 + 0.75 * mid) * (0.6 + r() * 0.5)), top = H - 10 - h;
@@ -256,7 +258,7 @@ export class Renderer {
     }
     // ---- Ein Bild ----
     draw(game, dt, mode) {
-        const { g, W, H, ox, spr } = this, hz = game.horizon, py = game.py;
+        const { g, H, ox, spr } = this, hz = game.horizon, py = game.py;
         this.t += dt;
         this.walk += dt * 7;
         this.muzzle -= dt;

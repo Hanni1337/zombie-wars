@@ -1,5 +1,6 @@
 // Alle Figuren werden beim Start aus Rechtecken und Ellipsen gezeichnet.
 // Umriss, Schatten und Lichtkante kommen automatisch dazu.
+/** @returns {[HTMLCanvasElement, CanvasRenderingContext2D]} */
 export function canvas(w, h) {
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w));

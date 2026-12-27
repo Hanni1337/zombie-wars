@@ -8,8 +8,8 @@
   },
   "scripts": {
     "dev": "vite --host",
-    "check": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build",
+    "check": "tsc && tsc -p tsconfig.js.json",
+    "build": "npm run check && vite build",
     "preview": "vite preview --host",
     "test": "node --test \"test/*.test.ts\"",
     "sim": "node test/simulation.ts"
