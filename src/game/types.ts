@@ -77,6 +77,15 @@ export interface Item { id: string; x: number; y: number; age: number }
 // Kristall auf der Straße. fly: Sekunden, die er schon zur Figur fliegt
 export interface Gem { kind: GemKind; n: number; x: number; y: number; age: number; fly: number }
 
+// Y-Kreuzung. Seiten: -1 links, 1 rechts
+export interface Crossing {
+  y: number; // hier knicken die Wege ab
+  hard: -1 | 1; // auf dieser Seite warten mehr Zombies ...
+  more: number; // ... um diesen Anteil mehr
+  side: -1 | 1; // Seite, auf der die Figur gerade ist
+  turn: number; // -1: noch auf dem Weg dorthin, danach 0 bis 1 während der Drehung
+}
+
 export interface Gate { y: number; options: string[]; chosen: number; fade: number }
 
 // Alles, was Bild und Ton mitbekommen sollen. Die Logik meldet es, ohne zu wissen, was daraus wird.
@@ -94,6 +103,8 @@ export type GameEvent =
   | { t: 'hurt'; x: number; y: number }
   // Ablauf der Runde
   | { t: 'wave' | 'warn' | 'boss' | 'crystal' | 'level'; n: number }
+  | { t: 'crossing'; side: -1 | 1; more: number } // Kreuzung voraus, side ist der schwerere Weg
+  | { t: 'turn'; side: -1 | 1; more: number } // abgebogen, more ist 0 auf dem leichteren Weg
   | { t: 'carrier' | 'gate' | 'shop' | 'levelheal' | 'over' }
   // Beute
   | { t: 'drop'; x: number; y: number }

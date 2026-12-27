@@ -1,5 +1,5 @@
 // Die Bosse: wie sie auftauchen, laufen und was sie hinterlassen. Angriffsmuster gehören hierher.
-import { ROAD_L, ROAD_R, WORLD_W } from '../config/world.ts';
+import { ROAD_L, ROAD_R, WORLD_W, CITY } from '../config/world.ts';
 import { BOSSES } from '../config/bosses.ts';
 import { LOOT } from '../config/loot.ts';
 import { SHELTER } from '../config/shelter.ts';
@@ -61,4 +61,6 @@ export function bossDown(g: Game, points: number) {
     g.owed++;
   g.shopIn = LOOT.shopDelay;
   g.lull = 2;
+  if (g.bossCount === 1)
+    g.hurry = CITY.run;
 }

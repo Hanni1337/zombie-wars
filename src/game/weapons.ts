@@ -1,7 +1,7 @@
 // Alle Waffen: wann sie feuern, wen sie treffen, was dabei auf der Straße entsteht.
 // Werte stehen in config/weapons.ts. Gezeichnet wird anderswo, hier entstehen nur Ereignisse und Zustände.
 import type { Bullet, Enemy, GameEvent, Gem, Shot, Zone } from './types.ts';
-import { ROAD_L, ROAD_R, SCROLL } from '../config/world.ts';
+import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { SHOTS, LEVELS, WEAPONS } from '../config/weapons.ts';
 
 export type WeaponId = keyof typeof WEAPONS;
@@ -27,6 +27,7 @@ export interface Host {
   horizon: number;
   stretch: number;
   time: number;
+  road: number; // Tempo der Straße
   power: number; // Schaden aus Laden und Unterschlupf, gilt für alle Waffen
   haste: number; // dasselbe für die Zeit zwischen zwei Angriffen
   arms: Arm[];
@@ -290,7 +291,7 @@ export function moveArms(g: Host, dt: number): void {
   for (const f of add) f();
 
   g.zones = g.zones.filter(z => {
-    z.y += SCROLL * dt;
+    z.y += g.road * dt;
     z.life -= dt;
     z.tick -= dt;
     if (z.tick <= 0) {

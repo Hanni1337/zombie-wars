@@ -1,6 +1,6 @@
 // Der Spielstand und sein Takt. Spiellogik ohne Grafik und Ton: Was man sehen oder hören
 // soll, wird als Ereignis gemeldet. So lässt sich das Spiel auch ohne Browser testen.
-import { WORLD_W, ROAD_L, ROAD_R, SKY, FOOT } from '../config/world.ts';
+import { WORLD_W, ROAD_L, ROAD_R, SKY, FOOT, SCROLL, CROSSING } from '../config/world.ts';
 import { PLAYER, CHARACTERS } from '../config/player.ts';
 import { ZOMBIES } from '../config/zombies.ts';
 import { LOOT } from '../config/loot.ts';
@@ -9,12 +9,13 @@ import { clamp } from './math.ts';
 import { direct } from './waves.ts';
 import { moveEnemies, hurtEnemy } from './enemies.ts';
 import { moveBullets, explode } from './bullets.ts';
+import { moveCrossing, turning } from './crossing.ts';
 import { moveItems, moveGems } from './loot.ts';
 import { price, canBuy, buy, slotAt, moveGate } from './shop.ts';
 import { fireArms, moveArms, newArm } from './weapons.ts';
 import { choose, levelUp, xpFor } from './levels.ts';
 import type { Character } from '../config/player.ts';
-import type { Bullet, Enemy, GameEvent, Gate, Gem, Item, Shot, Zone } from './types.ts';
+import type { Bullet, Crossing, Enemy, GameEvent, Gate, Gem, Item, Shot, Zone } from './types.ts';
 import type { Choice } from './levels.ts';
 import type { Arm } from './weapons.ts';
 
@@ -69,6 +70,12 @@ export class Game {
     spawnIn = 0;
     lull = 1;
     warnIn = -1;
+    road = SCROLL; // Tempo der Straße gerade jetzt
+    hurry = 0; // Sekunden, die die Figur noch rennt, bevor die nächste Welle kommt
+    crossing: Crossing | null = null;
+    crossings = 0; // so viele liegen schon hinter uns
+    nextCrossing = CROSSING.first; // vor dieser Welle teilt sich die Straße
+    extra = 0; // Anteil zusätzlicher Zombies auf dem gewählten Weg
     rnd: () => number;
     constructor(h: number, perks: Record<string, number> = {}, who = CHARACTERS[0]!.id, rnd = Math.random) {
         this.h = h;
@@ -101,8 +108,8 @@ export class Game {
     get risk() { return this.green - this.safe; }
     get kept() { return this.safe + rescued(this.risk); }
     save() {
-        const { score, kills, wave, bossCount, hearts, levels, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice } = this;
-        return { score, kills, wave, bossCount, hearts, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
+        const { score, kills, wave, bossCount, hearts, levels, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra } = this;
+        return { score, kills, wave, bossCount, hearts, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
     }
     load(s: ReturnType<Game['save']> & { nextGate?: number; lastGate?: number }) {
         const { nextGate, lastGate, who, ...rest } = s;
@@ -133,7 +140,9 @@ export class Game {
         this.x += clamp(way * Math.min(1, PLAYER.playerEase * dt), -reach, reach);
         // Die Reihenfolge ist wichtig: erst neue Zombies, dann Waffen und Kugeln, dann laufen und sammeln.
         direct(this, dt);
-        fireArms(this, dt);
+        moveCrossing(this, dt);
+        if (!turning(this))
+            fireArms(this, dt);
         moveBullets(this, dt);
         moveArms(this, dt);
         this.enemies = this.enemies.filter(e => e.hp > 0);

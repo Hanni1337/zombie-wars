@@ -1,5 +1,5 @@
 // Beute auf der Straße: Kristalle und Kisten mit Power-ups.
-import { ROAD_L, ROAD_R, SCROLL } from '../config/world.ts';
+import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { LOOT } from '../config/loot.ts';
 import { SHELTER } from '../config/shelter.ts';
 import { clamp } from './math.ts';
@@ -20,7 +20,7 @@ export function moveItems(g: Game, dt: number) {
   const py = g.py;
   g.items = g.items.filter(p => {
     p.age += dt;
-    p.y += SCROLL * dt; // liegt still auf dem Asphalt und wandert mit ihm
+    p.y += g.road * dt; // liegt still auf dem Asphalt und wandert mit ihm
     const dx = g.x - p.x, near = p.y > py - 30 && p.y < py + 12;
     if (near && Math.abs(dx) < LOOT.magnet)
       p.x += clamp(dx, -90 * dt, 90 * dt);
@@ -60,7 +60,7 @@ export function moveGems(g: Game, dt: number) {
     c.age += dt;
     const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
     if (!c.fly) {
-      c.y += SCROLL * dt;
+      c.y += g.road * dt;
       if (d < reach)
         c.fly = 0.001;
       return c.y < g.h + 8;
