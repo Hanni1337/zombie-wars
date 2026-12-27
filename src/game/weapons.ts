@@ -1,7 +1,7 @@
 // Alle Waffen: wann sie feuern, wen sie treffen, was dabei auf der Straße entsteht.
 // Werte stehen in config/weapons.ts. Gezeichnet wird anderswo, hier entstehen nur Ereignisse und Zustände.
-import { ROAD_L, ROAD_R, SCROLL } from './config/world.ts';
-import { SHOTS, LEVELS, WEAPONS } from './config/weapons.ts';
+import { ROAD_L, ROAD_R, SCROLL } from '../config/world.ts';
+import { SHOTS, LEVELS, WEAPONS } from '../config/weapons.ts';
 
 export type WeaponId = keyof typeof WEAPONS;
 export type Kind = 'dmg' | 'rate' | 'special';

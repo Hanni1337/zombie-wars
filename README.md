@@ -36,11 +36,9 @@ npm run dev
 | `index.html` | Seite, Menüs und Anzeige |
 | `src/main.js` | Verbindet Logik, Bild, Ton und Bedienung |
 | `src/config/` | Alle Balancing-Werte, eine Datei pro Spielbereich |
-| `src/game.js` | Spiellogik ohne Grafik und Ton |
-| `src/weapons.ts` | Alle Waffen: feuern, treffen, Brände, Granaten, Sägeblätter |
-| `src/levels.ts` | Erfahrung, Level und die Auswahl von Waffen, Power-ups und Perks |
-| `src/render.js`, `src/street.js`, `src/sprites.js` | Zeichnen |
-| `src/fullscreen.ts` | Vollbild ein- und ausschalten |
+| `src/game/` | Spiellogik ohne Grafik und Ton |
+| `src/render/` | Zeichnen |
+| `src/ui/` | Menüs und Bedienung |
 | `src/audio.js` | Musik und Geräusche, im Browser erzeugt |
 | `test/` | Tests und simulierte Spieler |
 

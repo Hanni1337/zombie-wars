@@ -1,13 +1,13 @@
 // Spiellogik ohne Grafik und Ton. Alles, was man sehen oder hören soll,
 // wird als Ereignis gemeldet. So lässt sich das Spiel auch ohne Browser testen.
-import { WORLD_W, ROAD_L, ROAD_R, SKY, FOOT, SCROLL } from './config/world.ts';
-import { PLAYER, CHARACTERS } from './config/player.ts';
-import { WAVES } from './config/waves.ts';
-import { ZOMBIES } from './config/zombies.ts';
-import { BOSSES } from './config/bosses.ts';
-import { SHOTS } from './config/weapons.ts';
-import { LOOT, UPGRADES } from './config/loot.ts';
-import { SHELTER } from './config/shelter.ts';
+import { WORLD_W, ROAD_L, ROAD_R, SKY, FOOT, SCROLL } from '../config/world.ts';
+import { PLAYER, CHARACTERS } from '../config/player.ts';
+import { WAVES } from '../config/waves.ts';
+import { ZOMBIES } from '../config/zombies.ts';
+import { BOSSES } from '../config/bosses.ts';
+import { SHOTS } from '../config/weapons.ts';
+import { LOOT, UPGRADES } from '../config/loot.ts';
+import { SHELTER } from '../config/shelter.ts';
 import { choose, levelUp, xpFor } from './levels.ts';
 import { fireArms, focusOf, ignite, moveArms, newArm, spreadFire } from './weapons.ts';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

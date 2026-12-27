@@ -1,10 +1,10 @@
 // Zeichnet den Spielstand in ein kleines Pixelbild, das ganzzahlig vergrößert wird.
-import { WORLD_W, ROAD_L, ROAD_R, SKY, FOOT, SCROLL } from './config/world.ts';
-import { ZOMBIES } from './config/zombies.ts';
-import { WEAPONS } from './config/weapons.ts';
+import { WORLD_W, ROAD_L, ROAD_R, SKY, FOOT, SCROLL } from '../config/world.ts';
+import { ZOMBIES } from '../config/zombies.ts';
+import { WEAPONS } from '../config/weapons.ts';
 import { canvas, Pen } from './sprites.js';
 import { Street } from './street.js';
-import { dronesAt, reachOf } from './weapons.ts';
+import { dronesAt, reachOf } from '../game/weapons.ts';
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 const SLASH = 0.17; // so lange ist ein Axthieb zu sehen
 const REDS = ['#a5131f', '#7d0f18', '#c2202b', '#5c0a12'];

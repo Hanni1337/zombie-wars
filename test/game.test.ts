@@ -7,10 +7,10 @@ import { ZOMBIES } from '../src/config/zombies.ts';
 import { BOSSES } from '../src/config/bosses.ts';
 import { LEVELS, WEAPONS } from '../src/config/weapons.ts';
 import { LOOT, UPGRADES } from '../src/config/loot.ts';
-import { Game, rescued } from '../src/game.js';
-import { xpFor } from '../src/levels.ts';
-import { newArm } from '../src/weapons.ts';
-import type { WeaponId } from '../src/weapons.ts';
+import { Game, rescued } from '../src/game/game.js';
+import { xpFor } from '../src/game/levels.ts';
+import { newArm } from '../src/game/weapons.ts';
+import type { WeaponId } from '../src/game/weapons.ts';
 import { play, seeded } from './bot.ts';
 
 const STEP = 1 / 60;

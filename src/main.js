@@ -6,12 +6,12 @@ import { LEVELS, WEAPONS } from './config/weapons.ts';
 import { UPGRADES } from './config/loot.ts';
 import { PERKS } from './config/shelter.ts';
 import { percent } from './config/text.ts';
-import { upsOf } from './weapons.ts';
-import { Game, rescued } from './game.js';
-import { buildSprites } from './sprites.js';
-import { Renderer } from './render.js';
+import { upsOf } from './game/weapons.ts';
+import { Game, rescued } from './game/game.js';
+import { buildSprites } from './render/sprites.js';
+import { Renderer } from './render/render.js';
 import { Sound } from './audio.js';
-import { setupFullscreen, toggleFullscreen } from './fullscreen.ts';
+import { setupFullscreen, toggleFullscreen } from './ui/fullscreen.ts';
 const $ = (id) => document.getElementById(id);
 /** @returns {NodeListOf<HTMLElement>} */
 const $$ = (query) => document.querySelectorAll(query);
