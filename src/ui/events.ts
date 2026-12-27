@@ -3,7 +3,8 @@ import { BOSS_NAMES } from '../config/bosses.ts';
 import { percent } from '../config/text.ts';
 import type { GameEvent } from '../game/types.ts';
 import { lookAt } from '../game/scenery.ts';
-import { buzz, game, render, sound } from './app.ts';
+import { NAMES } from '../config/course.ts';
+import { $, buzz, game, render, sound } from './app.ts';
 import { hint, toast } from './hud.ts';
 import { openLevel } from './levelup.ts';
 import { finish } from './screens.ts';
@@ -134,6 +135,55 @@ export function handle(e: GameEvent): void {
     case 'boss':
       sound.roar();
       buzz(120);
+      break;
+    case 'part':
+      if (!$('toast').className.includes('show'))
+        toast('', NAMES[e.kind], false, 1500);
+      break;
+    case 'flight':
+      sound.setMood('boss');
+      sound.roar();
+      buzz([80, 60, 120]);
+      toast('Flucht', 'Helle Steine sind weich. Drück zur Seite, um dorthin zu schießen.', true, 3000);
+      break;
+    case 'sprint':
+      sound.roar();
+      buzz([50, 40, 50, 40, 90]);
+      toast('', e.last ? 'Gleich geschafft, sie rennen!' : 'Sie rennen!', true, 1300);
+      break;
+    case 'steps':
+      sound.steps(e.near);
+      break;
+    case 'caught':
+      toast('Erwischt', 'Weiter graben', true, 1000);
+      break;
+    case 'thrown':
+      toast('', 'Horde zurückgeworfen', false, 1000);
+      break;
+    case 'escaped':
+      sound.setMood('play');
+      buzz([40, 40, 160]);
+      toast('Entkommen', '', false, 1900);
+      break;
+    case 'held':
+      toast('Weg versperrt', 'Schieß dich durch oder such eine Lücke', false, 2400);
+      break;
+    case 'alarm':
+      toast('Autoalarm', 'Das lockt die Horde an', true, 1800);
+      buzz(60);
+      break;
+    case 'honk':
+      sound.honk();
+      break;
+    case 'chip':
+      sound.chip(e.kind);
+      break;
+    case 'smash':
+      sound.smash(e.kind);
+      break;
+    case 'boom':
+      sound.boom();
+      buzz(35);
       break;
     case 'over':
       finish();

@@ -40,8 +40,11 @@ stage.addEventListener('pointermove', e => {
 });
 for (const n of ['pointerup', 'pointercancel'] as const)
   stage.addEventListener(n, e => {
-    if (e.pointerId === grip)
+    if (e.pointerId === grip) {
       grip = null;
+      if (e.pointerType !== 'mouse')
+        game.release();
+    }
   });
 stage.addEventListener('contextmenu', e => e.preventDefault());
 stage.addEventListener('touchmove', e => {

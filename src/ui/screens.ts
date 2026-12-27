@@ -1,5 +1,6 @@
 // Abläufe: Titel, Start einer Runde, Pause und Scheitern.
 import { ROAD_L, ROAD_R } from '../config/world.ts';
+import { FEATURES } from '../config/features.ts';
 import type { Screen } from './app.ts';
 import { Game } from '../game/game.ts';
 import { $, game, render, setGame, show, sound, state } from './app.ts';
@@ -62,7 +63,7 @@ export function frozen(): boolean {
 
 // Dann führt der große Knopf nach dem Scheitern in den Unterschlupf, sonst gleich in die nächste Runde.
 export function drawOver(): void {
-  const up = canImprove();
+  const up = FEATURES.shelter && canImprove();
   $('r-base').hidden = !up;
   $('r-base2').hidden = up;
   $('again').classList.toggle('main', !up);
@@ -83,12 +84,14 @@ export function finish(): void {
   $('r-green').textContent = '+' + game.kept;
   $('r-lost').textContent = game.green > game.kept ? `, ${game.green - game.kept} verloren` : '';
   drawOver();
+  if (FEATURES.course)
+    $('r-best').dataset.way = `${Math.floor(game.meters)} m weit, ${game.smashed} Hindernisse zerlegt, ${game.flights} ${game.flights === 1 ? 'Flucht' : 'Fluchten'} geschafft`;
   void deliver({ score: game.score, wave: game.wave, kills: game.kills, bosses: game.bossCount - (game.boss ? 1 : 0), seconds: Math.round(game.time), who: game.character.id }, text => { $('r-rank').textContent = text; });
   $('r-best').textContent = record ? 'Neuer Rekord' : 'Dein Rekord: ' + store.best.toLocaleString('de-DE');
   setTimeout(() => {
     if (state === 'play') {
       show('over');
-      $(canImprove() ? 'r-base' : 'again').focus({ preventScroll: true });
+      $(FEATURES.shelter && canImprove() ? 'r-base' : 'again').focus({ preventScroll: true });
     }
   }, 1300);
 }
