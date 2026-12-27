@@ -1,6 +1,7 @@
 // Speichern auf dem Gerät: Rekord, Einstellungen, grüne Kristalle und Verbesserungen.
 import { CHARACTERS } from '../config/player.ts';
 import { rescued } from '../game/game.ts';
+import type { Run } from '../online/types.ts';
 import { trialWave } from './trial.ts';
 
 const KEY = 'nebelstadt.v1';
@@ -14,8 +15,11 @@ interface Store {
   perks: Record<string, number>; // Stufen der Verbesserungen im Unterschlupf
   hints: Record<string, boolean>; // schon gezeigte Erklärungen
   who: string; // zuletzt gewählte Figur
+  name: string; // für die Bestenliste, leer vor der ersten Eingabe
+  player: string; // geheime Kennung dieses Geräts, siehe online/types.ts
+  pending: Run | null; // bestes Ergebnis, das der Server noch nicht hat
 }
-export const store: Store = { best: 0, bestWave: 0, muted: false, played: false, green: 0, risk: 0, perks: {}, hints: {}, who: CHARACTERS[0]!.id };
+export const store: Store = { best: 0, bestWave: 0, muted: false, played: false, green: 0, risk: 0, perks: {}, hints: {}, who: CHARACTERS[0]!.id, name: '', player: '', pending: null };
 try {
   Object.assign(store, JSON.parse(localStorage.getItem(KEY) ?? '{}'));
 }
