@@ -142,15 +142,21 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
 .hero[aria-checked=true] b{color:#fff4dc}
 .hero[aria-checked=false]{border-color:#3a4347}
 .hero[aria-checked=false]>img{opacity:.6}
-#consent{width:100%;max-width:400px;margin:auto 0;padding:12px 14px;background:#0e1113e6;border:3px solid #4c5a5c;display:flex;flex-direction:column;gap:10px}
-#consent button{flex:1}
+#consent{width:100%;max-width:400px;margin:auto 0;padding:9px 12px;background:#0e1113e6;border:3px solid #4c5a5c;display:flex;flex-direction:column;gap:9px}
+#consent [data-stats]{flex:1}
+#consent .plain{display:inline;padding:0;font-size:inherit}
+/* Solange die Frage offen ist, rückt der Rest zusammen, damit auf kleinen Handys alles sichtbar bleibt. */
+#title:has(#consent:not([hidden])){gap:8px}
+#title:has(#consent:not([hidden])) h1{margin-top:0}
+#title:has(#consent:not([hidden])) #t-best,#title:has(#consent:not([hidden])) #t-privacy{display:none}
+#title:has(#consent:not([hidden])) .foot{padding-bottom:0}
 .plain{min-height:0;padding:6px 10px;background:none;border:0;font-size:18px;color:#b9c4bf;text-decoration:underline;text-underline-offset:3px}
 @media (max-height:620px){.hero>img{height:62px}.hero{padding-top:4px;padding-bottom:4px}}
 </style>
 <section id="title" class="sheet">
   <h1>Nebelstadt</h1>
   <p id="t-best"></p>
-  <div id="consent" hidden><p>Darf Google Analytics mitzählen, wie weit du kommst? Das hilft, das Spiel zu verbessern, und legt Cookies an.</p><div class="row"><button data-stats="no">Ablehnen</button><button data-stats="yes">Erlauben</button></div><button class="plain" data-privacy>Was genau?</button></div>
+  <div id="consent" hidden><p>Darf Google Analytics mitzählen, wie weit du kommst? Das hilft, das Spiel zu verbessern, und legt Cookies an. <button class="plain" data-privacy>Was genau?</button></p><div class="row"><button data-stats="no">Ablehnen</button><button data-stats="yes">Erlauben</button></div></div>
   <div class="foot"><button id="go" class="main">Spielen</button><div class="row"><button data-base>Unterschlupf <img data-gem="green" class="gem" alt="Grüne Kristalle"> <span id="t-green">0</span></button><button data-mute>Ton ist an</button><button data-full hidden>Vollbild</button><button id="install" hidden>Als App installieren</button></div><button id="t-privacy" class="plain" data-privacy hidden>Datenschutz</button></div>
 </section>
 <section id="pause" class="sheet" hidden>
