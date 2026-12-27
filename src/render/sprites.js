@@ -1,5 +1,6 @@
 // Alle Figuren werden beim Start aus Rechtecken und Ellipsen gezeichnet.
 // Umriss, Schatten und Lichtkante kommen automatisch dazu.
+/** @returns {[HTMLCanvasElement, CanvasRenderingContext2D]} */
 export function canvas(w, h) {
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w));
@@ -343,7 +344,10 @@ const sawFrames = () => [0, 1].map(f => sprite(17, 17, p => {
 }));
 const droneFrames = () => [0, 1].map(f => sprite(15, 9, p => p.r(4, 3, 7, 4, '#59626a').r(f ? 0 : 2, 1, f ? 5 : 2, 1, '#c9d0d2').r(f ? 10 : 11, 1, f ? 5 : 2, 1, '#c9d0d2').r(2, 2, 2, 2, '#7e868b').r(11, 2, 2, 2, '#7e868b').r(6, 4, 3, 2, '#ff4a3a')));
 export function buildSprites() {
-    const icons = {}, crates = {};
+    /** @type {Record<string, string>} */
+    const icons = {};
+    /** @type {Record<string, HTMLCanvasElement[]>} */
+    const crates = {};
     for (const [id, draw] of Object.entries(ICONS)) {
         const icon = sprite(17, 16, draw);
         icons[id] = icon.toDataURL();
@@ -355,7 +359,10 @@ export function buildSprites() {
             return c;
         });
     }
-    const gems = {}, gemIcon = {};
+    /** @type {Record<string, HTMLCanvasElement[][]>} */
+    const gems = {};
+    /** @type {Record<string, string>} */
+    const gemIcon = {};
     for (const kind of ['red', 'green']) {
         gems[kind] = [false, true].map(big => [gem(kind, big, false), gem(kind, big, true)]);
         gemIcon[kind] = gem(kind, true, false).toDataURL();
@@ -363,6 +370,7 @@ export function buildSprites() {
     icons.heart = icons.heal;
     for (const [id, draw] of Object.entries(WEAPON_ICONS))
         icons[id] = sprite(17, 16, draw).toDataURL();
+    /** @type {Record<string, HTMLCanvasElement[]>} */
     const heroes = { guard: guard(), berserker: berserker(false), drifter: drifter() };
     return {
         gems, gemIcon,

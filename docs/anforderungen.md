@@ -44,7 +44,7 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 
 - In der allerersten Runde schaffst du den ersten Boss und danach noch ein, zwei Wellen, dann ist Schluss.
 - Weiter kommst du erst mit dauerhaften Verbesserungen für grüne Kristalle.
-- Umgesetzt über `hpSteps`, `hpGrow` und `bossHpWall` in `src/config.js`: sanft bis zum ersten Boss (Welle 3), danach eine Wand in den Wellen 4 bis 6.
+- Umgesetzt über `hpSteps` und `hpGrow` in `src/config/waves.ts` und `bossHpWall` in `src/config/bosses.ts`: sanft bis zum ersten Boss (Welle 3), danach eine Wand in den Wellen 4 bis 6.
 
 ## Look und Sound
 

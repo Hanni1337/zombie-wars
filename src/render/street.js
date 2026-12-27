@@ -1,6 +1,6 @@
 // Die Straße: endlose Abschnitte, die nach unten wandern. Blut wird direkt
 // auf den Asphalt gemalt und wandert deshalb mit.
-import { ROAD_L, ROAD_R } from './config.js';
+import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { canvas, Pen } from './sprites.js';
 const CH = 128;
 const R = Math.random;

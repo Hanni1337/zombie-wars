@@ -11,7 +11,7 @@ Düsterer Pixel-Art-Shooter fürs Handy, der im Browser läuft. Du schiebst dein
 
 ## Entwickeln
 
-Benötigt Node.js ab Version 22.
+Benötigt Node.js ab Version 22.18.
 
 ```sh
 npm install
@@ -23,7 +23,9 @@ npm run dev
 | Befehl | Zweck |
 | --- | --- |
 | `npm run dev` | Entwicklungsserver |
-| `npm run check` | TypeScript prüfen |
+| `npm run check` | TypeScript und JavaScript auf Tippfehler und falsche Aufrufe prüfen |
+| `npm test` | Spielregeln und Balancing mit simulierten Spielern prüfen |
+| `npm run sim` | Tabelle: Wie weit kommen simulierte Spieler? |
 | `npm run build` | Prüfen und nach `dist/` bauen |
 | `npm run preview` | Fertigen Build lokal ansehen |
 
@@ -32,20 +34,30 @@ npm run dev
 | Datei | Inhalt |
 | --- | --- |
 | `index.html` | Seite, Menüs und Anzeige |
-| `src/main.js` | Verbindet Logik, Bild, Ton und Bedienung |
-| `src/config.js` | Alle Balancing-Werte |
-| `src/game.js` | Spiellogik ohne Grafik und Ton |
-| `src/weapons.ts` | Alle Waffen: feuern, treffen, Brände, Granaten, Sägeblätter |
-| `src/levels.ts` | Erfahrung, Level und die Auswahl von Waffen, Power-ups und Perks |
-| `src/render.js`, `src/street.js`, `src/sprites.js` | Zeichnen |
-| `src/fullscreen.ts` | Vollbild ein- und ausschalten |
+| `src/main.ts` | Startet das Spiel und gibt den Takt vor |
+| `src/config/` | Alle Balancing-Werte, eine Datei pro Spielbereich |
+| `src/game/` | Spiellogik ohne Grafik und Ton. `game.ts` hält den Spielstand, `types.ts` beschreibt alle Daten und Ereignisse, der Rest ist nach Thema getrennt: Wellen, Zombies, Bosse, Kristallzombie, Kugeln, Waffen, Beute, Laden, Level |
+| `src/render/` | Zeichnen. `render.ts` setzt die Schichten zusammen: Hintergrund, Figuren, Effekte, Beute, Licht |
+| `src/ui/` | Menüs, Anzeige, Bedienung und Speichern, eine Datei pro Bildschirm |
 | `src/audio.js` | Musik und Geräusche, im Browser erzeugt |
+| `test/` | Tests und simulierte Spieler |
 
-Dieses Repo ist die Referenz für den Stand des Spiels. Der Spielcode liegt hier noch als JavaScript, TypeScript soll ihn ersetzen.
+Dieses Repo ist die Referenz für den Stand des Spiels. Figuren (`sprites.js`), Straße (`street.js`) und Ton (`audio.js`) sind noch JavaScript, TypeScript soll sie ersetzen.
+
+## Zwei Features gleichzeitig
+
+1. Pro Feature ein eigener Branch von `main`, zum Beispiel `feature/spielwelt`.
+2. Neues kommt in eigene Dateien, Werte in die passende Datei in `src/config/`.
+3. Fertig heißt: Pull Request nach `main`. Tests und Build laufen dort von selbst.
+4. Das kleinere Feature zuerst mergen. Danach holt sich der andere Branch den neuen Stand (`git merge origin/main`) und wird noch einmal getestet.
+5. Beim Mergen „Create a merge commit“ wählen, dann bleiben die einzelnen Schritte in der Historie.
+6. Das Balancing (`hpSteps` und Co.) erst abstimmen, wenn beide Features drin sind.
+
+Diese Dateien ändert fast jedes Feature, hier lohnt vorher eine kurze Absprache: `src/game/types.ts`, `src/game/waves.ts`, `src/ui/events.ts`, `src/render/sprites.js`, `src/audio.js` und `index.html`.
 
 ## Veröffentlichen
 
-Jeder Push auf `main` wird gebaut und auf GitHub Pages veröffentlicht.
+Jeder Push auf `main` wird getestet, gebaut und auf GitHub Pages veröffentlicht.
 
 ## Schriften
 

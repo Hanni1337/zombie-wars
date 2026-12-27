@@ -29,6 +29,11 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 - [x] Speicherstand lokal auf dem Gerät
 - [x] Schwierigkeit neu abstimmen (mit simulierten Spielern, Test auf echten Handys steht aus)
 
+## Technik
+
+- [x] Aufgeräumt für parallele Features: Tests, Typprüfung, Config und große Dateien nach Themen getrennt
+- [ ] `sprites.js`, `street.js` und `audio.js` nach TypeScript überführen
+
 ## Version 3: Mehr Abwechslung (Vorschlag)
 
 - [ ] Weitere Zombie-Typen, etwa gepanzerte oder explodierende

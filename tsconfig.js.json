@@ -1,0 +1,10 @@
+{
+  // Prüft auch die JavaScript-Dateien, etwas lockerer als TypeScript:
+  // Tippfehler und falsche Aufrufe fallen auf, fehlende Typangaben nicht.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "checkJs": true,
+    "strict": false,
+    "noUncheckedIndexedAccess": false
+  }
+}

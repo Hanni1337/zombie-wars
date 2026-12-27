@@ -1,0 +1,196 @@
+// Regeln des Spiels, geprüft ohne Browser. Jeder Test baut sich seine Lage selbst.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { WORLD_W } from '../src/config/world.ts';
+import { PLAYER, CHARACTERS } from '../src/config/player.ts';
+import { ZOMBIES } from '../src/config/zombies.ts';
+import { BOSSES } from '../src/config/bosses.ts';
+import { LEVELS, WEAPONS } from '../src/config/weapons.ts';
+import { LOOT, UPGRADES } from '../src/config/loot.ts';
+import { Game, rescued } from '../src/game/game.ts';
+import { spawnBoss } from '../src/game/bosses.ts';
+import { spawnCrystal } from '../src/game/crystal.ts';
+import { bite } from '../src/game/enemies.ts';
+import { xpFor } from '../src/game/levels.ts';
+import { available, openGate } from '../src/game/shop.ts';
+import { spawn } from '../src/game/waves.ts';
+import { newArm } from '../src/game/weapons.ts';
+import type { WeaponId } from '../src/game/weapons.ts';
+import { play, seeded } from './bot.ts';
+
+const STEP = 1 / 60;
+const start = (who = 'guard', perks = {}, seed = 1) => new Game(400, perks, who, seeded(seed));
+// Lässt das Spiel laufen, die Figur ist dabei unverwundbar. Auswahl und Laden werden sofort beantwortet.
+function run(g: Game, seconds: number, each = () => {}) {
+  for (let i = 0; i < seconds * 60; i++) {
+    g.invuln = 1;
+    g.step(STEP);
+    if (g.shop) g.closeShop();
+    while (g.choice) g.choose(0);
+    each();
+    g.events.length = 0;
+  }
+}
+
+test('Gleicher Startwert ergibt genau dieselbe Runde', () => {
+  assert.deepEqual(play('guard', {}, 7), play('guard', {}, 7));
+});
+
+for (const c of CHARACTERS)
+  test(`${c.name} spielt mit jeder Waffe und jedem Perk ohne Absturz`, () => {
+    for (const id of Object.keys(WEAPONS) as WeaponId[])
+      for (const perk of [null, ...WEAPONS[id].perks.map(p => p.id)]) {
+        if (WEAPONS[id].starter && id !== c.weapon) continue;
+        const g = start(c.id);
+        if (id !== c.weapon) g.arms.push(newArm(id));
+        Object.assign(g.arms.at(-1)!, { perk, dmg: 1, rate: 1, special: 1 });
+        g.levels = { multi: 1, spread: 1, pierce: 1, blast: 1 };
+        g.wave = 1;
+        run(g, 15);
+        assert.ok(g.kills > 0, `${id} ${perk}: kein einziger Zombie erledigt`);
+        for (const e of g.enemies) assert.ok(Number.isFinite(e.x + e.y + e.hp), `${id} ${perk}: kaputte Werte`);
+      }
+  });
+
+test('Wer dreimal gebissen wird, scheitert', () => {
+  const g = start();
+  for (let i = 0; i < PLAYER.hearts; i++) {
+    assert.equal(g.over, false);
+    spawn(g, 'walker');
+    bite(g, g.enemies.at(-1)!);
+  }
+  assert.equal(g.over, true);
+  assert.ok(g.events.some(e => e.t === 'over'));
+});
+
+test('Ein Zombie, der daneben ankommt, kann nicht mehr von der Seite beißen', () => {
+  const g = start();
+  g.arms = [];
+  g.lull = 99;
+  spawn(g, 'walker', 40);
+  g.enemies[0]!.y = g.py - 12;
+  for (let i = 0; i < 120; i++) {
+    g.target = 45;
+    g.step(STEP);
+  }
+  assert.equal(g.hearts, PLAYER.hearts);
+});
+
+test('Vor dem Boss stehen drei Wellen, danach öffnet der Laden mit vier Angeboten', () => {
+  const g = start('guard', { damage: 5, rate: 5 });
+  let offers = 0;
+  for (let i = 0; i < 60 * 200 && !offers; i++) {
+    g.invuln = 1;
+    if (g.boss) g.target = g.boss.x;
+    g.step(STEP);
+    if (g.boss) assert.equal(g.wave, BOSSES.bossEvery);
+    while (g.choice) g.choose(0);
+    offers = g.shop?.length ?? 0;
+  }
+  assert.equal(offers, LOOT.shopOffers);
+  assert.equal(new Set(g.shop).size, offers, 'Angebote doppelt');
+});
+
+test('Einkaufen kostet rote Kristalle, aber keine Erfahrung', () => {
+  const g = start();
+  g.shop = ['damage'];
+  g.red = g.price('damage') + 5;
+  g.xp = 12;
+  assert.equal(g.buy('damage'), true);
+  assert.deepEqual([g.red, g.xp, g.level('damage')], [5, 12, 1]);
+  assert.equal(g.buy('damage'), false, 'jedes Angebot gibt es nur einmal');
+});
+
+test('Wer zu wenig hat, kann nicht kaufen', () => {
+  const g = start();
+  g.shop = ['rate'];
+  g.red = g.price('rate') - 1;
+  assert.equal(g.canBuy('rate'), 'poor');
+  assert.equal(g.buy('rate'), false);
+});
+
+test('Ungesicherte grüne Kristalle: Beim Scheitern bleibt die Hälfte, ein Boss sichert alle', () => {
+  const g = start();
+  g.green = 10;
+  g.safe = 3;
+  assert.equal(g.risk, 7);
+  assert.equal(g.kept, 3 + rescued(7));
+  spawnBoss(g);
+  g.hurtEnemy(g.boss!, g.boss!.hp, 95, 100);
+  assert.equal(g.risk, 0);
+});
+
+test('Kristallzombie: kommt in jeder zweiten Welle, steht still und verschwindet wieder', () => {
+  const g = start('guard', { damage: 8, rate: 7 }), waves = new Set<number>();
+  run(g, 90, () => {
+    if (g.events.some(e => e.t === 'crystal')) waves.add(g.wave);
+  });
+  assert.ok(waves.size > 0);
+  for (const w of waves) assert.equal(w % ZOMBIES.crystalEvery, 0, `Welle ${w}`);
+
+  const quiet = start();
+  quiet.arms = [];
+  quiet.lull = 99;
+  quiet.wave = 2;
+  spawnCrystal(quiet);
+  run(quiet, ZOMBIES.crystalStay + 10);
+  assert.equal(quiet.crystal, null);
+  assert.equal(quiet.gems.length, 0, 'ohne Treffer keine Beute');
+});
+
+test('Auf Level 6, 9 und 18 gibt es eine neue Waffe, sonst Power-ups', () => {
+  const g = start();
+  for (let rank = 2; rank <= 18; rank++) {
+    g.xp = xpFor(g.rank);
+    g.step(STEP);
+    assert.equal(g.rank, rank);
+    assert.equal(g.choice!.kind, LEVELS.weaponLevels.includes(rank) ? 'weapon' : 'power', `Level ${rank}`);
+    assert.equal(g.choice!.options.length, 3);
+    while (g.choice) g.choose(0);
+  }
+  assert.equal(g.arms.length, 4);
+  assert.equal(new Set(g.arms.map(a => a.id)).size, 4, 'Waffe doppelt');
+});
+
+test('Vier Power-ups auf einer Waffe schalten einen von zwei Perks frei', () => {
+  const g = start();
+  g.arms[0]!.dmg = LEVELS.upsForPerk - 1;
+  g.xp = xpFor(1);
+  g.step(STEP);
+  g.choose(0);
+  assert.equal(g.choice!.kind, 'perk');
+  assert.equal(g.choice!.options.length, 2);
+  g.choose(1);
+  assert.equal(g.arms[0]!.perk, WEAPONS.smg.perks[1]!.id);
+});
+
+test('Laden, Kisten und Tore bieten nichts an, das schon voll ausgebaut ist', () => {
+  const g = start();
+  for (const u of UPGRADES) g.levels[u.id] = u.max;
+  g.hearts = g.maxHearts;
+  assert.ok(available(g).every(u => u.max === Infinity && u.id !== 'heal'));
+  openGate(g);
+  assert.equal(g.gate!.options.length, 3);
+});
+
+test('Speichern und Laden: Die Runde geht mit demselben Stand am Anfang der Welle weiter', () => {
+  const g = start('berserker');
+  run(g, 45);
+  const again = start('guard');
+  again.load(JSON.parse(JSON.stringify(g.save())));
+  for (const key of ['score', 'kills', 'red', 'green', 'safe', 'xp', 'rank', 'hearts', 'levels'] as const) assert.deepEqual(again[key], g[key], key);
+  assert.equal(again.character.id, 'berserker');
+  assert.deepEqual(again.arms, g.arms);
+  assert.equal(again.wave, g.wave - 1);
+  run(again, 5);
+  assert.equal(again.wave, g.wave);
+});
+
+test('Die Figur bleibt auf der Straße, egal wie weit der Finger geht', () => {
+  const g = start();
+  for (let i = 0; i < 300; i++) {
+    g.drag(500);
+    g.step(STEP);
+  }
+  assert.ok(g.x < WORLD_W && g.x > 0);
+});

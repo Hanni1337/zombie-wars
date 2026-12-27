@@ -1,0 +1,132 @@
+// Übersetzt Ereignisse aus der Spiellogik in Ton, Meldungen und Menüs. Das Bild dazu macht render.react.
+import { BOSS_NAMES } from '../config/bosses.ts';
+import type { GameEvent } from '../game/types.ts';
+import { buzz, game, render, sound } from './app.ts';
+import { hint, toast } from './hud.ts';
+import { openLevel } from './levelup.ts';
+import { finish } from './screens.ts';
+import { openShop } from './shop.ts';
+import { persist, store } from './storage.ts';
+import { byId, effectOf } from './wares.ts';
+
+export function handle(e: GameEvent): void {
+  render.react(e);
+  switch (e.t) {
+    case 'shot':
+      sound.shot(e.gun);
+      break;
+    case 'swing':
+      sound.swing(e.hits, e.spin);
+      break;
+    case 'arc':
+      sound.zap();
+      break;
+    case 'beam':
+      sound.beam();
+      break;
+    case 'lob':
+      sound.lob();
+      break;
+    case 'throw':
+      sound.saw();
+      break;
+    case 'rage':
+      sound.rage();
+      toast('Blutrausch', '', true, 900);
+      break;
+    case 'level':
+      openLevel();
+      break;
+    case 'levelheal':
+      sound.upgrade();
+      toast('Level ' + game.rank, '+1 Herz', false, 1100);
+      break;
+    case 'hit':
+      sound.hit();
+      break;
+    case 'blast':
+      sound.blast();
+      break;
+    case 'kill':
+      sound.kill(e.kind);
+      if (e.kind === 'boss') {
+        sound.setMood('play');
+        buzz(80);
+      }
+      break;
+    case 'hurt':
+      sound.hurt();
+      buzz([60, 40, 60]);
+      break;
+    case 'gate':
+      sound.gate();
+      if (game.gateCount === 1)
+        toast('Such dir eins aus', 'Belohnung für den Boss', false, 2600);
+      break;
+    case 'carrier':
+      if (game.dropCount === 1)
+        toast('Power-up voraus', 'Den im gelben Anzug abschießen', false, 2800);
+      break;
+    case 'drop':
+      sound.drop();
+      break;
+    case 'gem':
+      sound.gem(e.kind);
+      if (e.kind === 'green') {
+        // Direkt nach einem Boss sind sie sofort sicher, sonst erst beim nächsten.
+        if (game.shopIn >= 0)
+          store.green += e.n;
+        store.risk = game.risk;
+        persist();
+        buzz(20);
+        hint('risk', 'Grüner Kristall', 'Sicher erst nach dem nächsten Boss. Stirbst du vorher, verlierst du die Hälfte.');
+      }
+      else
+        hint('xp', 'Rote Kristalle', 'Geben Erfahrung. Nach dem Boss kaufst du damit auch ein.');
+      break;
+    case 'bank':
+      toast('Erledigt', `+${e.points} Punkte` + (e.n ? `, ${e.n} ${e.n === 1 ? 'grüner Kristall' : 'grüne Kristalle'} gesichert` : ''));
+      store.green += e.n;
+      store.risk = 0;
+      persist();
+      if (e.n)
+        sound.bank();
+      break;
+    case 'crystal':
+      sound.crystal();
+      buzz(30);
+      hint('crystal', 'Kristallzombie', 'Gibt grüne Kristalle, solange du auf ihn hältst');
+      break;
+    case 'shard':
+      sound.shard(e.last);
+      buzz(e.last ? 60 : 25);
+      break;
+    case 'shop':
+      openShop();
+      break;
+    case 'pickup':
+    case 'upgrade': {
+      sound.upgrade();
+      const u = byId(e.id);
+      toast(u.name, effectOf(u), false, 1100);
+      buzz(25);
+      break;
+    }
+    case 'wave':
+      if (!game.gate)
+        toast('Welle ' + e.n);
+      break;
+    case 'warn':
+      sound.setMood('boss');
+      sound.warn();
+      toast(BOSS_NAMES[(e.n - 1) % 3]!, 'kommt aus dem Nebel', true, 2300);
+      break;
+    case 'boss':
+      sound.roar();
+      buzz(120);
+      break;
+    case 'over':
+      finish();
+      break;
+  }
+}

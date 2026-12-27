@@ -1,0 +1,227 @@
+// Setzt das Bild aus seinen Schichten zusammen: ein kleines Pixelbild, das ganzzahlig vergrößert wird.
+import { WORLD_W, SKY, FOOT, SCROLL } from '../config/world.ts';
+import { makeSky, makeVeil, makeMist, makeEdge, fog, glow, round } from './backdrop.ts';
+import { enemy, eyes, afflicted, crystalBars, blink } from './figures.ts';
+import { splash, pool, moveBits, bits, flames, arsenal, bullets, muzzleFlash, rings, number, SLASH } from './effects.ts';
+import { gems, crates, gatePosts, gateGlow } from './loot.ts';
+import { lights } from './lights.ts';
+import type { buildSprites } from './sprites.js';
+import { canvas } from './sprites.js';
+import { Street } from './street.js';
+import type { Game } from '../game/game.ts';
+import type { GameEvent } from '../game/types.ts';
+
+type Sprites = ReturnType<typeof buildSprites>;
+
+// Kurzlebige Teilchen. life: Sekunden, die sie noch zu sehen sind
+interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; col: string; size: number }
+interface Pop { x: number; y: number; life: number; text: string; col: string }
+interface Ring { x: number; y: number; r: number; life: number; cold?: boolean; green?: boolean }
+interface Slash { side: number; reach: number; half: number; spin: boolean; life: number }
+interface Bolt { pts: [number, number][]; life: number; zig: number; cols: [string, string] }
+
+export class Renderer {
+    view: HTMLCanvasElement;
+    spr: Sprites;
+    W = 200;
+    H = 345;
+    ox = 5;
+    shake = 0;
+    flash = 0;
+    calm: boolean; // weniger Bewegung, wenn das Gerät so eingestellt ist
+    g: CanvasRenderingContext2D;
+    mist: HTMLCanvasElement;
+    // Ab hier von der Bildgröße abhängig, entsteht in resize()
+    light!: HTMLCanvasElement;
+    lg!: CanvasRenderingContext2D;
+    shine!: HTMLCanvasElement;
+    sg!: CanvasRenderingContext2D;
+    street!: Street;
+    sky!: HTMLCanvasElement;
+    veil!: HTMLCanvasElement;
+    edge!: HTMLCanvasElement;
+    cone!: HTMLCanvasElement;
+    lamp = round(58, [255, 214, 150]);
+    fire = round(64, [255, 140, 62]);
+    spark = round(34, [255, 210, 140]);
+    torch = round(22, [255, 130, 50]);
+    sparkRed = round(16, [255, 90, 70]);
+    charge = round(30, [96, 255, 220]);
+    sheen = round(20, [90, 255, 80]);
+    aura = round(44, [80, 235, 80]);
+    belly = round(46, [255, 110, 40]);
+    bits: Bit[] = [];
+    pops: Pop[] = [];
+    rings: Ring[] = [];
+    slashes: Slash[] = []; // Axthiebe
+    bolts: Bolt[] = []; // Blitze und Drohnenschüsse
+    muzzle = 0;
+    walk = 0;
+    t = 0;
+    constructor(view: HTMLCanvasElement, spr: Sprites) {
+        this.view = view;
+        this.spr = spr;
+        this.g = view.getContext('2d', { alpha: false })!;
+        this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.mist = makeMist();
+    }
+    resize(W: number, H: number) {
+        this.W = W;
+        this.H = H;
+        this.ox = Math.floor((W - WORLD_W) / 2);
+        this.view.width = W;
+        this.view.height = H;
+        this.g.imageSmoothingEnabled = false;
+        [this.light, this.lg] = canvas(W, H);
+        [this.shine, this.sg] = canvas(W, H);
+        this.street = new Street(W, H, this.ox);
+        const hz = Math.round(H * SKY), py = Math.round(H * FOOT), len = py - hz + 26;
+        this.cone = glow(170, len + 30, [255, 232, 188], (x, y) => {
+            const d = len - y, a = Math.abs(x - 85);
+            if (d < 0)
+                return Math.max(0, 0.75 - Math.hypot(a, d * 1.3) / 36);
+            return Math.max(Math.max(0, 1.15 - a / (13 + d * 0.27)) * Math.max(0, 1.12 - d / (len * 1.02)), 0.75 - Math.hypot(a, d) / 36);
+        });
+        this.sky = makeSky(this, hz);
+        this.veil = makeVeil(this);
+        this.edge = makeEdge(this);
+    }
+    // ---- Ereignisse ----
+    react(e: GameEvent) {
+        const R = Math.random;
+        if (e.t === 'shot') {
+            this.muzzle = e.gun === 'shotgun' ? 0.09 : 0.05;
+            if (e.gun === 'shotgun')
+                this.kick(1.6);
+        }
+        if (e.t === 'swing') {
+            this.slashes.push({ ...e, life: SLASH });
+            if (e.hits)
+                this.kick(e.spin ? 3 : 1.3);
+        }
+        if (e.t === 'arc')
+            this.bolts.push({ pts: e.pts, life: 0.16, zig: 4, cols: ['#7fd8ff', '#f2fdff'] });
+        if (e.t === 'beam')
+            this.bolts.push({ pts: [[e.x, e.y], [e.x1, e.y1]], life: 0.07, zig: 0, cols: ['#ff6a4a', '#ffd9c4'] });
+        if (e.t === 'rage')
+            this.flash = Math.max(this.flash, 0.3);
+        if (e.t === 'hit')
+            splash(this, e.x, e.y, e.boss ? 3 : 4, 46);
+        if (e.t === 'blast') {
+            if (this.rings.length < 14)
+                this.rings.push({ x: e.x, y: e.y, r: e.r, life: 0.22 });
+            this.kick(1.2);
+        }
+        if (e.t === 'kill') {
+            const big = e.kind === 'boss';
+            splash(this, e.x, e.y - (big ? 22 : 9), big ? 130 : 17, big ? 130 : 74);
+            pool(this, e.x, e.y, big ? 26 : e.kind === 'crystal' ? 15 : 8 + R() * 3, e.kind);
+            // Punkte nur noch bei besonderen Gegnern, sonst verdecken sie die Horde
+            if (e.kind !== 'walker' && e.kind !== 'crystal')
+                this.pops.push({ x: e.x, y: e.y - (big ? 50 : 20), life: big ? 1.6 : 0.7, text: '+' + e.points, col: '#ff8a6a' });
+            if (big) {
+                this.kick(9);
+                this.flash = 0.25;
+            }
+        }
+        if (e.t === 'hurt') {
+            this.kick(6);
+            this.flash = 0.6;
+            splash(this, e.x, e.y - 12, 16, 70);
+        }
+        if (e.t === 'drop' || e.t === 'pickup')
+            this.rings.push({ x: e.x, y: e.y - 8, r: e.t === 'pickup' ? 30 : 20, life: 0.22, cold: true });
+        if (e.t === 'gem' && e.kind === 'green')
+            this.rings.push({ x: e.x, y: e.y, r: 18, life: 0.22, green: true });
+        if (e.t === 'shard') {
+            this.rings.push({ x: e.x, y: e.y - 16, r: e.last ? 44 : 28, life: 0.22, green: true });
+            splash(this, e.x, e.y - 14, 14, 80);
+            this.pops.push({ x: e.x, y: e.y - 44, life: 1.1, text: '+' + e.n, col: '#ccff9e' });
+            this.kick(e.last ? 5 : 2);
+        }
+        if (e.t === 'boss')
+            this.kick(6);
+    }
+    kick(n: number) { if (!this.calm)
+        this.shake = Math.max(this.shake, n); }
+    // ---- Ein Bild ----
+    draw(game: Game, dt: number, mode: 'play' | 'title') {
+        const { g, H, ox, spr } = this, hz = game.horizon, py = game.py;
+        this.t += dt;
+        this.walk += dt * 7;
+        this.muzzle -= dt;
+        this.flash = Math.max(0, this.flash - dt * 1.3);
+        this.shake = Math.max(0, this.shake - dt * 22);
+        const move = game.over ? 0 : SCROLL * dt;
+        this.street.scroll(move, H);
+        moveBits(this, dt, move);
+        const sx = Math.round((Math.random() - 0.5) * this.shake), sy = Math.round((Math.random() - 0.5) * this.shake);
+        g.setTransform(1, 0, 0, 1, sx, sy);
+        this.street.draw(g);
+        const gate = game.gate;
+        if (gate)
+            gatePosts(this, gate.y, gate.fade);
+        for (const z of game.zones)
+            flames(this, z);
+        // Schatten, Zombies, Figur nach Tiefe sortiert
+        const list = [...game.enemies].sort((a, b) => a.y - b.y);
+        g.fillStyle = 'rgba(8,10,12,.42)';
+        for (const e of list)
+            g.fillRect(Math.round(e.x + ox - e.half), Math.round(e.y) - 1, Math.round(e.half * 2), 3);
+        g.fillRect(Math.round(game.x + ox - 6), py - 1, 12, 3);
+        let done = false;
+        const me = () => {
+            done = true;
+            if (game.over || (game.invuln > 0 && Math.floor(this.t * 14) % 2 === 0))
+                return;
+            const f = (this.slashes.length ? spr.swing : spr.heroes[game.character.id]!)[Math.floor(this.walk) % 4]!;
+            g.drawImage(f, Math.round(game.x + ox) - f.width / 2, py + 2 - f.height + (this.muzzle > 0 ? 1 : 0));
+        };
+        for (const e of list) {
+            if (!done && e.y > py)
+                me();
+            enemy(this, e);
+        }
+        if (!done)
+            me();
+        bits(this);
+        lights(this, game, hz, py, sx, sy);
+        // Alles Leuchtende kommt nach der Dunkelheit
+        if (gate)
+            gateGlow(this, game, gate.y, gate.chosen, gate.fade);
+        gems(this, game, list);
+        crates(this, game);
+        blink(this, list);
+        if (game.crystal)
+            crystalBars(this, game.crystal);
+        afflicted(this, list);
+        arsenal(this, game, py, dt);
+        bullets(this, game);
+        if (this.muzzle > 0 && !game.over)
+            muzzleFlash(this, game, py);
+        rings(this, dt);
+        // Himmel und Nebel legen sich über die Ferne
+        g.drawImage(this.sky, 0, 0);
+        g.drawImage(this.veil, 0, hz - 14);
+        fog(this, hz - 10, 5, 1, 44);
+        fog(this, hz + 10, -8, 0.6, 48);
+        fog(this, H * 0.44, 7, 0.4);
+        fog(this, H * 0.7, -5, 0.34);
+        for (const e of list)
+            if (e.y > hz - 2)
+                eyes(this, e);
+        for (const p of this.pops) {
+            number(this, p.text, p.x + ox, p.y, p.col);
+            p.y -= dt * 16;
+            p.life -= dt;
+        }
+        this.pops = this.pops.filter(p => p.life > 0);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        const danger = Math.max(this.flash, game.hearts === 1 && !game.over && mode === 'play' ? 0.22 + Math.sin(this.t * 5) * 0.08 : 0);
+        if (danger > 0) {
+            g.globalAlpha = Math.min(1, danger * 1.4);
+            g.drawImage(this.edge, 0, 0);
+            g.globalAlpha = 1;
+        }
+    }
+}

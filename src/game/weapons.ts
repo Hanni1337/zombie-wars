@@ -1,6 +1,8 @@
 // Alle Waffen: wann sie feuern, wen sie treffen, was dabei auf der Straße entsteht.
-// Werte stehen in config.js. Gezeichnet wird anderswo, hier entstehen nur Ereignisse und Zustände.
-import { ROAD_L, ROAD_R, TUNE, WEAPONS } from './config.js';
+// Werte stehen in config/weapons.ts. Gezeichnet wird anderswo, hier entstehen nur Ereignisse und Zustände.
+import type { Bullet, Enemy, GameEvent, Gem, Shot, Zone } from './types.ts';
+import { ROAD_L, ROAD_R, SCROLL } from '../config/world.ts';
+import { SHOTS, LEVELS, WEAPONS } from '../config/weapons.ts';
 
 export type WeaponId = keyof typeof WEAPONS;
 export type Kind = 'dmg' | 'rate' | 'special';
@@ -18,49 +20,6 @@ export interface Arm {
   rage: number; // Sekunden doppeltes Tempo
 }
 
-export interface Enemy {
-  kind: string;
-  hp: number;
-  max: number;
-  x: number;
-  y: number;
-  half: number;
-  tall: number;
-  past: boolean;
-  shove: number;
-  burn?: number; // Sekunden, die er noch brennt
-  heat?: number; // Schaden pro Sekunde dabei
-  tick?: number;
-  wild?: boolean; // steckt beim Sterben andere an
-  freeze?: number;
-}
-
-export interface Shot {
-  kind: 'grenade' | 'saw';
-  x: number;
-  y: number;
-  t: number;
-  dmg: number;
-  r: number;
-  // Granate
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-  dur: number;
-  split: boolean;
-  wave: boolean;
-  // Säge
-  vx: number;
-  vy: number;
-  back: boolean;
-  hit: Map<Enemy, number>;
-}
-
-export interface Zone { x: number; y: number; w: number; h: number; life: number; tick: number; heat: number }
-
-interface Gem { kind: string; x: number; y: number; fly: number }
-
 // Was die Waffen vom Spiel brauchen
 export interface Host {
   x: number;
@@ -72,11 +31,11 @@ export interface Host {
   haste: number; // dasselbe für die Zeit zwischen zwei Angriffen
   arms: Arm[];
   enemies: Enemy[];
-  bullets: object[];
+  bullets: Bullet[];
   shots: Shot[];
   zones: Zone[];
   gems: Gem[];
-  events: object[];
+  events: GameEvent[];
   rnd: () => number;
   level(id: string): number;
   hurtEnemy(e: Enemy, amount: number, x: number, y: number, quiet?: boolean): void;
@@ -87,8 +46,8 @@ export const newArm = (id: WeaponId): Arm => ({ id, dmg: 0, rate: 0, special: 0,
 export const upsOf = (a: Arm): number => a.dmg + a.rate + a.special;
 const path = (g: Host) => g.py - g.horizon;
 export const reachOf = (g: Host, id: WeaponId): number => path(g) * WEAPONS[id].reach;
-export const damageOf = (g: Host, a: Arm): number => WEAPONS[a.id].dmg * g.power * (1 + TUNE.upDamage * a.dmg);
-export const everyOf = (g: Host, a: Arm): number => WEAPONS[a.id].every * g.haste / (1 + TUNE.upRate * a.rate) * (a.rage > 0 ? 0.5 : 1);
+export const damageOf = (g: Host, a: Arm): number => WEAPONS[a.id].dmg * g.power * (1 + LEVELS.upDamage * a.dmg);
+export const everyOf = (g: Host, a: Arm): number => WEAPONS[a.id].every * g.haste / (1 + LEVELS.upRate * a.rate) * (a.rage > 0 ? 0.5 : 1);
 const mid = (e: Enemy) => e.y - e.tall / 2;
 const alive = (g: Host, e: Enemy) => e.hp > 0 && e.y > g.horizon + 6;
 // Waffen, die selbst zielen, lassen den Kristallzombie in Ruhe: Ihn anzugreifen soll eine Entscheidung bleiben.
@@ -98,7 +57,7 @@ const prey = (g: Host, e: Enemy) => alive(g, e) && e.kind !== 'crystal' && e.y <
 export function focusOf(g: Host): number {
   let sum = 0;
   for (const a of g.arms) {
-    let n = damageOf(g, a) / (WEAPONS[a.id].every * g.haste / (1 + TUNE.upRate * a.rate)) * WEAPONS[a.id].focus;
+    let n = damageOf(g, a) / (WEAPONS[a.id].every * g.haste / (1 + LEVELS.upRate * a.rate)) * WEAPONS[a.id].focus;
     if (a.id === 'smg') n *= (1 + g.level('multi')) * (a.perk === 'twin' ? 2 : 1);
     if (a.id === 'shotgun') n *= pellets(g, a) / WEAPONS.shotgun.pellets;
     sum += n;
@@ -119,18 +78,18 @@ export function spreadFire(g: Host, dead: Enemy): void {
       ignite(e, WEAPONS.flame.burn, dead.heat ?? 0, true);
 }
 
-const pellets = (g: Host, a: Arm) => WEAPONS.shotgun.pellets + 2 * a.special + 3 * g.level('multi');
+const pellets = (g: Host, a: Arm) => WEAPONS.shotgun.pellets + WEAPONS.shotgun.more * a.special + WEAPONS.shotgun.multi * g.level('multi');
 
-function bullet(g: Host, x: number, deg: number, more: object): void {
+function bullet(g: Host, x: number, deg: number, more: Pick<Bullet, 'gun' | 'dmg' | 'far' | 'blast' | 'strong'> & Partial<Bullet>): void {
   const a = deg * Math.PI / 180;
-  g.bullets.push({ x, y: g.py - 22, vx: Math.sin(a) * TUNE.bulletSpeed, vy: -Math.cos(a) * TUNE.bulletSpeed, pierce: g.level('pierce'), hit: [], gone: 0, reach: Infinity, ...more });
+  g.bullets.push({ x, y: g.py - 22, vx: Math.sin(a) * SHOTS.bulletSpeed, vy: -Math.cos(a) * SHOTS.bulletSpeed, pierce: g.level('pierce'), hit: [], gone: 0, reach: Infinity, ...more });
 }
 
 // Jede Waffe meldet, ob sie wirklich losging. Ohne Ziel wartet sie.
 const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
   smg(g, a, dmg) {
     const n = (1 + g.level('multi')) * (a.perk === 'twin' ? 2 : 1), gap = Math.min(5, 34 / n);
-    const more = { gun: 'smg', dmg, far: dmg, pierce: g.level('pierce') + a.special, blast: g.level('blast') + (a.perk === 'burst' ? 2 : 0), strong: a.perk === 'burst' };
+    const more = { gun: 'smg' as const, dmg, far: dmg, pierce: g.level('pierce') + a.special, blast: g.level('blast') + (a.perk === 'burst' ? 2 : 0), strong: a.perk === 'burst' };
     for (let i = 0; i < n; i++) bullet(g, g.x + 2 + (i - (n - 1) / 2) * gap, 0, more);
     for (let i = 1; i <= g.level('spread'); i++) {
       bullet(g, g.x + 2, 9 * i, more);
@@ -141,9 +100,9 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
   },
 
   axe(g, a, dmg) {
-    const W = WEAPONS.axe, spin = a.perk === 'whirl' && a.count % 4 === 3;
-    const reach = reachOf(g, 'axe') * (1 + 0.2 * g.level('multi')) * (spin ? 2 : 1);
-    const half = W.half * (1 + 0.2 * a.special + 0.2 * g.level('spread')) * (spin ? 1.7 : 1);
+    const W = WEAPONS.axe, spin = a.perk === 'whirl' && a.count % W.whirlEvery === W.whirlEvery - 1;
+    const reach = reachOf(g, 'axe') * (1 + W.longer * g.level('multi')) * (spin ? 2 : 1);
+    const half = W.half * (1 + W.wider * a.special + W.wider * g.level('spread')) * (spin ? 1.7 : 1);
     const blast = g.level('blast');
     let hits = 0;
     for (const e of [...g.enemies]) {
@@ -152,9 +111,9 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
       g.hurtEnemy(e, dmg, e.x, mid(e));
       if (blast > 0) g.explode(e.x, mid(e), 12 + blast * 6, e, dmg);
       if (e.hp <= 0) {
-        if (a.perk === 'rage' && a.rage <= 0 && ++a.kills >= 10) {
+        if (a.perk === 'rage' && a.rage <= 0 && ++a.kills >= W.rageKills) {
           a.kills = 0;
-          a.rage = 3;
+          a.rage = W.rageTime;
           g.events.push({ t: 'rage' });
         }
       } else if (e.kind === 'boss') e.y = Math.max(g.horizon + 20, e.y - W.bossPush);
@@ -166,7 +125,7 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
 
   shotgun(g, a, dmg) {
     const W = WEAPONS.shotgun, n = pellets(g, a), reach = reachOf(g, 'shotgun');
-    const more = { gun: 'shotgun', dmg, far: dmg * W.far, reach, pierce: W.pierce + g.level('pierce'), blast: g.level('blast'), strong: false, burn: a.perk === 'dragon' ? dmg * 0.9 : 0, recoil: a.perk === 'recoil' };
+    const more = { gun: 'shotgun' as const, dmg, far: dmg * W.far, reach, pierce: W.pierce + g.level('pierce'), blast: g.level('blast'), strong: false, burn: a.perk === 'dragon' ? dmg * 0.9 : 0, recoil: a.perk === 'recoil' };
     for (let i = 0; i < n; i++) bullet(g, g.x + 2, ((i + 0.5) / n - 0.5) * W.cone + (g.rnd() - 0.5) * 2, more);
     for (let i = 1; i <= g.level('spread'); i++)
       for (const s of [-1, 1]) bullet(g, g.x + 2, s * (W.cone / 2 + 5 * i), more);
@@ -225,7 +184,7 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
       const c = far[Math.floor(g.rnd() * far.length)]!, n = far.reduce((s, e) => s + (Math.hypot(e.x - c.x, e.y - c.y) < W.blast ? 1 : 0), 0) + (c.kind === 'boss' ? 6 : 0);
       if (n > most) { most = n; aim = c; }
     }
-    lob(g, g.x, g.py - 22, aim.x, aim.y + 5, W.air, W.blast * (1 + 0.2 * a.special), dmg, a.perk === 'cluster', a.perk === 'wave');
+    lob(g, g.x, g.py - 22, aim.x, aim.y + 5, W.air, W.blast * (1 + W.bigger * a.special), dmg, a.perk === 'cluster', a.perk === 'wave');
     g.events.push({ t: 'lob' });
     return true;
   },
@@ -250,7 +209,7 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
       if (!aim) continue;
       if (aim.kind !== 'boss') taken.add(aim);
       g.events.push({ t: 'beam', x, y, x1: aim.x, y1: mid(aim) });
-      g.hurtEnemy(aim, dmg * (aim.kind === 'boss' ? 1 + 0.2 * a.special : 1), aim.x, mid(aim));
+      g.hurtEnemy(aim, dmg * (aim.kind === 'boss' ? 1 + WEAPONS.drone.hunter * a.special : 1), aim.x, mid(aim));
       fired = true;
     }
     return fired;
@@ -331,7 +290,7 @@ export function moveArms(g: Host, dt: number): void {
   for (const f of add) f();
 
   g.zones = g.zones.filter(z => {
-    z.y += TUNE.scroll * dt;
+    z.y += SCROLL * dt;
     z.life -= dt;
     z.tick -= dt;
     if (z.tick <= 0) {
