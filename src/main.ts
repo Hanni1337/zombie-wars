@@ -1,10 +1,11 @@
 // Startet das Spiel und gibt den Takt vor. Menüs und Bedienung stehen in ui/, die Regeln in game/.
 import { ROAD_L, ROAD_R } from './config/world.ts';
 import { Game, rescued } from './game/game.ts';
-import { $$, game, render, setGame, show, sound, spr, stage, state } from './ui/app.ts';
+import { $, $$, game, render, setGame, show, sound, spr, stage, state } from './ui/app.ts';
 import { handle } from './ui/events.ts';
 import { hud, shown } from './ui/hud.ts';
 import { keys, setMute } from './ui/input.ts';
+import { setupInstall } from './ui/install.ts';
 import { layout } from './ui/layout.ts';
 import { keepOffline } from './ui/offline.ts';
 import { begin, frozen, idle, titleScreen } from './ui/screens.ts';
@@ -58,6 +59,7 @@ for (const el of $$<HTMLImageElement>('[data-gem]'))
 new ResizeObserver(layout).observe(stage);
 layout();
 setMute(store.muted);
+setupInstall($('install'));
 keepOffline();
 const refunded = settle();
 titleScreen();
