@@ -1,4 +1,5 @@
 // Das Spiel als App auf den Startbildschirm legen.
+import { count } from './stats.ts';
 
 // Chrome meldet mit diesem Ereignis, dass sich die Seite installieren lässt. TypeScript kennt es nicht.
 interface InstallEvent extends Event {
@@ -17,7 +18,10 @@ export function setupInstall(button: HTMLElement): void {
     e.preventDefault();
     set(e as InstallEvent);
   });
-  addEventListener('appinstalled', () => set());
+  addEventListener('appinstalled', () => {
+    set();
+    count('app_install', {});
+  });
   button.onclick = () => {
     void offer?.prompt();
     set(); // Jedes Angebot gilt nur einmal. Lehnt man ab, schickt der Browser später ein neues.
