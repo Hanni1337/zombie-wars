@@ -15,6 +15,7 @@ export interface Plot {
     ox: number;
     side: -1 | 1; // auf dieser Seite steht die Laterne
     asphalt: HTMLCanvasElement;
+    dirt: HTMLCanvasElement;
 }
 
 // Fleckiger Boden aus grobem Rauschen, von oben nach unten nahtlos. base ist die dunkelste Farbe.
@@ -119,6 +120,116 @@ export function city({ g, ox, side, asphalt }: Plot): Lamp[] {
         for (let k = 0; k < 3; k++)
             p.r(wx - 8, wy + k * 9, 17, 4, k % 2 ? '#a4312c' : '#c9c2ae').r(wx - 8, wy + 4 + k * 9, 17, 1, '#2a2d30');
     return lamps;
+}
+
+// Karge Ödnis: eine schmale, aufgeplatzte Landstraße mitten im Staub. Laufen kann man überall.
+export function waste({ g, ox, side, asphalt, dirt }: Plot): Lamp[] {
+    const p = new Pen(g), L = ox + ROAD_L - 6, Rr = ox + ROAD_R + 6, a = L + 22, b = Rr - 22;
+    g.drawImage(dirt, -PAD, 0);
+    // Ausgefranster Asphalt, die Wellen passen von Stück zu Stück aneinander.
+    const wave = (y: number, k: number) => Math.round(4 * Math.sin(y / CH * 6.283 * 2 + k) + 2 * Math.sin(y / CH * 6.283 * 5 + k * 3) + R() * 2);
+    for (let y = 0; y < CH; y++) {
+        const x0 = a + wave(y, 0.5), x1 = b + wave(y, 2);
+        g.drawImage(asphalt, x0 + PAD, y, x1 - x0, 1, x0, y, x1 - x0, 1);
+        p.r(x0 - 1, y, 2, 1, '#5d4e42').r(x1 - 1, y, 2, 1, '#5d4e42');
+        if (R() < 0.35)
+            p.r(x0 + R() * 5, y, 1 + R() * 3, 1, '#8c7459').r(x1 - R() * 5 - 3, y, 1 + R() * 3, 1, '#8c7459');
+    }
+    // Mittelstreifen, fast verschwunden
+    for (let y = 6; y < CH; y += 32)
+        for (let k = 0; k < 15; k++)
+            if (R() < 0.5)
+                p.r(ox + 93, y + k, 2, 1, '#a39a80');
+    // Sandverwehungen quer über die Straße
+    for (let i = 0; i < 3; i++) {
+        const x = a + R() * (b - a), y = 12 + R() * (CH - 24), w = 14 + R() * 26;
+        for (let k = 0; k < 60; k++) {
+            const u = R() * 2 - 1, v = R() * 2 - 1;
+            if (u * u + v * v < 1)
+                p.r(x + u * w, y + v * 5 + u * 3, 2 + R() * 7, 1, pick(['#9c8365', '#8d7558', '#a78d6c']));
+        }
+    }
+    // Risse, tiefer als in der Stadt
+    for (let i = 0; i < 3; i++) {
+        let x = a + R() * (b - a), y = R() * CH * 0.7;
+        const dx = (R() - 0.5) * 2;
+        for (let k = 0; k < 40; k++) {
+            p.r(x, y, 1 + (R() < 0.3 ? 1 : 0), 1, '#2f2c2c');
+            x += dx + (R() - 0.5) * 2;
+            y += R() * 1.2;
+        }
+    }
+    // Steine, dürres Gras, ausgetrocknete Erde
+    for (let i = 0; i < 46; i++) {
+        const x = -PAD + R() * (Rr + PAD * 2), y = R() * CH;
+        if (x > a - 4 && x < b + 4)
+            continue;
+        const roll = R();
+        if (roll < 0.45)
+            p.r(x, y, 2 + R() * 3, 2, '#6f6254').r(x, y, 2, 1, '#b8a68a').r(x, y + 2, 4, 1, '#5a4a3a');
+        else if (roll < 0.75)
+            p.r(x, y - 3, 1, 4, '#7d6c42').r(x + 2, y - 5, 1, 6, '#8f7b4a').r(x + 4, y - 2, 1, 3, '#6b5c39');
+        else
+            p.line(x, y, x + (R() - 0.5) * 16, y + 4 + R() * 6, '#5f4c3a');
+    }
+    // Strommast: immer links an derselben Stelle, so laufen die Drähte durch.
+    const mx = L + 1;
+    p.r(mx - 6, 0, 1, CH, '#3b322c').r(mx + 7, 0, 1, CH, '#3b322c');
+    if (side < 0)
+        p.r(mx - 1, 30, 4, 40, '#4a382a').r(mx - 1, 30, 1, 40, '#7a6048').r(mx - 9, 34, 20, 3, '#54402f').r(mx - 9, 34, 20, 1, '#84684c')
+            .r(mx - 7, 31, 2, 3, '#a9b0a8').r(mx + 7, 31, 2, 3, '#a9b0a8').e(mx + 1, 70, 5, 2, '#5a4a3a');
+    // Etwas am rechten Rand: toter Baum, Autowrack, Wegweiser oder Knochen
+    const roll = R(), x = Rr - 6, y = 46 + R() * 40;
+    if (roll < 0.4)
+        tree(p, x + 2, y + 20);
+    else if (roll < 0.6)
+        wreck(p, x - 14, y - 10, pick(['#8a5a3c', '#7b6a58', '#6d4a3a']));
+    else if (roll < 0.8)
+        p.r(x, y, 2, 22, '#5c4632').r(x - 11, y - 2, 20, 8, '#a08a5e').r(x - 11, y + 5, 20, 1, '#5c4632').r(x - 8, y, 9, 1, '#4a3a28').r(x - 8, y + 2, 13, 1, '#4a3a28').r(x + 9, y, 2, 4, '#a08a5e');
+    else
+        p.e(x, y, 5, 4, '#cdbf9f').r(x - 3, y + 3, 6, 4, '#cdbf9f').r(x - 3, y, 2, 2, '#3a2e26').r(x + 1, y, 2, 2, '#3a2e26').line(x - 5, y - 2, x - 10, y - 6, '#cdbf9f').line(x + 5, y - 2, x + 10, y - 6, '#cdbf9f')
+            .r(x - 8, y + 12, 16, 1, '#b8aa8a').r(x - 6, y + 9, 1, 7, '#b8aa8a').r(x - 2, y + 9, 1, 7, '#b8aa8a').r(x + 2, y + 9, 1, 7, '#b8aa8a');
+    return [];
+}
+
+function tree(p: Pen, x: number, y: number) {
+    const col = '#3c2e26';
+    p.e(x + 1, y, 6, 2, '#5a4a3a').r(x - 1, y - 26, 4, 26, col).r(x - 1, y - 26, 1, 26, '#6b5444');
+    p.line(x, y - 16, x - 11, y - 27, col, 2).line(x - 7, y - 23, x - 14, y - 22, col).line(x - 9, y - 25, x - 9, y - 34, col);
+    p.line(x + 2, y - 20, x + 11, y - 33, col, 2).line(x + 7, y - 27, x + 15, y - 28, col).line(x + 1, y - 26, x - 3, y - 38, col).line(x + 2, y - 26, x + 5, y - 39, col);
+}
+
+// Kontrollpunkt am Ortseingang: Hier hört die Ödnis auf. Danach kommt nur noch Stadt.
+export function checkpoint(plot: Plot): Lamp[] {
+    const { g, ox, asphalt } = plot, p = new Pen(g), L = ox + ROAD_L - 6, Rr = ox + ROAD_R + 6;
+    waste({ ...plot, side: 1 });
+    // Ab hier ist die Straße wieder breit.
+    for (let y = 0; y < 70; y++) {
+        const fray = y > 56 ? (y - 56) * 1.6 + R() * 3 : 0;
+        g.drawImage(asphalt, L + PAD, y, Rr - L - fray * 2, 1, L + fray, y, Rr - L - fray * 2, 1);
+    }
+    // Betonsperren links und rechts, dazwischen kommt man durch.
+    for (const [x, y] of [[L - 12, 60], [L + 6, 66], [L + 24, 60], [Rr - 10, 60], [Rr - 28, 66], [Rr - 46, 60]] as const)
+        p.r(x, y + 9, 17, 3, '#00000055').r(x, y, 16, 10, '#8d9089').r(x, y, 16, 2, '#c0c1b6').r(x, y + 8, 16, 2, '#5c605c').r(x + 3, y + 3, 4, 3, '#a4312c').r(x + 10, y + 3, 4, 3, '#a4312c');
+    // Umgeknickte Schranke und Blut
+    p.line(L + 42, 62, L + 74, 50, '#d8d2bf', 3);
+    for (let k = 0; k < 4; k++)
+        p.r(L + 46 + k * 8, 60 - k * 3, 4, 3, '#a4312c');
+    p.e(ox + 104, 40, 14, 6, '#5a1218').e(ox + 112, 44, 7, 4, '#6d1018').line(ox + 104, 38, ox + 96, 8, '#5a1218', 3);
+    // Ortsschild
+    const x = Rr - 52, y = 14;
+    p.r(x + 4, y + 10, 2, 22, '#6b6f6c').r(x + 44, y + 10, 2, 22, '#6b6f6c').r(x - 1, y - 1, 53, 15, '#1d2023').r(x, y, 51, 13, '#d9b13a').r(x + 1, y + 1, 49, 11, '#e8c552');
+    write(p, 'NEBELSTADT', x + 6, y + 4, '#1d2023');
+    p.e(x + 44, y + 9, 5, 3, '#7a1019').r(x + 41, y + 11, 1, 7, '#7a1019').r(x + 45, y + 11, 1, 11, '#7a1019').r(x + 35, y + 3, 2, 1, '#7a1019');
+    return [];
+}
+
+// Winzige Schrift für Schilder: 3 mal 5 Pixel, jede Zeile als 3-Bit-Zahl
+const LETTERS: Record<string, number[]> = { N: [6, 5, 5, 5, 5], E: [7, 4, 6, 4, 7], B: [6, 5, 6, 5, 6], L: [4, 4, 4, 4, 7], S: [7, 4, 7, 1, 7], T: [7, 2, 2, 2, 2], A: [2, 5, 7, 5, 5], D: [6, 5, 5, 5, 6] };
+function write(p: Pen, text: string, x: number, y: number, col: string) {
+    [...text].forEach((ch, i) => LETTERS[ch]?.forEach((row, r) => { for (let b = 0; b < 3; b++)
+        if (row & (4 >> b))
+            p.r(x + i * 4 + b, y + r, 1, 1, col); }));
 }
 
 function wreck(p: Pen, x: number, y: number, col: string) {

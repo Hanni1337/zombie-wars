@@ -8,6 +8,7 @@ import { gems, crates, gatePosts, gateGlow } from './loot.ts';
 import { lights } from './lights.ts';
 import type { buildSprites } from './sprites.js';
 import { canvas } from './sprites.js';
+import { placeOf } from '../game/scenery.ts';
 import { Street } from './street.ts';
 import { Junction, arrows, lurk, lurkEyes } from './junction.ts';
 import type { Lamp } from './tiles.ts';
@@ -168,6 +169,12 @@ export class Renderer {
     draw(game: Game, dt: number, mode: 'play' | 'title') {
         const { g, H, ox, spr } = this, hz = game.horizon, py = game.py;
         this.t += dt;
+        const place = mode === 'title' ? 'city' : placeOf(game);
+        if (this.seen !== game && (this.junction || this.street.place !== place)) {
+            this.junction = null;
+            this.street.settle(place);
+        }
+        this.street.approach(place, hz);
         this.air.follow(game, dt, this.seen !== game, mode === 'title');
         this.seen = game;
         const turn = game.crossing?.turn ?? -1;

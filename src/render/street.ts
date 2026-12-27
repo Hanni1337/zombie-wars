@@ -1,7 +1,8 @@
 // Die Straße: endlose Stücke, die nach unten wandern. Blut wird direkt
 // auf den Asphalt gemalt und wandert deshalb mit.
 import { Pen, canvas } from './sprites.js';
-import { CH, PAD, city, ground } from './tiles.ts';
+import type { Place } from '../game/scenery.ts';
+import { CH, PAD, checkpoint, city, ground, waste } from './tiles.ts';
 import type { Lamp } from './tiles.ts';
 
 // y: obere Kante auf dem Bildschirm. Lampen zählen von dort aus.
@@ -12,11 +13,15 @@ export class Street {
     ox: number;
     chunks: Chunk[] = [];
     asphalt: HTMLCanvasElement[];
+    dirt: HTMLCanvasElement;
+    place: Place = 'city'; // was als Nächstes aus dem Nebel kommt
+    border = false; // davor noch der Kontrollpunkt
     side: -1 | 1 = 1;
     constructor(w: number, h: number, ox: number) {
         this.w = w;
         this.ox = ox;
         this.asphalt = [0, 1].map(() => ground(w + 2 * PAD, [74, 79, 84], 31));
+        this.dirt = ground(w + 2 * PAD, [116, 94, 70], 46);
         for (let i = 0, n = Math.ceil(h / CH) + 2; i < n; i++)
             this.chunks.push(this.fill(this.blank(h - (i + 1) * CH)));
     }
@@ -28,8 +33,26 @@ export class Street {
     }
     fill(c: Chunk): Chunk {
         this.side = this.side < 0 ? 1 : -1;
-        c.lamps = city({ g: c.g, ox: this.ox, side: this.side, asphalt: this.asphalt[Math.random() < 0.5 ? 0 : 1]! });
+        const paint = this.border ? checkpoint : this.place === 'waste' ? waste : city;
+        this.border = false;
+        c.lamps = paint({ g: c.g, ox: this.ox, side: this.side, asphalt: this.asphalt[Math.random() < 0.5 ? 0 : 1]!, dirt: this.dirt });
         return c;
+    }
+    // Ohne Übergang: Die ganze Straße gehört sofort zum neuen Ort.
+    settle(place: Place) {
+        this.place = place;
+        this.border = false;
+        for (const c of this.chunks)
+            this.fill(c);
+    }
+    // Mit Übergang: Der neue Ort kommt hinter dem Horizont hervor, zuerst der Kontrollpunkt.
+    approach(place: Place, horizon: number) {
+        if (place === this.place)
+            return;
+        this.border = place === 'city';
+        this.place = place;
+        for (const c of this.chunks.filter(k => k.y + CH < horizon).sort((a, b) => b.y - a.y))
+            this.fill(c);
     }
     scroll(dy: number, h: number) {
         for (const c of this.chunks)
