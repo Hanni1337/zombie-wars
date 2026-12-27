@@ -13,10 +13,12 @@ export interface Look {
   mist: number; // wie dicht er über der Straße zieht
   sun?: { x: number; y: number }; // Anteil an Breite und Höhe des Himmels
   moon?: boolean;
+  fire?: number; // Anteil der Häuser, die brennen. Das Feuer ist nur Kulisse und tut niemandem weh.
   skyline?: number; // noch vor der Stadt: So groß steht sie in der Ferne
 }
 
 export const FADE = 3; // Sekunden für den Übergang
+export const SPREAD = 0.09; // so schnell greift das Feuer um sich, Anteil der Häuser pro Sekunde
 
 export const LOOKS: Look[] = [
   {
@@ -53,5 +55,21 @@ export const LOOKS: Look[] = [
     from: 7, name: 'Tiefe Nacht', light: [47, 61, 84], torch: 0.86, shadow: 0,
     sky: ['#06090f', '#080c14', '#0b111b', '#0f1723', '#141e2d', '#192637', '#1f2f42', '#26384d', '#2d4157'],
     ruins: ['#1f2d3e', '#162230', '#0d151f'], haze: [50, 65, 84], mist: 0.9, moon: true,
+  },
+  // Ab hier brennt die Stadt. Der Rauch verdeckt den Mond.
+  {
+    from: 15, name: 'Die Stadt brennt', light: [120, 60, 58], torch: 0.5, shadow: 0, fire: 0.35,
+    sky: ['#1a0608', '#29090b', '#3d0d0e', '#541110', '#6d1912', '#872414', '#a33316', '#bd4819', '#d6632a'],
+    ruins: ['#4a1a18', '#331213', '#1c0a0d'], haze: [84, 38, 34], mist: 0.8,
+  },
+  {
+    from: 16, light: [132, 66, 58], torch: 0.46, shadow: 0, fire: 0.65,
+    sky: ['#1f0708', '#300a0b', '#470e0e', '#61140f', '#7d1e12', '#9b2c14', '#b83f17', '#d2581d', '#e87a34'],
+    ruins: ['#561e19', '#3b1514', '#200b0d'], haze: [96, 42, 34], mist: 0.8,
+  },
+  {
+    from: 18, light: [144, 72, 60], torch: 0.42, shadow: 0, fire: 0.95,
+    sky: ['#260808', '#3a0c0b', '#54110e', '#711910', '#8f2512', '#ae3615', '#cb4d19', '#e36c25', '#f59545'],
+    ruins: ['#62231b', '#431815', '#250d0d'], haze: [108, 48, 36], mist: 0.8,
   },
 ];

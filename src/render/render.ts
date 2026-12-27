@@ -2,6 +2,7 @@
 import { WORLD_W, SKY, FOOT, SCROLL } from '../config/world.ts';
 import { makeEdge, fog, glow, round } from './backdrop.ts';
 import { Air } from './air.ts';
+import { blaze, burning, embers, horizonFire } from './inferno.ts';
 import { enemy, eyes, afflicted, crystalBars, blink } from './figures.ts';
 import { splash, pool, moveBits, bits, flames, arsenal, bullets, muzzleFlash, rings, number, SLASH } from './effects.ts';
 import { gems, crates, gatePosts, gateGlow } from './loot.ts';
@@ -11,7 +12,7 @@ import { canvas } from './sprites.js';
 import { placeOf } from '../game/scenery.ts';
 import { Street } from './street.ts';
 import { Junction, arrows, lurk, lurkEyes } from './junction.ts';
-import type { Lamp } from './tiles.ts';
+import type { Chunk } from './street.ts';
 import type { Game } from '../game/game.ts';
 import type { GameEvent } from '../game/types.ts';
 
@@ -53,6 +54,7 @@ export class Renderer {
     sheen = round(20, [90, 255, 80]);
     aura = round(44, [80, 235, 80]);
     belly = round(46, [255, 110, 40]);
+    glare = round(42, [255, 104, 44]);
     bits: Bit[] = [];
     pops: Pop[] = [];
     rings: Ring[] = [];
@@ -161,9 +163,9 @@ export class Renderer {
         this.junction.follow(game.crossing, hz, this.calm);
         this.junction.paint(g, this.junction.mid, this.junction.y, this.junction.turned);
     }
-    // Laternen und Feuertonnen an ihrem Platz auf dem Bildschirm
-    lamps(): Lamp[] {
-        return this.junction?.lamps() ?? this.street.chunks.flatMap(c => c.lamps.map(l => ({ ...l, y: c.y + l.y })));
+    // Laternen oder Brandstellen an ihrem Platz auf dem Bildschirm, auch auf den schrägen Wegen einer Kreuzung
+    things<T extends { x: number; y: number }>(of: (c: Chunk) => T[]): T[] {
+        return this.junction?.things(of) ?? this.street.chunks.flatMap(c => of(c).map(l => ({ ...l, y: c.y + l.y })));
     }
     // ---- Ein Bild ----
     draw(game: Game, dt: number, mode: 'play' | 'title') {
@@ -227,12 +229,14 @@ export class Renderer {
         if (!done)
             me();
         bits(this);
-        lights(this, game, hz, py, sx, sy);
+        const blazes = burning(this, hz);
+        lights(this, game, hz, py, sx, sy, blazes);
         // Alles Leuchtende kommt nach der Dunkelheit
         if (fork)
             arrows(this, fork);
         if (gate)
             gateGlow(this, game, gate.y, gate.chosen, gate.fade);
+        blaze(this, blazes);
         gems(this, game, list);
         crates(this, game);
         blink(this, list);
@@ -251,6 +255,8 @@ export class Renderer {
         fog(this, hz + 10, -8, 0.6, 48);
         fog(this, H * 0.44, 7, 0.4);
         fog(this, H * 0.7, -5, 0.34);
+        horizonFire(this, hz);
+        embers(this);
         for (const e of list)
             if (e.y > hz - 2)
                 eyes(this, e);

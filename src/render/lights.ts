@@ -1,10 +1,11 @@
 // Licht: Alles wird abgedunkelt, nur Lampen, Feuer und Waffen hellen es auf.
 import { dronesAt, reachOf } from '../game/weapons.ts';
 import { SLASH } from './effects.ts';
+import type { Blaze } from './inferno.ts';
 import type { Game } from '../game/game.ts';
 import type { Renderer } from './render.ts';
 
-export function lights(scene: Renderer, game: Game, hz: number, py: number, sx: number, sy: number) {
+export function lights(scene: Renderer, game: Game, hz: number, py: number, sx: number, sy: number, blazes: Blaze[]) {
   const { lg, W, H, ox } = scene;
   const add = (s: HTMLCanvasElement, x: number, y: number, a: number) => { lg.globalAlpha = Math.max(0, Math.min(1, a)); lg.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height / 2)); };
   lg.globalCompositeOperation = 'source-over';
@@ -16,14 +17,19 @@ export function lights(scene: Renderer, game: Game, hz: number, py: number, sx: 
     lg.globalAlpha = scene.air.blend(l => l.torch) + (scene.muzzle > 0 ? 0.12 : 0);
     lg.drawImage(scene.cone, Math.round(game.x + ox) - 85, py - (scene.cone.height - 30) - 6);
   }
-  for (const l of scene.lamps()) {
+  for (const l of scene.things(c => c.lamps)) {
     if (l.y < hz - 60 || l.y > H + 60)
       continue;
     if (l.kind === 'lamp')
-      add(scene.lamp, l.x, l.y + 6, Math.sin(scene.t * 1.7 + l.seed) > 0.93 && !scene.calm ? 0.15 : 0.66);
+      add(scene.lamp, l.x, l.y + 6, Math.sin(scene.t * 1.7 + l.seed) > 0.93 && !scene.calm ? 0.15 : 0.66 - 0.36 * scene.air.fire);
     else
       add(scene.fire, l.x, l.y, 0.62 + (scene.calm ? 0 : Math.sin(scene.t * 11 + l.seed) * 0.06 + Math.sin(scene.t * 23 + l.seed) * 0.05));
   }
+  // Jede zweite Brandstelle leuchtet, mehr sieht man nicht und kostet nur Zeit.
+  blazes.forEach((b, i) => {
+    if (i % 2 === 0)
+      add(scene.glare, b.x, b.y - 8, b.size * (0.72 + (scene.calm ? 0 : Math.sin(scene.t * 9 + b.seed) * 0.08 + Math.sin(scene.t * 21 + b.seed * 3) * 0.06)));
+  });
   if (scene.muzzle > 0 && !game.over && !scene.calm)
     add(scene.spark, game.x + ox + 2, py - 28, 0.7);
   for (const r of scene.rings)

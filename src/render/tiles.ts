@@ -10,6 +10,9 @@ const pick = <T>(a: T[]): T => a[Math.floor(R() * a.length)]!;
 
 export interface Lamp { x: number; y: number; kind: 'lamp' | 'fire'; seed: number }
 
+// Stelle an einer Hauswand, an der es brennen kann. Sie brennt, sobald mehr als dieser Anteil der Häuser brennt.
+export interface Hearth { x: number; y: number; when: number; seed: number }
+
 export interface Plot {
     g: CanvasRenderingContext2D;
     ox: number;
@@ -120,6 +123,14 @@ export function city({ g, ox, side, asphalt }: Plot): Lamp[] {
         for (let k = 0; k < 3; k++)
             p.r(wx - 8, wy + k * 9, 17, 4, k % 2 ? '#a4312c' : '#c9c2ae').r(wx - 8, wy + 4 + k * 9, 17, 1, '#2a2d30');
     return lamps;
+}
+
+// Vier Brandstellen pro Seite, versetzt und in zufälliger Reihenfolge. Auf dem Handy sieht man von den
+// Häusern nur einen schmalen Streifen, deshalb schlagen die Flammen bis über den Gehweg.
+export function hearths(ox: number): Hearth[] {
+    return [-1, 1].flatMap(s => Array.from({ length: 4 }, (_, i) => ({
+        x: s < 0 ? ox + ROAD_L - 17 - R() * 3 : ox + ROAD_R + 17 + R() * 3, y: 20 + i * 32 + R() * 12, when: R(), seed: R() * 99,
+    })));
 }
 
 // Karge Ödnis: eine schmale, aufgeplatzte Landstraße mitten im Staub. Laufen kann man überall.

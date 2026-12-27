@@ -8,7 +8,6 @@ import type { Crossing } from '../game/types.ts';
 import { canvas } from './sprites.js';
 import type { Chunk, Street } from './street.ts';
 import { CH, PAD } from './tiles.ts';
-import type { Lamp } from './tiles.ts';
 import type { Renderer } from './render.ts';
 
 type Side = Crossing['side'];
@@ -112,30 +111,38 @@ export class Junction {
     return [this.mid + across * Math.cos(a) + along * Math.sin(a), this.y + across * Math.sin(a) - along * Math.cos(a)];
   }
 
-  // Alles, was auf den drei Straßen steht, an seinem Platz auf dem Bildschirm
+  // Liegt der Punkt auf der Fahrbahn einer Straße, die im Winkel a von der Kreuzung wegführt?
+  onRoad(x: number, y: number, a: number): boolean {
+    const dx = x - this.mid, dy = y - this.y;
+    return Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) < ROAD + 5 && dx * Math.sin(a) - dy * Math.cos(a) > -ROAD * Math.sin(A);
+  }
+
+  // Alles, was auf den drei Straßen steht, an seinem Platz auf dem Bildschirm. Wo zwei Straßen
+  // zusammenlaufen, gibt es keinen Gehweg mehr, dort fallen Laternen und Feuer weg.
   things<T extends { x: number; y: number }>(of: (c: Chunk) => T[], turned = this.turned): T[] {
-    const out: T[] = [];
+    const out: T[] = [], arms = [-A + turned, A + turned, Math.PI + turned];
+    const add = (l: T, x: number, y: number, own: number) => {
+      if (!arms.some((a, i) => i !== own && this.onRoad(x, y, a)))
+        out.push({ ...l, x, y });
+    };
     for (const s of [-1, 1] as const)
       for (const c of this.branch[s].chunks)
-        for (const l of of(c)) {
-          const [x, y] = this.at(s, -c.y - l.y, l.x - this.mid, turned);
-          out.push({ ...l, x, y });
-        }
+        for (const l of of(c))
+          add(l, ...this.at(s, -c.y - l.y, l.x - this.mid, turned), s < 0 ? 0 : 1);
     for (const c of this.street.chunks)
       for (const l of of(c)) {
         const dx = l.x - this.mid, dy = c.y + l.y - this.y;
         if (dy > 0)
-          out.push({ ...l, x: this.mid + dx * Math.cos(turned) - dy * Math.sin(turned), y: this.y + dx * Math.sin(turned) + dy * Math.cos(turned) });
+          add(l, this.mid + dx * Math.cos(turned) - dy * Math.sin(turned), this.y + dx * Math.sin(turned) + dy * Math.cos(turned), 2);
       }
     return out;
   }
-  lamps(): Lamp[] { return this.things(c => c.lamps); }
 
   // Der gewählte Weg wird zur Straße.
   finish() {
     const { street, side } = this, turned = -side * A;
     this.stem ??= this.freeze();
-    const lamps = this.things(c => c.lamps, turned);
+    const lamps = this.things(c => c.lamps, turned), hearths = this.things(c => c.hearths, turned);
     const chunks = [street.blank(CH), ...this.branch[side].chunks];
     // Nur in den ersten Stücken sieht man noch etwas von der Kreuzung.
     for (const c of chunks) {
@@ -143,7 +150,11 @@ export class Junction {
       if (top >= -2 * CH)
         this.paint(c.g, this.mid, -top, turned);
       c.y = this.y + top;
-      c.lamps = lamps.filter(l => l.y >= c.y && l.y < c.y + CH && l.x > -60 && l.x < street.w + 60).map(l => ({ ...l, y: l.y - c.y }));
+      // Was auf einer der drei Straßen stand, gehört jetzt zu dem Stück, in dem es liegt.
+      const mine = <T extends { x: number; y: number }>(list: T[]): T[] =>
+        list.filter(l => l.y >= c.y && l.y < c.y + CH && l.x > -60 && l.x < street.w + 60).map(l => ({ ...l, y: l.y - c.y }));
+      c.lamps = mine(lamps);
+      c.hearths = mine(hearths);
     }
     street.chunks = chunks;
   }

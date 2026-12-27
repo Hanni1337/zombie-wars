@@ -25,6 +25,15 @@ test('Die Runde beginnt in der Ödnis, die Stadt kommt erst nach dem ersten Boss
   assert.equal(placeOf(g), 'city');
 });
 
+test('Ab Welle 15 brennt die Stadt, bis Welle 18 greift das Feuer um sich', () => {
+  assert.equal(lookAt(14).fire ?? 0, 0);
+  const fire = [15, 16, 18].map(w => lookAt(w).fire!);
+  assert.ok(0 < fire[0]! && fire[0]! < fire[1]! && fire[1]! < fire[2]!, String(fire));
+  assert.ok(brightness(lookAt(15)) > brightness(lookAt(14)), 'das Feuer macht es heller');
+  const [r, g, b] = lookAt(15).light;
+  assert.ok(r > g * 1.5 && r > b * 1.5, 'das Licht ist rot');
+});
+
 test('Jeder Himmel ist vollständig, und die Einträge stehen in der richtigen Reihenfolge', () => {
   assert.equal(lookAt(0), LOOKS[0]);
   LOOKS.forEach((l, i) => {

@@ -1,5 +1,5 @@
 // Licht, Himmel und Nebel der aktuellen Welle, mit weichem Übergang zur nächsten.
-import { FADE } from '../config/scenery.ts';
+import { FADE, SPREAD } from '../config/scenery.ts';
 import type { Look } from '../config/scenery.ts';
 import { lookAt } from '../game/scenery.ts';
 import type { Game } from '../game/game.ts';
@@ -15,6 +15,7 @@ export class Air {
   made = new Map<Look, Scene>(); // jeder Himmel wird nur einmal gemalt
   now: Scene;
   before: Scene;
+  fire = 0; // Anteil der Häuser, die gerade brennen
   k = 1; // 0: noch ganz der alte Anblick, 1: ganz der neue
   constructor(scene: Renderer) {
     this.scene = scene;
@@ -37,6 +38,8 @@ export class Air {
       this.k = 0;
     }
     this.k = cut ? 1 : Math.min(1, this.k + dt / FADE);
+    const fire = look.fire ?? 0;
+    this.fire = cut ? fire : Math.max(Math.min(this.fire, fire), Math.min(fire, this.fire + dt * SPREAD));
   }
   blend(of: (l: Look) => number): number { return mix(of(this.before.look), of(this.now.look), this.k); }
   // Im Bosskampf wird das Licht rötlicher.

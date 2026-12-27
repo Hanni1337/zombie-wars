@@ -2,11 +2,11 @@
 // auf den Asphalt gemalt und wandert deshalb mit.
 import { Pen, canvas } from './sprites.js';
 import type { Place } from '../game/scenery.ts';
-import { CH, PAD, checkpoint, city, ground, waste } from './tiles.ts';
-import type { Lamp } from './tiles.ts';
+import { CH, PAD, checkpoint, city, ground, hearths, waste } from './tiles.ts';
+import type { Hearth, Lamp } from './tiles.ts';
 
 // y: obere Kante auf dem Bildschirm. Lampen zählen von dort aus.
-export interface Chunk { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; y: number; lamps: Lamp[] }
+export interface Chunk { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; y: number; lamps: Lamp[]; hearths: Hearth[] }
 
 export class Street {
     w: number;
@@ -29,10 +29,11 @@ export class Street {
     blank(y: number): Chunk {
         const [cv, g] = canvas(this.w + 2 * PAD, CH);
         g.translate(PAD, 0);
-        return { cv, g, y, lamps: [] };
+        return { cv, g, y, lamps: [], hearths: [] };
     }
     fill(c: Chunk): Chunk {
         this.side = this.side < 0 ? 1 : -1;
+        c.hearths = this.border || this.place === 'waste' ? [] : hearths(this.ox);
         const paint = this.border ? checkpoint : this.place === 'waste' ? waste : city;
         this.border = false;
         c.lamps = paint({ g: c.g, ox: this.ox, side: this.side, asphalt: this.asphalt[Math.random() < 0.5 ? 0 : 1]!, dirt: this.dirt });
