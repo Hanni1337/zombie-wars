@@ -1,0 +1,62 @@
+// Simulierte Spieler. Sie spielen dieselbe Spiellogik wie du, nur ohne Bild und viel schneller.
+import { Game } from '../src/game.js';
+
+// Zufall mit Startwert: Dieselbe Zahl ergibt immer dieselbe Runde.
+export function seeded(seed: number): () => number {
+  let a = (seed * 7919) % 2147483647 || 1;
+  return () => (a = (a * 16807) % 2147483647) / 2147483647;
+}
+
+export interface Run {
+  wave: number;
+  bosses: number; // besiegte Bosse
+  level: number;
+  seconds: number;
+  green: number;
+  over: boolean;
+}
+
+const LANES = Array.from({ length: 14 }, (_, i) => 28 + i * 10.3);
+
+// Wohin würde ein Mensch die Figur schieben? Zombies direkt vor sich ausweichen,
+// sonst Beute holen und auf das dichteste Gedränge halten.
+function steer(g: Game, crystals: boolean): number {
+  const near = g.py - 75 * g.stretch, close = g.enemies.filter(e => !e.past && e.y > near && e.kind !== 'crystal');
+  const ahead = g.enemies.filter(e => !e.past && e.y <= near && e.y > g.horizon + 20);
+  let best = g.x, top = -Infinity;
+  for (const x of LANES) {
+    let score = -Math.abs(x - g.x) * 0.02;
+    for (const e of close) {
+      const d = Math.abs(e.x - x), room = e.half + 6;
+      if (d < room) score -= (e.kind === 'boss' ? 30 : 6) * (1 - (g.py - e.y) / 90);
+    }
+    for (const e of ahead) if (Math.abs(e.x - x) < 14) score += e.kind === 'boss' ? 2.5 : e.kind === 'carrier' ? 1.5 : 0.12;
+    for (const p of g.items) if (p.y > g.py - 120) score += Math.max(0, 3 - Math.abs(p.x - x) * 0.08);
+    for (const c of g.gems) if (c.y > g.py - 70) score += Math.max(0, 0.35 - Math.abs(c.x - x) * 0.012);
+    if (crystals && g.crystal && Math.abs(g.crystal.x - x) < 12) score += 5;
+    if (score > top) {
+      top = score;
+      best = x;
+    }
+  }
+  return best;
+}
+
+// Eine ganze Runde. reaction: Schritte zwischen zwei Entscheidungen, 60 sind eine Sekunde.
+export function play(who: string, perks: Record<string, number>, seed: number, { reaction = 10, crystals = false, maxWave = 9, maxSeconds = 400 } = {}): Run {
+  const g = new Game(400, perks, who, seeded(seed)), pick = seeded(seed + 1000);
+  let bosses = 0;
+  for (let i = 0; !g.over && g.wave <= maxWave && g.time < maxSeconds; i++) {
+    if (i % reaction === 0) g.target = steer(g, crystals);
+    g.step(1 / 60);
+    for (const e of g.events.splice(0)) if (e.t === 'bank') bosses++;
+    if (g.shop) {
+      for (const id of [...g.shop]) g.buy(id);
+      g.closeShop();
+    }
+    while (g.choice) g.choose(Math.floor(pick() * g.choice.options.length));
+  }
+  return { wave: g.wave, bosses, level: g.rank, seconds: Math.round(g.time), green: g.kept, over: g.over };
+}
+
+export const median = (list: number[]): number => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;

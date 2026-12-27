@@ -11,7 +11,7 @@ Düsterer Pixel-Art-Shooter fürs Handy, der im Browser läuft. Du schiebst dein
 
 ## Entwickeln
 
-Benötigt Node.js ab Version 22.
+Benötigt Node.js ab Version 22.18.
 
 ```sh
 npm install
@@ -24,6 +24,8 @@ npm run dev
 | --- | --- |
 | `npm run dev` | Entwicklungsserver |
 | `npm run check` | TypeScript prüfen |
+| `npm test` | Spielregeln und Balancing mit simulierten Spielern prüfen |
+| `npm run sim` | Tabelle: Wie weit kommen simulierte Spieler? |
 | `npm run build` | Prüfen und nach `dist/` bauen |
 | `npm run preview` | Fertigen Build lokal ansehen |
 
@@ -40,12 +42,13 @@ npm run dev
 | `src/render.js`, `src/street.js`, `src/sprites.js` | Zeichnen |
 | `src/fullscreen.ts` | Vollbild ein- und ausschalten |
 | `src/audio.js` | Musik und Geräusche, im Browser erzeugt |
+| `test/` | Tests und simulierte Spieler |
 
 Dieses Repo ist die Referenz für den Stand des Spiels. Der Spielcode liegt hier noch als JavaScript, TypeScript soll ihn ersetzen.
 
 ## Veröffentlichen
 
-Jeder Push auf `main` wird gebaut und auf GitHub Pages veröffentlicht.
+Jeder Push auf `main` wird getestet, gebaut und auf GitHub Pages veröffentlicht.
 
 ## Schriften
 
