@@ -37,12 +37,12 @@ npm run dev
 | `src/main.ts` | Startet das Spiel und gibt den Takt vor |
 | `src/config/` | Alle Balancing-Werte, eine Datei pro Spielbereich |
 | `src/game/` | Spiellogik ohne Grafik und Ton. `game.ts` hält den Spielstand, `types.ts` beschreibt alle Daten und Ereignisse, der Rest ist nach Thema getrennt: Wellen, Zombies, Bosse, Kristallzombie, Kugeln, Waffen, Beute, Laden, Level |
-| `src/render/` | Zeichnen |
+| `src/render/` | Zeichnen. `render.ts` setzt die Schichten zusammen: Hintergrund, Figuren, Effekte, Beute, Licht |
 | `src/ui/` | Menüs, Anzeige, Bedienung und Speichern, eine Datei pro Bildschirm |
 | `src/audio.js` | Musik und Geräusche, im Browser erzeugt |
 | `test/` | Tests und simulierte Spieler |
 
-Dieses Repo ist die Referenz für den Stand des Spiels. Zeichnen und Ton sind noch JavaScript, TypeScript soll sie ersetzen.
+Dieses Repo ist die Referenz für den Stand des Spiels. Figuren (`sprites.js`), Straße (`street.js`) und Ton (`audio.js`) sind noch JavaScript, TypeScript soll sie ersetzen.
 
 ## Veröffentlichen
 

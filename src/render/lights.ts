@@ -1,0 +1,72 @@
+// Licht: Alles wird abgedunkelt, nur Lampen, Feuer und Waffen hellen es auf.
+import { dronesAt, reachOf } from '../game/weapons.ts';
+import { SLASH } from './effects.ts';
+import type { Game } from '../game/game.ts';
+import type { Renderer } from './render.ts';
+
+export function lights(scene: Renderer, game: Game, hz: number, py: number, sx: number, sy: number) {
+  const { lg, W, H, ox } = scene;
+  const add = (s: HTMLCanvasElement, x: number, y: number, a: number) => { lg.globalAlpha = Math.max(0, Math.min(1, a)); lg.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height / 2)); };
+  lg.globalCompositeOperation = 'source-over';
+  lg.globalAlpha = 1;
+  lg.fillStyle = game.boss ? '#574f5b' : '#56656e';
+  lg.fillRect(0, 0, W, H);
+  lg.globalCompositeOperation = 'lighter';
+  if (!game.over) {
+    lg.globalAlpha = 0.72 + (scene.muzzle > 0 ? 0.12 : 0);
+    lg.drawImage(scene.cone, Math.round(game.x + ox) - 85, py - (scene.cone.height - 30) - 6);
+  }
+  for (const c of scene.street.chunks)
+    for (const l of c.lamps) {
+      const y = c.y + l.y;
+      if (y < hz - 60 || y > H + 60)
+        continue;
+      if (l.kind === 'lamp')
+        add(scene.lamp, l.x, y + 6, Math.sin(scene.t * 1.7 + l.seed) > 0.93 && !scene.calm ? 0.15 : 0.66);
+      else
+        add(scene.fire, l.x, y, 0.62 + (scene.calm ? 0 : Math.sin(scene.t * 11 + l.seed) * 0.06 + Math.sin(scene.t * 23 + l.seed) * 0.05));
+    }
+  if (scene.muzzle > 0 && !game.over && !scene.calm)
+    add(scene.spark, game.x + ox + 2, py - 28, 0.7);
+  for (const r of scene.rings)
+    add(scene.spark, r.x + ox, r.y, r.life * 4);
+  for (const e of game.enemies)
+    if (e.kind === 'carrier')
+      add(scene.charge, e.x + ox, e.y - 9, 0.85);
+    else if (e.kind === 'crystal')
+      add(scene.aura, e.x + ox, e.y - 16, 0.95 - e.look * 0.12);
+  const flicker = scene.calm ? 0 : Math.sin(scene.t * 17) * 0.07;
+  for (const z of game.zones)
+    add(scene.fire, z.x + ox, z.y - 4, Math.min(1, z.life) * 0.7 + flicker);
+  if (!game.over)
+    for (const a of game.arms) {
+      if (a.id === 'flame')
+        add(scene.fire, game.x + ox, py - 22 - reachOf(game, 'flame') * 0.5, 0.75 + flicker);
+      if (a.id === 'drone')
+        for (const [x, y] of dronesAt(game, a))
+          add(scene.sparkRed, x + ox, y, 0.45);
+    }
+  for (const s of scene.slashes)
+    add(scene.spark, game.x + ox, py - s.reach * 0.6, s.life / SLASH * 0.8);
+  for (const b of scene.bolts)
+    if (b.zig)
+      for (const [x, y] of b.pts)
+        add(scene.charge, x + ox, y, b.life * 6);
+  let torches = 0;
+  for (const e of game.enemies)
+    if ((e.burn ?? 0) > 0 && ++torches <= 16)
+      add(scene.torch, e.x + ox, e.y - 8, 0.6 + flicker);
+  for (const c of game.gems)
+    if (c.kind === 'green')
+      add(scene.sheen, c.x + ox, c.y - 4, 0.8);
+  for (const p of game.items)
+    add(scene.charge, p.x + ox, p.y - 8, 0.8);
+  if (game.boss?.look === 2)
+    add(scene.belly, game.boss.x + ox, game.boss.y - 20, 0.8);
+  if (game.gate)
+    add(scene.spark, W / 2, game.gate.y, 0.5 * game.gate.fade);
+  lg.globalAlpha = 1;
+  scene.g.globalCompositeOperation = 'multiply';
+  scene.g.drawImage(scene.light, -sx, -sy);
+  scene.g.globalCompositeOperation = 'source-over';
+}

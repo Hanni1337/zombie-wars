@@ -1,7 +1,7 @@
 // Was sich alle Menüs teilen: die Seite, das laufende Spiel und welcher Bildschirm offen ist.
 import type { Game } from '../game/game.ts';
 import { buildSprites } from '../render/sprites.js';
-import { Renderer } from '../render/render.js';
+import { Renderer } from '../render/render.ts';
 import { Sound } from '../audio.js';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;

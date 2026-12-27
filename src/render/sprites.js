@@ -346,6 +346,7 @@ const droneFrames = () => [0, 1].map(f => sprite(15, 9, p => p.r(4, 3, 7, 4, '#5
 export function buildSprites() {
     /** @type {Record<string, string>} */
     const icons = {};
+    /** @type {Record<string, HTMLCanvasElement[]>} */
     const crates = {};
     for (const [id, draw] of Object.entries(ICONS)) {
         const icon = sprite(17, 16, draw);
@@ -358,6 +359,7 @@ export function buildSprites() {
             return c;
         });
     }
+    /** @type {Record<string, HTMLCanvasElement[][]>} */
     const gems = {};
     /** @type {Record<string, string>} */
     const gemIcon = {};
@@ -368,6 +370,7 @@ export function buildSprites() {
     icons.heart = icons.heal;
     for (const [id, draw] of Object.entries(WEAPON_ICONS))
         icons[id] = sprite(17, 16, draw).toDataURL();
+    /** @type {Record<string, HTMLCanvasElement[]>} */
     const heroes = { guard: guard(), berserker: berserker(false), drifter: drifter() };
     return {
         gems, gemIcon,
