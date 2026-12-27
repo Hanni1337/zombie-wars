@@ -48,6 +48,7 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 - [x] Kreuzungen mit Kamerafahrt, ein Weg ist schwerer
 - [x] Roter Himmel und brennende Häuser ab Welle 15
 - [ ] Belohnung für den schwereren Weg, falls er zu selten gewählt wird
+- [ ] Zufällige Straße mit Hindernissen und Flucht: fertig hinter dem Schalter `FEATURES.course`, siehe `strasse-und-flucht.md`
 - [ ] Weitere Schauplätze, etwa Friedhof oder Wald
 
 ## Version 4: Online
