@@ -43,6 +43,10 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 - [x] Erfahrung, Level und Power-ups mit Perks
 - [x] Fünf weitere Waffen auf Level 6, 9 und 18
 - [ ] Waffen und Upgrades, die sich gegenseitig verstärken
+- [x] Spielwelt: Ödnis in der Dämmerung, Stadt nach dem ersten Boss, tiefe Nacht ab Welle 7
+- [x] Kreuzungen mit Kamerafahrt, ein Weg ist schwerer
+- [x] Roter Himmel und brennende Häuser ab Welle 15
+- [ ] Belohnung für den schwereren Weg, falls er zu selten gewählt wird
 - [ ] Weitere Schauplätze, etwa Friedhof oder Wald
 
 ## Version 4: Online (Vorschlag)

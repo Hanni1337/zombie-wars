@@ -4,7 +4,7 @@ Mobiler Pixel-Art-Shooter im Browser. Anforderungen: `docs/anforderungen.md`, Re
 
 - TypeScript, HTML, CSS und Canvas 2D. Keine Spiele-Engine, kein Server, Speicherung nur lokal.
 - Zuerst fürs Handy: Hochformat 9:16, Bedienung mit einem Finger.
-- Balancing-Werte gehören nach `src/config/`, in die Datei des Spielbereichs: `world`, `player`, `waves`, `zombies`, `bosses`, `weapons`, `loot`, `shelter`.
+- Balancing-Werte gehören nach `src/config/`, in die Datei des Spielbereichs: `world`, `player`, `waves`, `zombies`, `bosses`, `weapons`, `loot`, `shelter`, `scenery`.
 - Dieses Repo ist die Referenz für den Stand des Spiels. Änderungen am Artifact „Nebelstadt“ gehören auch hierher.
 - Neue Dateien in TypeScript schreiben. `sprites.js` und `audio.js` sind noch JavaScript und sollen folgen.
 - Neue Daten und Ereignisse zuerst in `src/game/types.ts` beschreiben. Themen in eigene Dateien legen, `game.ts`, `render.ts` und `main.ts` klein halten.
