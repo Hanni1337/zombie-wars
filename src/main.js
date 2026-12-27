@@ -1,5 +1,10 @@
 // Verbindet Logik, Bild, Ton und Bedienung.
-import { BOSS_NAMES, CHARACTERS, FOOT, PERKS, ROAD_L, ROAD_R, TUNE, UPGRADES, WEAPONS, WORLD_W } from './config.js';
+import { WORLD_W, ROAD_L, ROAD_R, FOOT } from './config/world.ts';
+import { PLAYER, CHARACTERS } from './config/player.ts';
+import { BOSS_NAMES } from './config/bosses.ts';
+import { LEVELS, WEAPONS } from './config/weapons.ts';
+import { UPGRADES } from './config/loot.ts';
+import { PERKS } from './config/shelter.ts';
 import { upsOf } from './weapons.ts';
 import { Game, rescued } from './game.js';
 import { buildSprites } from './sprites.js';
@@ -65,7 +70,7 @@ const fresh = () => ({ score: -1, hearts: -1, gate: '-', wave: -1, bar: -1, rank
 let shown = fresh();
 // Vier Punkte bis zum Perk. ahead: der nächste leuchtet, wenn man diese Karte nimmt.
 function pips(arm, ahead = false) {
-    const have = arm ? upsOf(arm) : 0, need = TUNE.upsForPerk;
+    const have = arm ? upsOf(arm) : 0, need = LEVELS.upsForPerk;
     return `<span class="pips${arm?.perk ? ' perk' : ''}">` + Array.from({ length: need }, (_, i) => `<i class="${i < have ? 'on' : ahead && i === have ? 'new' : ''}"></i>`).join('') + '</span>';
 }
 function hud() {
@@ -362,7 +367,7 @@ $('leave').onclick = () => {
     show('play');
 };
 // ---- Aufstieg: neue Waffe, Power-up oder Perk ----
-const KINDS = { dmg: { name: 'Schaden', effect: `+${TUNE.upDamage * 100} % Schaden` }, rate: { name: 'Tempo', effect: `+${TUNE.upRate * 100} % Tempo` } };
+const KINDS = { dmg: { name: 'Schaden', effect: `+${LEVELS.upDamage * 100} % Schaden` }, rate: { name: 'Tempo', effect: `+${LEVELS.upRate * 100} % Tempo` } };
 function card(box, i, icon, name, effect, side) {
     const b = document.createElement('button');
     b.className = 'ware';
@@ -396,7 +401,7 @@ function openLevel() {
     box.replaceChildren();
     $('level').classList.toggle('perk', c.kind === 'perk');
     $('l-title').textContent = c.kind === 'perk' ? 'Perk' : 'Level ' + game.rank;
-    $('l-text').textContent = c.kind === 'weapon' ? 'Nimm eine neue Waffe mit' : c.kind === 'perk' ? `${WEAPONS[game.arms[c.options[0].arm].id].name}: Such dir einen aus` : `${TUNE.upsForPerk} Power-ups je Waffe geben einen Perk`;
+    $('l-text').textContent = c.kind === 'weapon' ? 'Nimm eine neue Waffe mit' : c.kind === 'perk' ? `${WEAPONS[game.arms[c.options[0].arm].id].name}: Such dir einen aus` : `${LEVELS.upsForPerk} Power-ups je Waffe geben einen Perk`;
     c.options.forEach((o, i) => {
         if (c.kind === 'weapon')
             return card(box, i, spr.icons[o.id], WEAPONS[o.id].name, WEAPONS[o.id].text, '');
@@ -406,7 +411,7 @@ function openLevel() {
             return card(box, i, spr.icons[a.id], p.name, p.effect, '');
         }
         const k = KINDS[o.what] ?? w.special;
-        card(box, i, spr.icons[a.id], k.name, `${w.name}: ${k.effect}`, a.perk ? `${upsOf(a)} von ${TUNE.upMax}` : 'Perk' + pips(a, true));
+        card(box, i, spr.icons[a.id], k.name, `${w.name}: ${k.effect}`, a.perk ? `${upsOf(a)} von ${LEVELS.upMax}` : 'Perk' + pips(a, true));
     });
     if (c.kind === 'perk')
         sound.rage();
@@ -425,7 +430,7 @@ function openPick() {
         b.className = 'hero';
         b.dataset.id = c.id;
         b.setAttribute('role', 'radio');
-        b.innerHTML = `<img alt="" src="${spr.portraits[c.id]}"><span><b></b><small class="gun"><img alt="" src="${spr.icons[c.weapon]}"><span></span></small><small></small><span class="hp">${`<img alt="" src="${spr.heart}">`.repeat(TUNE.hearts + c.hearts + (store.perks.heart ?? 0))}</span></span>`;
+        b.innerHTML = `<img alt="" src="${spr.portraits[c.id]}"><span><b></b><small class="gun"><img alt="" src="${spr.icons[c.weapon]}"><span></span></small><small></small><span class="hp">${`<img alt="" src="${spr.heart}">`.repeat(PLAYER.hearts + c.hearts + (store.perks.heart ?? 0))}</span></span>`;
         b.querySelector('b').textContent = c.name;
         b.querySelector('.gun span').textContent = w.name;
         b.querySelectorAll('small')[1].textContent = c.text;

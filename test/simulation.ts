@@ -1,7 +1,7 @@
 // npm run sim: Wie weit kommen simulierte Spieler? Hilft nach jeder Änderung am Balancing.
 // Nach Welle 9 oder 400 Sekunden bricht eine Runde ab, sonst dauert es zu lange.
 // Mehr Runden: npm run sim -- 30
-import { CHARACTERS } from '../src/config.js';
+import { CHARACTERS } from '../src/config/player.ts';
 import { median, play } from './bot.ts';
 
 const runs = Number(process.argv[2]) || 10;

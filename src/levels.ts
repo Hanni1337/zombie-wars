@@ -1,5 +1,5 @@
 // Erfahrung, Level und die Auswahl dazwischen: neue Waffe, Power-up oder Perk.
-import { TUNE, WEAPONS } from './config.js';
+import { LEVELS, WEAPONS } from './config/weapons.ts';
 import { newArm, upsOf } from './weapons.ts';
 import type { Arm, Kind, WeaponId } from './weapons.ts';
 
@@ -23,7 +23,7 @@ interface Host {
 }
 
 // So viel Erfahrung kostet der Schritt von diesem Level zum nächsten.
-export const xpFor = (level: number): number => TUNE.xpBase + TUNE.xpStep * (level - 1);
+export const xpFor = (level: number): number => LEVELS.xpBase + LEVELS.xpStep * (level - 1);
 
 function shuffle<T>(list: T[], rnd: () => number): T[] {
   for (let i = list.length - 1; i > 0; i--) {
@@ -35,7 +35,7 @@ function shuffle<T>(list: T[], rnd: () => number): T[] {
 
 // Drei Karten. Wer mehrere Waffen hat, sieht immer mindestens zwei davon.
 function cards(g: Host): { arm: number; what: Kind }[] {
-  const all = shuffle(g.arms.flatMap((a, arm) => upsOf(a) < TUNE.upMax ? (['dmg', 'rate', 'special'] as const).map(what => ({ arm, what })) : []), g.rnd);
+  const all = shuffle(g.arms.flatMap((a, arm) => upsOf(a) < LEVELS.upMax ? (['dmg', 'rate', 'special'] as const).map(what => ({ arm, what })) : []), g.rnd);
   const pick = all.slice(0, 3), other = all.find(c => c.arm !== pick[0]?.arm);
   if (other && pick.every(c => c.arm === pick[0]!.arm)) pick[2] = other;
   return pick;
@@ -46,7 +46,7 @@ export function levelUp(g: Host): void {
   while (!g.over && !g.shop && !g.choice && g.xp >= xpFor(g.rank)) {
     g.xp -= xpFor(g.rank);
     g.rank++;
-    if (TUNE.weaponLevels.includes(g.rank)) {
+    if (LEVELS.weaponLevels.includes(g.rank)) {
       const free = (Object.keys(WEAPONS) as WeaponId[]).filter(id => !WEAPONS[id].starter && !g.arms.some(a => a.id === id));
       g.choice = { kind: 'weapon', options: shuffle(free, g.rnd).slice(0, 3).map(id => ({ id })) };
     } else {
@@ -73,7 +73,7 @@ export function choose(g: Host, i: number): void {
   } else {
     const o = c.options[i]!, a = g.arms[o.arm]!;
     a[o.what]++;
-    if (upsOf(a) === TUNE.upsForPerk && !a.perk) g.choice = { kind: 'perk', options: WEAPONS[a.id].perks.map(p => ({ arm: o.arm, id: p.id })) };
+    if (upsOf(a) === LEVELS.upsForPerk && !a.perk) g.choice = { kind: 'perk', options: WEAPONS[a.id].perks.map(p => ({ arm: o.arm, id: p.id })) };
   }
   // Einen Moment Luft, bis der Finger wieder liegt
   if (!g.choice) g.invuln = Math.max(g.invuln, 0.5);

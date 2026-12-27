@@ -2,7 +2,7 @@
 // und endet kurz danach. Schlägt das hier fehl, hat eine Änderung das Spiel spürbar leichter oder schwerer gemacht.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHARACTERS } from '../src/config.js';
+import { CHARACTERS } from '../src/config/player.ts';
 import { median, play } from './bot.ts';
 
 for (const c of CHARACTERS)

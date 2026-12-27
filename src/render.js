@@ -1,5 +1,7 @@
 // Zeichnet den Spielstand in ein kleines Pixelbild, das ganzzahlig vergrößert wird.
-import { FOOT, SKY, ROAD_L, ROAD_R, TUNE, WEAPONS, WORLD_W } from './config.js';
+import { WORLD_W, ROAD_L, ROAD_R, SKY, FOOT, SCROLL } from './config/world.ts';
+import { ZOMBIES } from './config/zombies.ts';
+import { WEAPONS } from './config/weapons.ts';
 import { canvas, Pen } from './sprites.js';
 import { Street } from './street.js';
 import { dronesAt, reachOf } from './weapons.ts';
@@ -264,7 +266,7 @@ export class Renderer {
         this.muzzle -= dt;
         this.flash = Math.max(0, this.flash - dt * 1.3);
         this.shake = Math.max(0, this.shake - dt * 22);
-        const move = game.over ? 0 : TUNE.scroll * dt;
+        const move = game.over ? 0 : SCROLL * dt;
         this.street.scroll(move, H);
         this.moveBits(dt, move);
         const sx = Math.round((Math.random() - 0.5) * this.shake), sy = Math.round((Math.random() - 0.5) * this.shake);
@@ -518,7 +520,7 @@ export class Renderer {
     }
     // Über dem Kristallzombie: vier Lebensviertel, darunter die Zeit, bis er verschwindet
     crystalBars(e) {
-        const { g } = this, w = 7, X = Math.round(e.x + this.ox) - 15, Y = Math.round(e.y) - 42, left = Math.max(0, e.stay / TUNE.crystalStay);
+        const { g } = this, w = 7, X = Math.round(e.x + this.ox) - 15, Y = Math.round(e.y) - 42, left = Math.max(0, e.stay / ZOMBIES.crystalStay);
         g.fillStyle = '#0b0c10';
         g.fillRect(X - 1, Y - 1, 33, 8);
         for (let i = 0; i < 4; i++) {

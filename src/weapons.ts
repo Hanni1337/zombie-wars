@@ -1,6 +1,7 @@
 // Alle Waffen: wann sie feuern, wen sie treffen, was dabei auf der Straße entsteht.
-// Werte stehen in config.js. Gezeichnet wird anderswo, hier entstehen nur Ereignisse und Zustände.
-import { ROAD_L, ROAD_R, TUNE, WEAPONS } from './config.js';
+// Werte stehen in config/weapons.ts. Gezeichnet wird anderswo, hier entstehen nur Ereignisse und Zustände.
+import { ROAD_L, ROAD_R, SCROLL } from './config/world.ts';
+import { SHOTS, LEVELS, WEAPONS } from './config/weapons.ts';
 
 export type WeaponId = keyof typeof WEAPONS;
 export type Kind = 'dmg' | 'rate' | 'special';
@@ -87,8 +88,8 @@ export const newArm = (id: WeaponId): Arm => ({ id, dmg: 0, rate: 0, special: 0,
 export const upsOf = (a: Arm): number => a.dmg + a.rate + a.special;
 const path = (g: Host) => g.py - g.horizon;
 export const reachOf = (g: Host, id: WeaponId): number => path(g) * WEAPONS[id].reach;
-export const damageOf = (g: Host, a: Arm): number => WEAPONS[a.id].dmg * g.power * (1 + TUNE.upDamage * a.dmg);
-export const everyOf = (g: Host, a: Arm): number => WEAPONS[a.id].every * g.haste / (1 + TUNE.upRate * a.rate) * (a.rage > 0 ? 0.5 : 1);
+export const damageOf = (g: Host, a: Arm): number => WEAPONS[a.id].dmg * g.power * (1 + LEVELS.upDamage * a.dmg);
+export const everyOf = (g: Host, a: Arm): number => WEAPONS[a.id].every * g.haste / (1 + LEVELS.upRate * a.rate) * (a.rage > 0 ? 0.5 : 1);
 const mid = (e: Enemy) => e.y - e.tall / 2;
 const alive = (g: Host, e: Enemy) => e.hp > 0 && e.y > g.horizon + 6;
 // Waffen, die selbst zielen, lassen den Kristallzombie in Ruhe: Ihn anzugreifen soll eine Entscheidung bleiben.
@@ -98,7 +99,7 @@ const prey = (g: Host, e: Enemy) => alive(g, e) && e.kind !== 'crystal' && e.y <
 export function focusOf(g: Host): number {
   let sum = 0;
   for (const a of g.arms) {
-    let n = damageOf(g, a) / (WEAPONS[a.id].every * g.haste / (1 + TUNE.upRate * a.rate)) * WEAPONS[a.id].focus;
+    let n = damageOf(g, a) / (WEAPONS[a.id].every * g.haste / (1 + LEVELS.upRate * a.rate)) * WEAPONS[a.id].focus;
     if (a.id === 'smg') n *= (1 + g.level('multi')) * (a.perk === 'twin' ? 2 : 1);
     if (a.id === 'shotgun') n *= pellets(g, a) / WEAPONS.shotgun.pellets;
     sum += n;
@@ -123,7 +124,7 @@ const pellets = (g: Host, a: Arm) => WEAPONS.shotgun.pellets + 2 * a.special + 3
 
 function bullet(g: Host, x: number, deg: number, more: object): void {
   const a = deg * Math.PI / 180;
-  g.bullets.push({ x, y: g.py - 22, vx: Math.sin(a) * TUNE.bulletSpeed, vy: -Math.cos(a) * TUNE.bulletSpeed, pierce: g.level('pierce'), hit: [], gone: 0, reach: Infinity, ...more });
+  g.bullets.push({ x, y: g.py - 22, vx: Math.sin(a) * SHOTS.bulletSpeed, vy: -Math.cos(a) * SHOTS.bulletSpeed, pierce: g.level('pierce'), hit: [], gone: 0, reach: Infinity, ...more });
 }
 
 // Jede Waffe meldet, ob sie wirklich losging. Ohne Ziel wartet sie.
@@ -331,7 +332,7 @@ export function moveArms(g: Host, dt: number): void {
   for (const f of add) f();
 
   g.zones = g.zones.filter(z => {
-    z.y += TUNE.scroll * dt;
+    z.y += SCROLL * dt;
     z.life -= dt;
     z.tick -= dt;
     if (z.tick <= 0) {

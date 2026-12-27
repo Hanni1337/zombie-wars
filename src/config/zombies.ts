@@ -1,0 +1,22 @@
+// Die Zombies: was sie in Welle 1 aushalten, wie sie laufen und was sie an Punkten bringen.
+export const ZOMBIES = {
+  walkerHp: 10,
+  walkerSpeed: 25,
+  runnerHp: 10,
+  runnerSpeed: 62,
+  carrierHp: 3, // so viele normale Zombies hält ein Träger aus ...
+  carrierExtra: 20, // ... plus dieser feste Zuschlag
+  dodge: 60, // auf den letzten Pixeln vor dir laufen Zombies nur noch geradeaus
+  pull: 0.2, // wie stark die Horde in deine Richtung zieht
+  points: { walker: 10, runner: 30, carrier: 50, crystal: 200, boss: 500 },
+
+  // ---- Kristallzombie: steht still am Straßenrand und gibt grüne Kristalle, solange man auf ihn hält ----
+  crystalEvery: 2, // kommt in jeder zweiten Welle ...
+  crystalAt: 2.5, // ... so viele Sekunden nach ihrem Beginn, damit die Horde schon da ist
+  crystalStay: 12, // so lange bleibt er stehen, dann verschwindet er im Nebel
+  crystalSpot: 0.88, // Standort zwischen Nebel (0) und Figur (1), so tief, dass auch die Axt ihn erreicht
+  crystalHp: 65, // hält so viel aus wie so viele normale Zombies dieser Welle ...
+  crystalFire: 6.5, // ... aber mindestens so viele Sekunden Dauerfeuer, auch gegen starke Waffen
+  crystalGreen: [2, 2, 3, 6], // grüne Kristalle für jedes verlorene Viertel seines Lebens
+  crystalGreenGrow: 0.5, // Zuschlag bei jedem weiteren Kristallzombie der Runde
+};

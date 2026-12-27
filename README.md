@@ -35,7 +35,7 @@ npm run dev
 | --- | --- |
 | `index.html` | Seite, Menüs und Anzeige |
 | `src/main.js` | Verbindet Logik, Bild, Ton und Bedienung |
-| `src/config.js` | Alle Balancing-Werte |
+| `src/config/` | Alle Balancing-Werte, eine Datei pro Spielbereich |
 | `src/game.js` | Spiellogik ohne Grafik und Ton |
 | `src/weapons.ts` | Alle Waffen: feuern, treffen, Brände, Granaten, Sägeblätter |
 | `src/levels.ts` | Erfahrung, Level und die Auswahl von Waffen, Power-ups und Perks |

@@ -1,16 +1,23 @@
 // Spiellogik ohne Grafik und Ton. Alles, was man sehen oder hören soll,
 // wird als Ereignis gemeldet. So lässt sich das Spiel auch ohne Browser testen.
-import { CHARACTERS, FOOT, SKY, ROAD_L, ROAD_R, TUNE, UPGRADES, WORLD_W } from './config.js';
+import { WORLD_W, ROAD_L, ROAD_R, SKY, FOOT, SCROLL } from './config/world.ts';
+import { PLAYER, CHARACTERS } from './config/player.ts';
+import { WAVES } from './config/waves.ts';
+import { ZOMBIES } from './config/zombies.ts';
+import { BOSSES } from './config/bosses.ts';
+import { SHOTS } from './config/weapons.ts';
+import { LOOT, UPGRADES } from './config/loot.ts';
+import { SHELTER } from './config/shelter.ts';
 import { choose, levelUp, xpFor } from './levels.ts';
 import { fireArms, focusOf, ignite, moveArms, newArm, spreadFire } from './weapons.ts';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Was von ungesicherten grünen Kristallen nach dem Scheitern bleibt, zugunsten des Spielers gerundet
-export const rescued = (n) => Math.ceil(n * (1 - TUNE.greenLoss));
+export const rescued = (n) => Math.ceil(n * (1 - SHELTER.greenLoss));
 export class Game {
     h;
     x = WORLD_W / 2;
     target = WORLD_W / 2;
-    hearts = TUNE.hearts;
+    hearts = PLAYER.hearts;
     invuln = 0;
     score = 0;
     kills = 0;
@@ -38,7 +45,7 @@ export class Game {
     events = [];
     gateCount = 0;
     dropCount = 0;
-    nextDrop = TUNE.firstDrop;
+    nextDrop = LOOT.firstDrop;
     lastDrop = 0;
     carriers = 0; // Träger, die mit dem nächsten Schub kommen
     lastId = '';
@@ -66,8 +73,8 @@ export class Game {
         this.character = CHARACTERS.find(c => c.id === who) ?? CHARACTERS[0];
         this.arms = [newArm(this.character.weapon)];
     }
-    get baseHearts() { return TUNE.hearts + this.character.hearts; }
-    get maxHearts() { return TUNE.maxHearts + this.character.hearts; }
+    get baseHearts() { return PLAYER.hearts + this.character.hearts; }
+    get maxHearts() { return PLAYER.maxHearts + this.character.hearts; }
     get xpProgress() { return clamp(this.xp / xpFor(this.rank), 0, 1); }
     choose(i) { choose(this, i); }
     perk(id) { return this.perks[id] ?? 0; }
@@ -79,8 +86,8 @@ export class Game {
     get stretch() { return (this.py - this.horizon) / 235; }
     level(id) { return this.levels[id] ?? 0; }
     // Laden und Unterschlupf wirken auf alle Waffen gleich.
-    get power() { return (1 + TUNE.damageStep * this.level('damage')) * Math.pow(1 + TUNE.perkDamage, this.perk('damage')); }
-    get haste() { return Math.pow(0.85, this.level('rate')) / (1 + TUNE.perkRate * this.perk('rate')); }
+    get power() { return (1 + LOOT.damageStep * this.level('damage')) * Math.pow(1 + SHELTER.perkDamage, this.perk('damage')); }
+    get haste() { return Math.pow(0.85, this.level('rate')) / (1 + SHELTER.perkRate * this.perk('rate')); }
     get dropProgress() { return clamp((this.kills - this.lastDrop) / (this.nextDrop - this.lastDrop), 0, 1); }
     // Grüne Kristalle, die beim Scheitern auf dem Spiel stehen, und was davon übrig bliebe
     get risk() { return this.green - this.safe; }
@@ -100,11 +107,11 @@ export class Game {
         this.safe = s.safe ?? this.green;
         this.wave = Math.max(0, s.wave - 1);
         // Die Welle beginnt von vorn, ihr Kristallzombie auch.
-        this.crystalCount = Math.floor(this.wave / TUNE.crystalEvery);
+        this.crystalCount = Math.floor(this.wave / ZOMBIES.crystalEvery);
     }
     // Der Finger schiebt die Figur relativ: Auftippen allein bewegt sie nicht.
     drag(dx) {
-        const t = clamp(this.target + dx * TUNE.drag, this.x - TUNE.lead, this.x + TUNE.lead);
+        const t = clamp(this.target + dx * PLAYER.drag, this.x - PLAYER.lead, this.x + PLAYER.lead);
         this.target = clamp(t, ROAD_L + 6, ROAD_R - 6);
     }
     step(dt) {
@@ -113,9 +120,9 @@ export class Game {
         this.time += dt;
         this.invuln = Math.max(0, this.invuln - dt);
         // Weich anlaufen und abbremsen, nie schneller als das Höchsttempo.
-        const reach = TUNE.playerSpeed * dt;
+        const reach = PLAYER.playerSpeed * dt;
         const way = clamp(this.target, ROAD_L + 6, ROAD_R - 6) - this.x;
-        this.x += clamp(way * Math.min(1, TUNE.playerEase * dt), -reach, reach);
+        this.x += clamp(way * Math.min(1, PLAYER.playerEase * dt), -reach, reach);
         this.direct(dt);
         fireArms(this, dt);
         this.moveBullets(dt);
@@ -133,7 +140,7 @@ export class Game {
             this.carriers++;
             this.dropCount++;
             this.lastDrop = this.nextDrop;
-            this.nextDrop += TUNE.dropStep + TUNE.dropStepGrow * this.dropCount;
+            this.nextDrop += LOOT.dropStep + LOOT.dropStepGrow * this.dropCount;
         }
         if (this.crystalIn >= 0) {
             this.crystalIn -= dt;
@@ -161,13 +168,13 @@ export class Game {
             if (this.spawnIn <= 0) {
                 const n = 4 + this.bossCount * 2;
                 this.horde(n);
-                this.spawnIn = n / (this.flow * TUNE.bossFlow);
+                this.spawnIn = n / (this.flow * BOSSES.bossFlow);
             }
             return;
         }
         if (this.left > 0) {
             if (this.spawnIn <= 0) {
-                const size = Math.min(TUNE.packMax, TUNE.pack + this.wave * TUNE.packGrow);
+                const size = Math.min(WAVES.packMax, WAVES.pack + this.wave * WAVES.packGrow);
                 const pack = Math.min(this.left, Math.round(size * (0.7 + this.rnd() * 0.6)));
                 this.horde(pack);
                 this.left -= pack;
@@ -181,7 +188,7 @@ export class Game {
             return;
         if (this.lull > 0)
             return;
-        if (this.wave > 0 && this.wave % TUNE.bossEvery === 0 && this.bossCount < this.wave / TUNE.bossEvery) {
+        if (this.wave > 0 && this.wave % BOSSES.bossEvery === 0 && this.bossCount < this.wave / BOSSES.bossEvery) {
             if (this.gate || this.crystal || this.crystalIn >= 0)
                 return;
             this.warnIn = 2.2;
@@ -189,25 +196,25 @@ export class Game {
             return;
         }
         this.wave++;
-        this.left = TUNE.waveSize + TUNE.waveSizeGrow * this.wave;
+        this.left = WAVES.waveSize + WAVES.waveSizeGrow * this.wave;
         this.lull = 1.2;
         this.spawnIn = 0.6;
-        if (this.wave % TUNE.crystalEvery === 0 && !this.crystal)
-            this.crystalIn = TUNE.crystalAt;
+        if (this.wave % ZOMBIES.crystalEvery === 0 && !this.crystal)
+            this.crystalIn = ZOMBIES.crystalAt;
         this.events.push({ t: 'wave', n: this.wave });
     }
     // Wie viel ein Zombie in dieser Welle aushält, verglichen mit der ersten.
     get toughness() {
-        const steps = TUNE.hpSteps, over = this.wave - steps.length;
-        return over <= 0 ? steps[Math.max(0, this.wave - 1)] : steps.at(-1) * Math.pow(TUNE.hpGrow, over);
+        const steps = WAVES.hpSteps, over = this.wave - steps.length;
+        return over <= 0 ? steps[Math.max(0, this.wave - 1)] : steps.at(-1) * Math.pow(WAVES.hpGrow, over);
     }
-    get flow() { return Math.min(TUNE.flowMax, TUNE.flow + (this.wave - 1) * TUNE.flowGrow); }
+    get flow() { return Math.min(WAVES.flowMax, WAVES.flow + (this.wave - 1) * WAVES.flowGrow); }
     // Ein Schub: ein unordentlicher Haufen, mal schmal und dicht, mal über die ganze Straße.
     horde(n) {
         const room = ROAD_R - ROAD_L - 16, wide = Math.min(room, Math.max(44, room * (0.35 + this.rnd() * 0.75)));
         const from = ROAD_L + 8 + this.rnd() * (room - wide), perRow = Math.max(3, Math.floor(wide / 13));
         const fast = this.wave >= 2 ? Math.min(0.3, 0.06 + this.wave * 0.02) : 0;
-        for (let i = 0; i < n && this.enemies.length < TUNE.crowd; i++) {
+        for (let i = 0; i < n && this.enemies.length < WAVES.crowd; i++) {
             const col = i % perRow, row = Math.floor(i / perRow);
             const x = from + (col + 0.5 + (row % 2 ? 0.25 : -0.25)) * (wide / perRow) + (this.rnd() - 0.5) * 7;
             // Träger laufen vorn mit, damit man sie früh sieht.
@@ -221,14 +228,14 @@ export class Game {
     }
     spawn(kind, x = ROAD_L + 10 + this.rnd() * (ROAD_R - ROAD_L - 20), row = 0) {
         const w = this.wave - 1;
-        const base = kind === 'runner' ? TUNE.runnerHp : TUNE.walkerHp;
+        const base = kind === 'runner' ? ZOMBIES.runnerHp : ZOMBIES.walkerHp;
         let hp = Math.round(base * this.toughness);
         if (kind === 'carrier')
-            hp = hp * TUNE.carrierHp + TUNE.carrierExtra;
+            hp = hp * ZOMBIES.carrierHp + ZOMBIES.carrierExtra;
         this.enemies.push({
             kind, hp, max: hp, half: kind === 'runner' ? 5 : 6.5, tall: kind === 'runner' ? 15 : 19,
             x: clamp(x, ROAD_L + 7, ROAD_R - 7), y: this.horizon + 4 - row * 10 - this.rnd() * 8,
-            speed: (kind === 'runner' ? TUNE.runnerSpeed : TUNE.walkerSpeed) * (1 + w * TUNE.speedGrow) * (0.88 + this.rnd() * 0.24),
+            speed: (kind === 'runner' ? ZOMBIES.runnerSpeed : ZOMBIES.walkerSpeed) * (1 + w * WAVES.speedGrow) * (0.88 + this.rnd() * 0.24),
             look: kind === 'carrier' ? 0 : Math.floor(this.rnd() * 4), phase: this.rnd() * 6, flash: 0, push: 0, shove: 0, past: false,
         });
     }
@@ -236,15 +243,15 @@ export class Game {
     // Hinter ihm bleibt die Horde heil, denn er schluckt jede Kugel.
     spawnCrystal() {
         this.crystalCount++;
-        const hp = Math.round(Math.max(TUNE.crystalHp * TUNE.walkerHp * this.toughness, TUNE.crystalFire * focusOf(this)));
+        const hp = Math.round(Math.max(ZOMBIES.crystalHp * ZOMBIES.walkerHp * this.toughness, ZOMBIES.crystalFire * focusOf(this)));
         this.crystal = {
             kind: 'crystal', hp, max: hp, half: 10, tall: 28, x: this.x > WORLD_W / 2 ? ROAD_L + 16 : ROAD_R - 16, y: this.horizon + 2,
-            speed: 14, look: 0, phase: 0, flash: 0, push: 0, shove: 0, past: false, here: false, stay: TUNE.crystalStay,
+            speed: 14, look: 0, phase: 0, flash: 0, push: 0, shove: 0, past: false, here: false, stay: ZOMBIES.crystalStay,
         };
         this.enemies.push(this.crystal);
         this.events.push({ t: 'crystal', n: this.crystalCount });
     }
-    get crystalY() { return this.horizon + (this.py - this.horizon) * TUNE.crystalSpot; }
+    get crystalY() { return this.horizon + (this.py - this.horizon) * ZOMBIES.crystalSpot; }
     moveCrystal(e, dt) {
         const s = this.stretch;
         if (!e.here) {
@@ -264,7 +271,7 @@ export class Game {
     // Jedes verlorene Viertel zahlt aus, das letzte am meisten. look zeigt, wie viele schon weg sind.
     crystalPay(e) {
         while (e.look < 4 && e.hp <= e.max * (1 - (e.look + 1) / 4)) {
-            const n = Math.round(TUNE.crystalGreen[e.look] * (1 + TUNE.crystalGreenGrow * (this.crystalCount - 1)) * (1 + 0.2 * this.perk('luck')));
+            const n = Math.round(ZOMBIES.crystalGreen[e.look] * (1 + ZOMBIES.crystalGreenGrow * (this.crystalCount - 1)) * (1 + 0.2 * this.perk('luck')));
             for (let i = 0; i < n; i++)
                 this.gem('green', e.x + (this.rnd() - 0.5) * 14, e.y + 3 - this.rnd() * 6);
             e.look++;
@@ -274,10 +281,10 @@ export class Game {
     }
     spawnBoss() {
         this.bossCount++;
-        const hp = Math.round(TUNE.bossHp * (this.bossCount > 1 ? TUNE.bossHpWall * Math.pow(TUNE.bossHpGrow, this.bossCount - 2) : 1));
+        const hp = Math.round(BOSSES.bossHp * (this.bossCount > 1 ? BOSSES.bossHpWall * Math.pow(BOSSES.bossHpGrow, this.bossCount - 2) : 1));
         this.boss = {
             kind: 'boss', hp, max: hp, half: 18, tall: 44, x: WORLD_W / 2, y: this.horizon + 8,
-            speed: TUNE.bossSpeed * (1 + 0.08 * (this.bossCount - 1)), look: (this.bossCount - 1) % 3, phase: 0, flash: 0, push: 0, shove: 0, past: false,
+            speed: BOSSES.bossSpeed * (1 + 0.08 * (this.bossCount - 1)), look: (this.bossCount - 1) % 3, phase: 0, flash: 0, push: 0, shove: 0, past: false,
         };
         this.enemies.push(this.boss);
         this.spawnIn = 3;
@@ -307,11 +314,11 @@ export class Game {
         const py = this.py;
         this.items = this.items.filter(p => {
             p.age += dt;
-            p.y += TUNE.scroll * dt; // liegt still auf dem Asphalt und wandert mit ihm
+            p.y += SCROLL * dt; // liegt still auf dem Asphalt und wandert mit ihm
             const dx = this.x - p.x, near = p.y > py - 30 && p.y < py + 12;
-            if (near && Math.abs(dx) < TUNE.magnet)
+            if (near && Math.abs(dx) < LOOT.magnet)
                 p.x += clamp(dx, -90 * dt, 90 * dt);
-            if (near && p.y > py - 16 && Math.abs(this.x - p.x) < TUNE.grab) {
+            if (near && p.y > py - 16 && Math.abs(this.x - p.x) < LOOT.grab) {
                 this.take(p.id);
                 this.events.push({ t: 'pickup', id: p.id, x: p.x, y: p.y });
                 return false;
@@ -325,22 +332,22 @@ export class Game {
             return; // hat schon Viertel für Viertel gezahlt
         if (e.kind === 'boss') {
             const n = this.bossCount - 1;
-            for (let i = TUNE.bossRed + TUNE.bossRedGrow * n; i > 0; i--)
+            for (let i = BOSSES.bossRed + BOSSES.bossRedGrow * n; i > 0; i--)
                 this.gem('red', e.x + (this.rnd() - 0.5) * 70, e.y - this.rnd() * 34);
-            for (let i = Math.round((TUNE.bossGreen + TUNE.bossGreenGrow * n) * (1 + 0.2 * this.perk('luck'))); i > 0; i--)
+            for (let i = Math.round((BOSSES.bossGreen + BOSSES.bossGreenGrow * n) * (1 + 0.2 * this.perk('luck'))); i > 0; i--)
                 this.gem('green', e.x + (this.rnd() - 0.5) * 50, e.y - this.rnd() * 30);
             // Was noch auf der Straße liegt, fliegt zur Belohnung ganz von selbst zu dir.
             for (const c of this.gems)
                 c.fly = Math.max(c.fly, 0.001);
             return;
         }
-        if (this.rnd() < TUNE.gemGreen[e.kind] * (1 + 0.2 * this.perk('luck')))
+        if (this.rnd() < LOOT.gemGreen[e.kind] * (1 + 0.2 * this.perk('luck')))
             this.gem('green', e.x, e.y);
-        else if (this.rnd() < TUNE.gemRed[e.kind])
+        else if (this.rnd() < LOOT.gemRed[e.kind])
             this.gem('red', e.x, e.y);
     }
     gem(kind, x, y) {
-        if (kind === 'red' && this.gems.length >= TUNE.gemMax) {
+        if (kind === 'red' && this.gems.length >= LOOT.gemMax) {
             const last = this.gems.findLast(c => c.kind === 'red' && !c.fly);
             if (last) {
                 last.n++;
@@ -350,12 +357,12 @@ export class Game {
         this.gems.push({ kind, n: 1, x: clamp(x + (this.rnd() - 0.5) * 8, ROAD_L + 4, ROAD_R - 4), y: Math.max(y - this.rnd() * 5, this.horizon + 6), age: this.rnd(), fly: 0 });
     }
     moveGems(dt) {
-        const tx = this.x, ty = this.py - 9, reach = TUNE.gemPull * (1 + 0.35 * this.perk('magnet'));
+        const tx = this.x, ty = this.py - 9, reach = LOOT.gemPull * (1 + 0.35 * this.perk('magnet'));
         this.gems = this.gems.filter(c => {
             c.age += dt;
             const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
             if (!c.fly) {
-                c.y += TUNE.scroll * dt;
+                c.y += SCROLL * dt;
                 if (d < reach)
                     c.fly = 0.001;
                 return c.y < this.h + 8;
@@ -385,7 +392,7 @@ export class Game {
         const heal = pool.findIndex(u => u.id === 'heal');
         if (heal >= 0 && this.hearts < this.baseHearts)
             offers.push(pool.splice(heal, 1)[0].id);
-        while (offers.length < TUNE.shopOffers && pool.length)
+        while (offers.length < LOOT.shopOffers && pool.length)
             offers.push(pool.splice(Math.floor(this.rnd() * pool.length), 1)[0].id);
         this.shop = offers;
         this.sold = [];
@@ -393,7 +400,7 @@ export class Game {
     }
     price(id) {
         const u = UPGRADES.find(o => o.id === id), step = id === 'heal' ? this.bossCount - 1 : this.level(id);
-        return Math.round(u.price * (1 + TUNE.priceGrow * step) * (1 - 0.08 * this.perk('haggle')));
+        return Math.round(u.price * (1 + LOOT.priceGrow * step) * (1 - 0.08 * this.perk('haggle')));
     }
     // 'sold': hier schon gekauft, 'full': mehr geht nicht, 'poor': zu wenig rote Kristalle, 'ok': kaufbar
     canBuy(id) { return this.sold.includes(id) ? 'sold' : !this.pool().some(u => u.id === id) ? 'full' : this.red < this.price(id) ? 'poor' : 'ok'; }
@@ -411,7 +418,7 @@ export class Game {
         const g = this.gate;
         if (!g)
             return;
-        g.y += TUNE.gateSpeed * this.stretch * dt;
+        g.y += LOOT.gateSpeed * this.stretch * dt;
         if (g.chosen < 0 && g.y >= this.py - 2) {
             g.chosen = this.slotAt(this.x);
             const id = g.options[g.chosen];
@@ -443,7 +450,7 @@ export class Game {
             const from = b.y;
             b.x += b.vx * dt;
             b.y += b.vy * dt;
-            b.gone += TUNE.bulletSpeed * dt;
+            b.gone += SHOTS.bulletSpeed * dt;
             for (let r = row(from); r >= row(b.y); r--) for (const e of rows[r] ?? []) {
                 if (e.hp <= 0 || Math.abs(e.x - b.x) > e.half + 1 || b.y > e.y || from < e.y - e.tall || b.hit.includes(e))
                     continue;
@@ -471,7 +478,7 @@ export class Game {
             if (e === skip || e.hp <= 0 || (whole && e.kind === 'crystal'))
                 continue;
             if (Math.hypot(e.x - x, e.y - e.tall / 2 - y) < r + e.half)
-                this.hurtEnemy(e, amount * (whole ? 1 : TUNE.blastDamage), e.x, e.y - e.tall / 2);
+                this.hurtEnemy(e, amount * (whole ? 1 : SHOTS.blastDamage), e.x, e.y - e.tall / 2);
         }
     }
     // quiet: Feuer schadet ohne Rückstoß, Blitzen und Trefferton
@@ -489,7 +496,7 @@ export class Game {
             this.crystalPay(e);
         if (e.hp > 0)
             return;
-        const points = TUNE.points[e.kind] * (e.kind === 'boss' ? this.bossCount : 1);
+        const points = ZOMBIES.points[e.kind] * (e.kind === 'boss' ? this.bossCount : 1);
         this.score += points;
         this.kills++;
         this.events.push({ t: 'kill', x: e.x, y: e.y, kind: e.kind, look: e.look, points });
@@ -504,9 +511,9 @@ export class Game {
             this.boss = null;
             this.events.push({ t: 'bank', n: this.risk, points });
             this.safe = this.green;
-            if (TUNE.bossGate)
+            if (LOOT.bossGate)
                 this.owed++;
-            this.shopIn = TUNE.shopDelay;
+            this.shopIn = LOOT.shopDelay;
             this.lull = 2;
         }
     }
@@ -527,7 +534,7 @@ export class Game {
                 continue;
             e.phase += dt * e.speed * (e.kind === 'boss' ? 0.28 : 0.16);
             const dx = this.x - e.x, gap = py - e.y, before = e.y;
-            const free = !e.past && gap > TUNE.dodge * s; // noch weit genug weg, um die Richtung zu ändern
+            const free = !e.past && gap > ZOMBIES.dodge * s; // noch weit genug weg, um die Richtung zu ändern
             if (e.kind === 'boss') {
                 if (e.push > 0) {
                     e.y = Math.max(this.horizon + 20, e.y - e.push * dt);
@@ -541,7 +548,7 @@ export class Game {
                     // Ausgewichen: Er kommt noch einmal aus dem Nebel, etwas schneller.
                     e.y = this.horizon + 8;
                     e.x = ROAD_L + 24 + this.rnd() * (ROAD_R - ROAD_L - 48);
-                    e.speed = Math.min(e.speed * 1.12, TUNE.bossSpeed * TUNE.bossRush);
+                    e.speed = Math.min(e.speed * 1.12, BOSSES.bossSpeed * BOSSES.bossRush);
                     e.past = false;
                     this.events.push({ t: 'boss', n: this.bossCount });
                     continue;
@@ -555,7 +562,7 @@ export class Game {
                 if (free) {
                     // In mittlerer Entfernung zieht die Horde langsam in deine Richtung.
                     const pull = clamp(1.6 - gap / (110 * s), 0, 1);
-                    e.x += clamp(dx / 8, -1, 1) * e.speed * TUNE.pull * pull * dt;
+                    e.x += clamp(dx / 8, -1, 1) * e.speed * ZOMBIES.pull * pull * dt;
                     if (e.kind === 'runner')
                         e.x += Math.cos(e.phase * 0.42) * 40 * dt;
                     // Um den Kristallzombie laufen die anderen herum.
@@ -566,7 +573,7 @@ export class Game {
                 }
             }
             if (!e.past && before < front && e.y >= front) {
-                if (this.invuln <= 0 && Math.abs(e.x - this.x) < e.half + TUNE.body) {
+                if (this.invuln <= 0 && Math.abs(e.x - this.x) < e.half + PLAYER.body) {
                     this.bite(e);
                     if (this.over)
                         return;
@@ -588,7 +595,7 @@ export class Game {
                 const d = b.x - a.x, min = 11;
                 if (Math.abs(d) < min) {
                     // Kurz vor der Figur schiebt keiner mehr den anderen zur Seite.
-                    if (this.py - b.y < TUNE.dodge * s * 0.6)
+                    if (this.py - b.y < ZOMBIES.dodge * s * 0.6)
                         continue;
                     const p = (min - Math.abs(d)) * 4 * dt * (d < 0 ? -1 : 1);
                     a.x = clamp(a.x - p, ROAD_L + 6, ROAD_R - 6);
@@ -600,7 +607,7 @@ export class Game {
     }
     bite(e) {
         this.hearts--;
-        this.invuln = TUNE.invuln;
+        this.invuln = PLAYER.invuln;
         this.events.push({ t: 'hurt', x: this.x, y: this.py });
         if (e.kind === 'boss')
             e.push = 210;

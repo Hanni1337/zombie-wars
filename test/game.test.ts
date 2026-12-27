@@ -1,7 +1,12 @@
 // Regeln des Spiels, geprüft ohne Browser. Jeder Test baut sich seine Lage selbst.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHARACTERS, TUNE, UPGRADES, WEAPONS, WORLD_W } from '../src/config.js';
+import { WORLD_W } from '../src/config/world.ts';
+import { PLAYER, CHARACTERS } from '../src/config/player.ts';
+import { ZOMBIES } from '../src/config/zombies.ts';
+import { BOSSES } from '../src/config/bosses.ts';
+import { LEVELS, WEAPONS } from '../src/config/weapons.ts';
+import { LOOT, UPGRADES } from '../src/config/loot.ts';
 import { Game, rescued } from '../src/game.js';
 import { xpFor } from '../src/levels.ts';
 import { newArm } from '../src/weapons.ts';
@@ -44,7 +49,7 @@ for (const c of CHARACTERS)
 
 test('Wer dreimal gebissen wird, scheitert', () => {
   const g = start();
-  for (let i = 0; i < TUNE.hearts; i++) {
+  for (let i = 0; i < PLAYER.hearts; i++) {
     assert.equal(g.over, false);
     g.bite({ kind: 'walker', hp: 1 });
   }
@@ -62,7 +67,7 @@ test('Ein Zombie, der daneben ankommt, kann nicht mehr von der Seite beißen', (
     g.target = 45;
     g.step(STEP);
   }
-  assert.equal(g.hearts, TUNE.hearts);
+  assert.equal(g.hearts, PLAYER.hearts);
 });
 
 test('Vor dem Boss stehen drei Wellen, danach öffnet der Laden mit vier Angeboten', () => {
@@ -72,11 +77,11 @@ test('Vor dem Boss stehen drei Wellen, danach öffnet der Laden mit vier Angebot
     g.invuln = 1;
     if (g.boss) g.target = g.boss.x;
     g.step(STEP);
-    if (g.boss) assert.equal(g.wave, TUNE.bossEvery);
+    if (g.boss) assert.equal(g.wave, BOSSES.bossEvery);
     while (g.choice) g.choose(0);
     offers = g.shop?.length ?? 0;
   }
-  assert.equal(offers, TUNE.shopOffers);
+  assert.equal(offers, LOOT.shopOffers);
   assert.equal(new Set(g.shop).size, offers, 'Angebote doppelt');
 });
 
@@ -115,14 +120,14 @@ test('Kristallzombie: kommt in jeder zweiten Welle, steht still und verschwindet
     if (g.events.some(e => e.t === 'crystal')) waves.add(g.wave);
   });
   assert.ok(waves.size > 0);
-  for (const w of waves) assert.equal(w % TUNE.crystalEvery, 0, `Welle ${w}`);
+  for (const w of waves) assert.equal(w % ZOMBIES.crystalEvery, 0, `Welle ${w}`);
 
   const quiet = start();
   quiet.arms = [];
   quiet.lull = 99;
   quiet.wave = 2;
   quiet.spawnCrystal();
-  run(quiet, TUNE.crystalStay + 10);
+  run(quiet, ZOMBIES.crystalStay + 10);
   assert.equal(quiet.crystal, null);
   assert.equal(quiet.gems.length, 0, 'ohne Treffer keine Beute');
 });
@@ -133,7 +138,7 @@ test('Auf Level 6, 9 und 18 gibt es eine neue Waffe, sonst Power-ups', () => {
     g.xp = xpFor(g.rank);
     g.step(STEP);
     assert.equal(g.rank, rank);
-    assert.equal(g.choice.kind, TUNE.weaponLevels.includes(rank) ? 'weapon' : 'power', `Level ${rank}`);
+    assert.equal(g.choice.kind, LEVELS.weaponLevels.includes(rank) ? 'weapon' : 'power', `Level ${rank}`);
     assert.equal(g.choice.options.length, 3);
     while (g.choice) g.choose(0);
   }
@@ -143,7 +148,7 @@ test('Auf Level 6, 9 und 18 gibt es eine neue Waffe, sonst Power-ups', () => {
 
 test('Vier Power-ups auf einer Waffe schalten einen von zwei Perks frei', () => {
   const g = start();
-  g.arms[0]!.dmg = TUNE.upsForPerk - 1;
+  g.arms[0]!.dmg = LEVELS.upsForPerk - 1;
   g.xp = xpFor(1);
   g.step(STEP);
   g.choose(0);
