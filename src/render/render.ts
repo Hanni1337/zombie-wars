@@ -1,6 +1,7 @@
 // Setzt das Bild aus seinen Schichten zusammen: ein kleines Pixelbild, das ganzzahlig vergrößert wird.
 import { WORLD_W, SKY, FOOT, SCROLL } from '../config/world.ts';
-import { makeSky, makeVeil, makeMist, makeEdge, fog, glow, round } from './backdrop.ts';
+import { makeEdge, fog, glow, round } from './backdrop.ts';
+import { Air } from './air.ts';
 import { enemy, eyes, afflicted, crystalBars, blink } from './figures.ts';
 import { splash, pool, moveBits, bits, flames, arsenal, bullets, muzzleFlash, rings, number, SLASH } from './effects.ts';
 import { gems, crates, gatePosts, gateGlow } from './loot.ts';
@@ -32,7 +33,6 @@ export class Renderer {
     flash = 0;
     calm: boolean; // weniger Bewegung, wenn das Gerät so eingestellt ist
     g: CanvasRenderingContext2D;
-    mist: HTMLCanvasElement;
     // Ab hier von der Bildgröße abhängig, entsteht in resize()
     light!: HTMLCanvasElement;
     lg!: CanvasRenderingContext2D;
@@ -40,8 +40,7 @@ export class Renderer {
     sg!: CanvasRenderingContext2D;
     street!: Street;
     junction: Junction | null = null; // solange eine Kreuzung im Bild ist
-    sky!: HTMLCanvasElement;
-    veil!: HTMLCanvasElement;
+    air!: Air;
     edge!: HTMLCanvasElement;
     cone!: HTMLCanvasElement;
     lamp = round(58, [255, 214, 150]);
@@ -61,12 +60,12 @@ export class Renderer {
     muzzle = 0;
     walk = 0;
     t = 0;
+    seen: Game | null = null; // wechselt die Runde, beginnt das Bild von vorn
     constructor(view: HTMLCanvasElement, spr: Sprites) {
         this.view = view;
         this.spr = spr;
         this.g = view.getContext('2d', { alpha: false })!;
         this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        this.mist = makeMist();
     }
     resize(W: number, H: number) {
         this.W = W;
@@ -86,8 +85,8 @@ export class Renderer {
                 return Math.max(0, 0.75 - Math.hypot(a, d * 1.3) / 36);
             return Math.max(Math.max(0, 1.15 - a / (13 + d * 0.27)) * Math.max(0, 1.12 - d / (len * 1.02)), 0.75 - Math.hypot(a, d) / 36);
         });
-        this.sky = makeSky(this, hz);
-        this.veil = makeVeil(this);
+        this.air = new Air(this);
+        this.seen = null;
         this.edge = makeEdge(this);
     }
     // ---- Ereignisse ----
@@ -169,6 +168,8 @@ export class Renderer {
     draw(game: Game, dt: number, mode: 'play' | 'title') {
         const { g, H, ox, spr } = this, hz = game.horizon, py = game.py;
         this.t += dt;
+        this.air.follow(game, dt, this.seen !== game, mode === 'title');
+        this.seen = game;
         const turn = game.crossing?.turn ?? -1;
         // Schritte passen zum Tempo der Straße, beim Abbiegen geht die Figur weiter.
         this.walk += dt * 7 * (turn >= 0 ? 1 : Math.min(2, game.road / SCROLL));
@@ -195,6 +196,14 @@ export class Renderer {
         for (const e of list)
             g.fillRect(Math.round(e.x + ox - e.half), Math.round(e.y) - 1, Math.round(e.half * 2), 3);
         g.fillRect(Math.round(game.x + ox - 6), py - 1, 12, 3);
+        // Die Sonne steht hinter der Horde, lange Schatten fallen auf dich zu.
+        const long = Math.round(this.air.blend(l => l.shadow));
+        if (long > 0) {
+            g.fillStyle = 'rgba(30,14,20,.3)';
+            for (const e of list)
+                g.fillRect(Math.round(e.x + ox - e.half * 0.7), Math.round(e.y) + 2, Math.round(e.half * 1.4), Math.round(long * e.tall / 19));
+            g.fillRect(Math.round(game.x + ox - 4), py + 2, 8, long);
+        }
         let done = false;
         const me = () => {
             done = true;
@@ -229,8 +238,8 @@ export class Renderer {
             muzzleFlash(this, game, py);
         rings(this, dt);
         // Himmel und Nebel legen sich über die Ferne
-        g.drawImage(this.sky, 0, 0);
-        g.drawImage(this.veil, 0, hz - 14);
+        this.air.both(s => g.drawImage(s.sky, 0, 0));
+        this.air.both(s => g.drawImage(s.veil, 0, hz - 14));
         fog(this, hz - 10, 5, 1, 44);
         fog(this, hz + 10, -8, 0.6, 48);
         fog(this, H * 0.44, 7, 0.4);

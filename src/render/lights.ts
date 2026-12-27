@@ -9,11 +9,11 @@ export function lights(scene: Renderer, game: Game, hz: number, py: number, sx: 
   const add = (s: HTMLCanvasElement, x: number, y: number, a: number) => { lg.globalAlpha = Math.max(0, Math.min(1, a)); lg.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height / 2)); };
   lg.globalCompositeOperation = 'source-over';
   lg.globalAlpha = 1;
-  lg.fillStyle = game.boss ? '#574f5b' : '#56656e';
+  lg.fillStyle = scene.air.tint(!!game.boss);
   lg.fillRect(0, 0, W, H);
   lg.globalCompositeOperation = 'lighter';
   if (!game.over) {
-    lg.globalAlpha = 0.72 + (scene.muzzle > 0 ? 0.12 : 0);
+    lg.globalAlpha = scene.air.blend(l => l.torch) + (scene.muzzle > 0 ? 0.12 : 0);
     lg.drawImage(scene.cone, Math.round(game.x + ox) - 85, py - (scene.cone.height - 30) - 6);
   }
   for (const l of scene.lamps()) {
