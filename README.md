@@ -51,6 +51,7 @@ npm run dev
 | `src/game/` | Spiellogik ohne Grafik und Ton. `game.ts` hält den Spielstand, `types.ts` beschreibt alle Daten und Ereignisse, der Rest ist nach Thema getrennt: Wellen, Zombies, Bosse, Kristallzombie, Kreuzungen, Anblick je Welle, Kugeln, Waffen, Beute, Laden, Level |
 | `src/render/` | Zeichnen. `render.ts` setzt die Schichten zusammen: Hintergrund, Straße (`tiles.ts` malt sie), Kreuzung (`junction.ts`), Licht und Himmel je Welle (`air.ts`), Feuer (`inferno.ts`), Figuren, Effekte, Beute |
 | `src/ui/` | Menüs, Anzeige, Bedienung und Speichern, eine Datei pro Bildschirm |
+| `src/stats/` | Statistik: was gezählt wird (`run.ts`) und die Verbindung zu Google Analytics (`google.ts`) |
 | `src/sw.ts` | Service Worker: hält das Spiel ohne Netz bereit |
 | `public/` | App-Icons und `manifest.webmanifest` mit Name und Aussehen der App |
 | `tools/icon.ts` | Malt das App-Icon |
@@ -73,6 +74,31 @@ Diese Dateien ändert fast jedes Feature, hier lohnt vorher eine kurze Absprache
 ## Veröffentlichen
 
 Jeder Push auf `main` wird getestet, gebaut und auf GitHub Pages veröffentlicht.
+
+## Statistik
+
+Google Analytics zählt Besuche und Runden, aber nur bei Spielern, die auf dem Startbildschirm zugestimmt haben. Vorher lädt die Seite nichts von Google. Beim Entwickeln, auf `localhost` und mit `?welle=` wird nie gezählt.
+
+### Einrichten (einmalig)
+
+1. Auf [analytics.google.com](https://analytics.google.com) ein Konto und eine Property anlegen. Datenfreigaben an Google abwählen, dem Auftragsverarbeitungsvertrag zustimmen.
+2. Einen Datenstream vom Typ „Web“ anlegen, Adresse `https://hanni1337.github.io/zombie-wars/`. Er zeigt die Mess-ID (`G-…`).
+3. In `src/config/analytics.ts` die Mess-ID als `id` und bei `contact` Name, Anschrift und E-Mail eintragen. Beides ist danach öffentlich sichtbar. Fehlt eins davon, bleibt die Statistik aus.
+4. In Google Analytics unter „Verwaltung“ die Datenaufbewahrung prüfen. Sie muss zu `keepMonths` passen, denn die Zahl steht im Datenschutzhinweis.
+5. Dort unter „Benutzerdefinierte Definitionen“ die Angaben aus der Tabelle anlegen, Umfang „Ereignis“. Texte als Dimension, Zahlen als Messwert, `wave` am besten als Dimension. Erst ab dann tauchen sie in Berichten auf.
+
+Ob es läuft, zeigt der Echtzeit-Bericht, sobald du selbst zugestimmt und eine Runde gespielt hast.
+
+### Was gezählt wird
+
+| Ereignis | Wann | Angaben |
+| --- | --- | --- |
+| `run_start` | Runde beginnt | `character` |
+| `run_end` | Gefressen (`died`) oder neu gestartet (`quit`) | `character`, `ending`, `wave`, `rank` (Level), `bosses`, `kills`, `score`, `seconds`, `weapons` |
+| `shelter_buy` | Verbesserung im Unterschlupf gekauft | `perk`, `step` |
+| `app_install` | Als App installiert | |
+
+Besuche, Geräte und Länder zählt Google Analytics von selbst. Kommt etwas dazu, das Daten von Spielern verarbeitet, gehört es auch in den Datenschutzhinweis (`#privacy` in `index.html`).
 
 ## Schriften
 

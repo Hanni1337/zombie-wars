@@ -72,6 +72,7 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 
 - Läuft im Browser und ist zuerst fürs Handy gebaut.
 - HTML, CSS und TypeScript, gezeichnet auf einem Canvas, ohne Spiele-Engine.
+- Google Analytics zählt Besuche und Runden, aber nur mit Zustimmung. Wer ablehnt, spielt genauso.
 - Gespeichert wird nur lokal auf dem Gerät. Python wird erst interessant, falls ein Server dazukommt.
 
 ## Offene Fragen

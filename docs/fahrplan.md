@@ -54,3 +54,5 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 
 - [ ] Kleiner Server für eine gemeinsame Bestenliste, etwa in Python
 - [ ] Spielstand über mehrere Geräte hinweg
+- [x] Google Analytics mit Einwilligung eingebaut
+- [ ] Mess-ID und Kontakt in `src/config/analytics.ts` eintragen, erst dann wird gezählt

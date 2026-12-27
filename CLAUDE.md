@@ -11,6 +11,7 @@ Mobiler Pixel-Art-Shooter im Browser. Anforderungen: `docs/anforderungen.md`, Re
 - Zahlen in Beschreibungen aus der Config berechnen, nicht von Hand schreiben.
 - Features auf eigenen Branches bauen und per Pull Request nach `main` bringen. Kleine Commits: ein Gedanke pro Commit, Verschieben und Ändern getrennt, das Warum in die Beschreibung. Die Historie soll zum Lernen taugen.
 - Spiellogik läuft im festen Zeitschritt in `Game.step`, Zeichnen verändert keinen Zustand.
+- Statistik nur über `count()` in `src/ui/stats.ts`, nie ohne Zustimmung. Ereignisse in `src/stats/run.ts` beschreiben, dazu README und Datenschutzhinweis (`#privacy` in `index.html`) anpassen.
 - Neue Regeln bekommen einen Test in `test/`. Nach Änderungen am Balancing `npm run sim` ansehen.
 - Vor jedem Commit `npm test` und `npm run build` ausführen.
 - Erledigte Schritte in `docs/fahrplan.md` abhaken.
