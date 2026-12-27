@@ -1,7 +1,9 @@
-// Vollbild für die ganze Seite. Browser ohne Vollbild (etwa auf dem iPhone) zeigen den Knopf gar nicht erst.
+// Vollbild für die ganze Seite. Browser ohne Vollbild (etwa auf dem iPhone) zeigen den Knopf gar nicht erst,
+// und die installierte App auch nicht, denn sie startet schon im Vollbild.
 const root = document.documentElement;
+const asApp = matchMedia('(display-mode: fullscreen)').matches && !document.fullscreenElement;
 
-export const canFullscreen = (): boolean => document.fullscreenEnabled === true && typeof root.requestFullscreen === 'function';
+export const canFullscreen = (): boolean => !asApp && document.fullscreenEnabled === true && typeof root.requestFullscreen === 'function';
 
 export async function toggleFullscreen(): Promise<void> {
   if (!canFullscreen()) return;
