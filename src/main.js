@@ -1,5 +1,6 @@
 // Verbindet Logik, Bild, Ton und Bedienung.
-import { BOSS_NAMES, FOOT, PERKS, ROAD_L, ROAD_R, TUNE, UPGRADES, WORLD_W } from './config.js';
+import { BOSS_NAMES, CHARACTERS, FOOT, PERKS, ROAD_L, ROAD_R, TUNE, UPGRADES, WEAPONS, WORLD_W } from './config.js';
+import { upsOf } from './weapons.ts';
 import { Game, rescued } from './game.js';
 import { buildSprites } from './sprites.js';
 import { Renderer } from './render.js';
@@ -13,7 +14,7 @@ let game;
 let scale = 1;
 // ---- Speichern auf dem Gerät ----
 const KEY = 'nebelstadt.v1';
-const store = { best: 0, bestWave: 0, muted: false, played: false, green: 0, risk: 0, perks: {}, hints: {} };
+const store = { best: 0, bestWave: 0, muted: false, played: false, green: 0, risk: 0, perks: {}, hints: {}, who: CHARACTERS[0].id };
 try {
     Object.assign(store, JSON.parse(localStorage.getItem(KEY) ?? '{}'));
 }
@@ -52,13 +53,19 @@ function layout() {
             game.gate.y += dy;
         game.h = H;
         // Hinter Laden, Pause und Unterschlupf nach der Runde steht das Bild still, die neue Größe hat es gerade gelöscht.
-        if (state === 'pause' || state === 'shop' || (state === 'base' && baseFrom === 'over'))
+        if (frozen())
             render.draw(game, 0, 'play');
     }
 }
 // ---- Anzeige ----
 const gateEls = [0, 1, 2].map(() => { const d = document.createElement('div'); d.innerHTML = '<img alt=""><b></b><span></span>'; $('gates').append(d); return d; });
-let shown = { score: -1, hearts: -1, gate: '', wave: -1, bar: -1, boss: -2, red: -1, safe: -1, risk: -1 };
+const fresh = () => ({ score: -1, hearts: -1, gate: '-', wave: -1, bar: -1, rank: -1, arms: '', boss: -2, red: -1, safe: -1, risk: -1 });
+let shown = fresh();
+// Vier Punkte bis zum Perk. ahead: der nächste leuchtet, wenn man diese Karte nimmt.
+function pips(arm, ahead = false) {
+    const have = arm ? upsOf(arm) : 0, need = TUNE.upsForPerk;
+    return `<span class="pips${arm?.perk ? ' perk' : ''}">` + Array.from({ length: need }, (_, i) => `<i class="${i < have ? 'on' : ahead && i === have ? 'new' : ''}"></i>`).join('') + '</span>';
+}
 function hud() {
     for (const k of ['red', 'safe', 'risk'])
         if (shown[k] !== game[k]) {
@@ -77,10 +84,19 @@ function hud() {
     }
     if (shown.hearts !== game.hearts) {
         shown.hearts = game.hearts;
-        $('hearts').innerHTML = Array.from({ length: Math.max(TUNE.hearts, game.hearts) }, (_, i) => `<img alt="" src="${i < game.hearts ? spr.heart : spr.heartOff}">`).join('');
+        $('hearts').innerHTML = Array.from({ length: Math.max(game.baseHearts, game.hearts) }, (_, i) => `<img alt="" src="${i < game.hearts ? spr.heart : spr.heartOff}">`).join('');
         $('hearts').setAttribute('aria-label', `${game.hearts} Herzen`);
     }
-    const bar = Math.round(game.dropProgress * 100);
+    if (shown.rank !== game.rank) {
+        shown.rank = game.rank;
+        $('rank').textContent = 'Level ' + game.rank;
+    }
+    const arms = game.arms.map(a => a.id + upsOf(a) + a.perk).join();
+    if (shown.arms !== arms) {
+        shown.arms = arms;
+        $('arms').innerHTML = game.arms.map(a => `<div><img alt="" src="${spr.icons[a.id]}">${pips(a)}</div>`).join('');
+    }
+    const bar = Math.round(game.xpProgress * 100);
     if (shown.bar !== bar) {
         shown.bar = bar;
         $('fill').style.width = bar + '%';
@@ -98,7 +114,7 @@ function hud() {
     if (shown.gate !== key) {
         shown.gate = key;
         $('gates').hidden = !g;
-        g?.options.forEach((id, i) => { const u = UPGRADES.find(x => x.id === id), el = gateEls[i]; el.children[0].src = spr.icons[id]; el.children[1].textContent = u.name; el.children[2].textContent = u.effect; });
+        g?.options.forEach((id, i) => { const u = UPGRADES.find(x => x.id === id), el = gateEls[i]; el.children[0].src = spr.icons[id]; el.children[1].textContent = u.name; el.children[2].textContent = effectOf(u); });
     }
     if (g) {
         const w = (ROAD_R - ROAD_L) / 3, aim = g.chosen >= 0 ? g.chosen : game.slotAt(game.x);
@@ -137,7 +153,33 @@ function handle(e) {
     render.react(e);
     switch (e.t) {
         case 'shot':
-            sound.shot();
+            sound.shot(e.gun);
+            break;
+        case 'swing':
+            sound.swing(e.hits, e.spin);
+            break;
+        case 'arc':
+            sound.zap();
+            break;
+        case 'beam':
+            sound.beam();
+            break;
+        case 'lob':
+            sound.lob();
+            break;
+        case 'throw':
+            sound.saw();
+            break;
+        case 'rage':
+            sound.rage();
+            toast('Blutrausch', '', true, 900);
+            break;
+        case 'level':
+            openLevel();
+            break;
+        case 'levelheal':
+            sound.upgrade();
+            toast('Level ' + game.rank, '+1 Herz', false, 1100);
             break;
         case 'hit':
             sound.hit();
@@ -180,7 +222,7 @@ function handle(e) {
                 hint('risk', 'Grüner Kristall', 'Sicher erst nach dem nächsten Boss. Stirbst du vorher, verlierst du die Hälfte.');
             }
             else
-                hint('red', 'Rote Kristalle', 'Damit kaufst du nach dem Boss ein');
+                hint('xp', 'Rote Kristalle', 'Geben Erfahrung. Nach dem Boss kaufst du damit auch ein.');
             break;
         case 'bank':
             toast('Erledigt', `+${e.points} Punkte` + (e.n ? `, ${e.n} ${e.n === 1 ? 'grüner Kristall' : 'grüne Kristalle'} gesichert` : ''));
@@ -206,7 +248,7 @@ function handle(e) {
         case 'upgrade': {
             sound.upgrade();
             const u = UPGRADES.find(x => x.id === e.id);
-            toast(u.name, u.effect, false, 1100);
+            toast(u.name, effectOf(u), false, 1100);
             buzz(25);
             break;
         }
@@ -232,18 +274,18 @@ function handle(e) {
 function show(next) {
     state = next;
     stage.dataset.state = next;
-    for (const id of ['title', 'pause', 'over', 'shop', 'base'])
+    for (const id of ['title', 'pause', 'over', 'shop', 'level', 'pick', 'base'])
         $(id).hidden = id !== next;
-    $('hud').hidden = next === 'title' || next === 'base';
+    $('hud').hidden = next === 'title' || next === 'base' || next === 'pick';
     view.style.cursor = next === 'play' ? 'none' : 'default';
 }
 function begin(save) {
     sound.start();
     settle();
-    game = new Game(render.H, store.perks);
+    game = new Game(render.H, store.perks, store.who);
     if (save)
         game.load(save);
-    shown = { score: -1, hearts: -1, gate: '-', wave: -1, bar: -1, boss: -2, red: -1, safe: -1, risk: -1 };
+    shown = fresh();
     $('toast').className = '';
     sound.setMood('off');
     sound.setMood('play');
@@ -255,9 +297,20 @@ function pause() { if (state === 'play') {
     show('pause');
     sound.sleep();
 } }
-function resume() { sound.start(); sound.wake(); sound.setMood(game.boss ? 'boss' : 'play'); show('play'); }
+function resume() {
+    if (game.choice) {
+        sound.start();
+        sound.wake();
+        openLevel();
+        return;
+    }
+    sound.start(); sound.wake(); sound.setMood(game.boss ? 'boss' : 'play');
+    show('play');
+}
 // ---- Kaufen: im Laden mit roten, im Unterschlupf mit grünen Kristallen ----
 const byId = (id) => UPGRADES.find(u => u.id === id);
+// Was ein Upgrade bewirkt, hängt von der Startwaffe ab.
+const effectOf = (u) => u.with?.[game.arms[0].id] ?? u.effect;
 let openedAt = 0;
 // Eine Zeile zum Antippen: Bild, Name, Wirkung, Preis
 function ware(box, { id, name, effect, note, icon, gem, price, ok, tag }, onBuy) {
@@ -289,7 +342,7 @@ function drawShop() {
     box.replaceChildren();
     for (const id of game.shop) {
         const u = byId(id), can = game.canBuy(id), have = game.level(id);
-        ware(box, { ...u, note: have ? 'hast du ' + have + '×' : '', icon: spr.icons[id], gem: 'red', price: game.price(id), ok: can === 'ok', tag: can === 'sold' ? 'Gekauft' : can === 'full' ? 'Voll' : '' }, () => { game.buy(id); hud(); drawShop(); refocus(box, id); });
+        ware(box, { ...u, effect: effectOf(u), note: have ? 'hast du ' + have + '×' : '', icon: spr.icons[id], gem: 'red', price: game.price(id), ok: can === 'ok', tag: can === 'sold' ? 'Gekauft' : can === 'full' ? 'Voll' : '' }, () => { game.buy(id); hud(); drawShop(); refocus(box, id); });
     }
     $('leave').textContent = game.sold.length ? 'Weiter' : 'Nichts kaufen';
 }
@@ -305,6 +358,100 @@ $('leave').onclick = () => {
     game.closeShop();
     show('play');
 };
+// ---- Aufstieg: neue Waffe, Power-up oder Perk ----
+const KINDS = { dmg: { name: 'Schaden', effect: `+${TUNE.upDamage * 100} % Schaden` }, rate: { name: 'Tempo', effect: `+${TUNE.upRate * 100} % Tempo` } };
+function card(box, i, icon, name, effect, side) {
+    const b = document.createElement('button');
+    b.className = 'ware';
+    b.innerHTML = '<img alt=""><span><b></b><small></small></span><i></i>';
+    b.children[0].src = icon;
+    b.querySelector('b').textContent = name;
+    b.querySelector('small').textContent = effect;
+    b.querySelector('i').innerHTML = side;
+    b.onclick = () => {
+        // Der Finger steuert beim Aufstieg oft noch, das darf nichts auswählen.
+        if (performance.now() - openedAt < 450)
+            return;
+        game.choose(i);
+        game.events = game.events.filter(e => e.t !== 'level');
+        sound.buy();
+        buzz(25);
+        hud();
+        if (game.choice)
+            openLevel();
+        else
+            show('play');
+    };
+    box.append(b);
+}
+function openLevel() {
+    const c = game.choice, box = $('l-cards');
+    if (!c)
+        return;
+    openedAt = performance.now();
+    $('toast').className = '';
+    box.replaceChildren();
+    $('level').classList.toggle('perk', c.kind === 'perk');
+    $('l-title').textContent = c.kind === 'perk' ? 'Perk' : 'Level ' + game.rank;
+    $('l-text').textContent = c.kind === 'weapon' ? 'Nimm eine neue Waffe mit' : c.kind === 'perk' ? `${WEAPONS[game.arms[c.options[0].arm].id].name}: Such dir einen aus` : `${TUNE.upsForPerk} Power-ups je Waffe geben einen Perk`;
+    c.options.forEach((o, i) => {
+        if (c.kind === 'weapon')
+            return card(box, i, spr.icons[o.id], WEAPONS[o.id].name, WEAPONS[o.id].text, '');
+        const a = game.arms[o.arm], w = WEAPONS[a.id];
+        if (c.kind === 'perk') {
+            const p = w.perks.find(p => p.id === o.id);
+            return card(box, i, spr.icons[a.id], p.name, p.effect, '');
+        }
+        const k = KINDS[o.what] ?? w.special;
+        card(box, i, spr.icons[a.id], k.name, `${w.name}: ${k.effect}`, a.perk ? `${upsOf(a)} von ${TUNE.upMax}` : 'Perk' + pips(a, true));
+    });
+    if (c.kind === 'perk')
+        sound.rage();
+    else
+        sound.level();
+    show('level');
+}
+// ---- Figur wählen, vor jeder Runde ----
+let pickFrom = 'title';
+function openPick() {
+    pickFrom = state;
+    const box = $('heroes');
+    box.replaceChildren();
+    for (const c of CHARACTERS) {
+        const b = document.createElement('button'), w = WEAPONS[c.weapon];
+        b.className = 'hero';
+        b.dataset.id = c.id;
+        b.setAttribute('role', 'radio');
+        b.innerHTML = `<img alt="" src="${spr.portraits[c.id]}"><span><b></b><small class="gun"><img alt="" src="${spr.icons[c.weapon]}"><span></span></small><small></small><span class="hp">${`<img alt="" src="${spr.heart}">`.repeat(TUNE.hearts + c.hearts + (store.perks.heart ?? 0))}</span></span>`;
+        b.querySelector('b').textContent = c.name;
+        b.querySelector('.gun span').textContent = w.name;
+        b.querySelectorAll('small')[1].textContent = c.text;
+        b.onclick = () => { store.who = c.id; persist(); mark(); };
+        box.append(b);
+    }
+    const mark = () => { for (const b of box.children)
+        b.setAttribute('aria-checked', String(b.dataset.id === store.who)); };
+    mark();
+    show('pick');
+}
+$('p-go').onclick = () => begin();
+$('p-back').onclick = () => {
+    if (pickFrom === 'base')
+        show('base');
+    else if (pickFrom === 'title')
+        titleScreen();
+    else
+        show(pickFrom);
+};
+// Steht das Bild hinter dem offenen Menü still?
+function frozen() {
+    let s = state;
+    if (s === 'pick')
+        s = pickFrom === 'over' ? 'pause' : pickFrom;
+    if (s === 'base')
+        s = baseFrom === 'over' ? 'pause' : 'title';
+    return s === 'pause' || s === 'shop' || s === 'level';
+}
 let baseFrom = 'title';
 function drawBase() {
     $('b-green').textContent = store.green.toLocaleString('de-DE');
@@ -322,7 +469,8 @@ function drawBase() {
     }
 }
 function openBase() {
-    baseFrom = state;
+    if (state !== 'pick')
+        baseFrom = state;
     openedAt = performance.now();
     drawBase();
     show('base');
@@ -335,7 +483,7 @@ $('back').onclick = () => { if (baseFrom === 'over') {
 }
 else
     titleScreen(); };
-$('b-go').onclick = () => begin();
+$('b-go').onclick = openPick;
 // Reichen die grünen Kristalle für irgendeine dauerhafte Verbesserung?
 const canImprove = () => PERKS.some(p => store.green >= (p.costs[store.perks[p.id] ?? 0] ?? Infinity));
 // Dann führt der große Knopf nach dem Scheitern in den Unterschlupf, sonst gleich in die nächste Runde.
@@ -367,7 +515,7 @@ function finish() {
     } }, 1300);
 }
 function titleScreen() {
-    game = new Game(render.H);
+    game = new Game(render.H, {}, store.who);
     $('t-best').textContent = store.best ? `Rekord ${store.best.toLocaleString('de-DE')}, Welle ${store.bestWave}` : 'Schieb die Figur mit dem Finger. Schieß dir den Weg frei und weich aus.';
     $('t-green').textContent = store.green.toLocaleString('de-DE');
     show('title');
@@ -418,7 +566,7 @@ for (const n of ['pointerup', 'pointercancel'])
     stage.addEventListener(n, e => { if (e.pointerId === grip)
         grip = null; });
 stage.addEventListener('contextmenu', e => e.preventDefault());
-stage.addEventListener('touchmove', e => { if (!e.target.closest('.wares'))
+stage.addEventListener('touchmove', e => { if (!e.target.closest('.wares, #heroes'))
     e.preventDefault(); }, { passive: false });
 const keys = new Set();
 addEventListener('keydown', e => {
@@ -449,9 +597,8 @@ function setMute(on) {
         b.setAttribute('aria-pressed', String(!on));
     }
 }
-$('go').onclick = () => begin();
-$('again').onclick = () => begin();
-$('restart').onclick = () => begin();
+for (const id of ['go', 'again', 'restart'])
+    $(id).onclick = openPick;
 $('resume').onclick = () => resume();
 $('stop').onclick = () => pause();
 $('home').onclick = () => { titleScreen(); sound.setMood('title'); };
@@ -477,18 +624,18 @@ function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000 || 0);
     last = now;
-    if (state === 'pause' || state === 'shop' || (state === 'base' && baseFrom === 'over'))
+    if (frozen())
         return;
     advance(dt);
 }
 function advance(dt) {
-    if (state === 'title' || state === 'base') {
+    if (state === 'title' || state === 'base' || state === 'pick') {
         idle(dt);
         render.draw(game, dt, 'title');
         return;
     }
     debt += dt;
-    while (debt >= STEP && state !== 'shop') {
+    while (debt >= STEP && state !== 'shop' && state !== 'level') {
         debt -= STEP;
         const dir = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
         if (dir)
@@ -500,6 +647,8 @@ function advance(dt) {
             game.step(STEP);
         for (const e of game.events.splice(0))
             handle(e);
+        if (state === 'play' && game.arms.some(a => a.id === 'flame'))
+            sound.flame();
     }
     render.draw(game, dt, 'play');
     hud();
@@ -523,7 +672,7 @@ const restore = (d) => { if (d?.run && state === 'title') {
     hud();
     show('pause');
 } };
-hot?.snapshot?.(() => ((state === 'play' || state === 'pause' || state === 'shop') && !game.over ? { run: game.save() } : {}));
+hot?.snapshot?.(() => ((state === 'play' || state === 'pause' || state === 'shop' || state === 'level') && !game.over ? { run: game.save() } : {}));
 if (hot?.ready)
     hot.ready(restore);
 else

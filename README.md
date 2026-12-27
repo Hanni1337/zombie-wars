@@ -2,7 +2,7 @@
 
 Düsterer Pixel-Art-Shooter fürs Handy, der im Browser läuft. Du schiebst deine Figur mit dem Finger nach links und rechts, sie feuert von selbst, und die Zombies kommen auf dich zu.
 
-**Stand:** Zombie-Horden, Power-ups zum Einsammeln, Bosse, Laden nach jedem Boss (rote Kristalle), dauerhafte Verbesserungen im Unterschlupf (grüne Kristalle), Kristallzombies in jeder zweiten Welle, Pixel-Art-Stadt, Synth-Musik und lokaler Rekord. Der Titel im Spiel lautet vorerst „Nebelstadt“.
+**Stand:** drei Figuren, acht Waffen mit Power-ups und Perks, Zombie-Horden, Power-ups zum Einsammeln, Bosse, Laden nach jedem Boss (rote Kristalle), dauerhafte Verbesserungen im Unterschlupf (grüne Kristalle), Kristallzombies in jeder zweiten Welle, Pixel-Art-Stadt, Synth-Musik und lokaler Rekord. Der Titel im Spiel lautet vorerst „Nebelstadt“.
 
 **Spielen:** https://hanni1337.github.io/zombie-wars/
 
@@ -35,6 +35,8 @@ npm run dev
 | `src/main.js` | Verbindet Logik, Bild, Ton und Bedienung |
 | `src/config.js` | Alle Balancing-Werte |
 | `src/game.js` | Spiellogik ohne Grafik und Ton |
+| `src/weapons.ts` | Alle Waffen: feuern, treffen, Brände, Granaten, Sägeblätter |
+| `src/levels.ts` | Erfahrung, Level und die Auswahl von Waffen, Power-ups und Perks |
 | `src/render.js`, `src/street.js`, `src/sprites.js` | Zeichnen |
 | `src/fullscreen.ts` | Vollbild ein- und ausschalten |
 | `src/audio.js` | Musik und Geräusche, im Browser erzeugt |

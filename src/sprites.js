@@ -226,8 +226,8 @@ function boss(i) {
     }));
     return look(frames, [[-4, 40], [4, 40]], '#ff3a2a');
 }
-// ---- Figur, von hinten ----
-function player() {
+// ---- Figuren, von hinten ----
+function guard() {
     return [0, 1, 2, 3].map(f => sprite(18, 25, p => {
         const a = [1, 0, -1, 0][f], y = f % 2;
         p.r(5, 18, 3, 6 - Math.max(0, a) * 2, '#3a4048').r(10, 18, 3, 6 - Math.max(0, -a) * 2, '#3a4048');
@@ -242,6 +242,47 @@ function player() {
         p.r(5, 12 + y, 7, 6, '#7d5236').r(5, 11 + y, 7, 2, '#a58a5c').r(7, 14 + y, 3, 2, '#59371f');
         // Kopf und roter Schal
         p.r(5, 3 + y, 6, 6, '#3a2a22').r(4, 4 + y, 8, 3, '#3a2a22').r(4, 8 + y, 8, 2, '#b3202b').r(3, 9 + y, 2, 4 + Math.abs(a), '#b3202b');
+    }));
+}
+// Breiter nackter Rücken mit Narben, Fellkragen, wilder roter Schopf.
+// swing: Der Hieb selbst wird als Lichtbogen gezeichnet, die Axt fehlt dann in der Hand.
+function berserker(swing) {
+    const skin = '#c08a68', dark = '#8f5f47', fur = '#6b5a44';
+    return [0, 1, 2, 3].map(f => sprite(24, 26, p => {
+        const a = [1, 0, -1, 0][f], y = f % 2;
+        p.r(7, 19, 4, 6 - Math.max(0, a) * 2, '#3b3228').r(13, 19, 4, 6 - Math.max(0, -a) * 2, '#3b3228');
+        p.r(6, 24 - Math.max(0, a) * 2, 5, 1, '#17181b').r(13, 24 - Math.max(0, -a) * 2, 5, 1, '#17181b');
+        if (!swing)
+            p.r(20, 1 + y, 2, 18, '#6b4a30').r(16, 0 + y, 5, 7, '#98a2a4').r(15, 1 + y, 1, 5, '#e2e8e6').r(16, 5 + y, 3, 2, BLOOD);
+        // Rücken
+        p.r(5, 10 + y, 14, 8, skin).r(6, 17 + y, 12, 2, dark).r(6, 18 + y, 12, 2, '#59371f').r(11, 11 + y, 1, 6, dark);
+        p.line(7, 12 + y, 10, 15 + y, '#8e1019').line(14, 13 + y, 17, 12 + y, '#8e1019');
+        // Arme
+        if (swing)
+            p.r(2, 8 + y, 4, 4, skin).r(3, 5 + y, 3, 4, skin).r(18, 8 + y, 4, 4, skin).r(18, 5 + y, 3, 4, skin);
+        else
+            p.r(2, 10 + y, 4, 7 + a, skin).r(2, 16 + y + a, 3, 2, dark).r(18, 10 + y, 4, 5, skin).r(19, 13 + y, 4, 2, dark);
+        // Fell und Schopf
+        p.r(3, 8 + y, 18, 3, fur).r(5, 11 + y, 3, 1, fur).r(10, 11 + y, 4, 1, fur).r(16, 11 + y, 3, 1, fur);
+        p.r(8, 2 + y, 8, 7, '#a8452a').r(7, 3 + y, 10, 4, '#a8452a').r(9, 0 + y, 2, 3, '#c2602f').r(13, 1 + y, 2, 2, '#c2602f').r(11, 8 + y, 2, 5, '#a8452a');
+    }));
+}
+// Langer Staubmantel, breiter Hut, kurze doppelläufige Flinte
+function drifter() {
+    const coat = '#4a3d33', dark = '#33291f';
+    return [0, 1, 2, 3].map(f => sprite(20, 25, p => {
+        const a = [1, 0, -1, 0][f], y = f % 2;
+        p.r(6, 20, 3, 4 - Math.max(0, a), '#23201d').r(11, 20, 3, 4 - Math.max(0, -a), '#23201d');
+        // Flinte
+        p.r(11, 2 + y, 4, 6, '#7e868b').r(12, 2 + y, 1, 6, '#3a4044').r(14, 2 + y, 1, 6, '#c9d0d2').r(11, 7 + y, 4, 4, '#6b4a30');
+        // Mantel, unten offen und wehend
+        p.r(5, 9 + y, 10, 9, coat).r(4, 10 + y, 12, 5, coat).r(4 - (a > 0 ? 1 : 0), 17 + y, 6, 5, coat).r(10 + (a < 0 ? 1 : 0), 17 + y, 6, 5, coat).r(9, 14 + y, 2, 8, dark);
+        p.line(5, 9 + y, 14, 16 + y, '#8a6428', 2);
+        for (const [x, yy] of [[6, 10], [8, 12], [11, 14]])
+            p.r(x, yy + y, 1, 2, '#c21f2c');
+        p.r(14, 9 + y, 2, 4, coat).r(14, 7 + y, 2, 2, '#c39a7c').r(3, 10 + y, 2, 5, coat);
+        // Hut
+        p.r(6, 6 + y, 8, 3, '#2a211c').r(2, 5 + y, 16, 2, '#7a5f3e').r(6, 1 + y, 8, 5, '#7a5f3e').r(6, 4 + y, 8, 1, '#2a211c').r(9, 1 + y, 2, 1, '#59452c');
     }));
 }
 // ---- Symbole ----
@@ -279,6 +320,28 @@ Object.assign(ICONS, {
     luck: p => { p.e(7, 7, 5, 5, '#8a6428').e(7, 7, 3, 3, '#9fc7bd').r(5, 5, 2, 1, '#e8fff6').line(11, 11, 14, 14, '#8a6428', 2); },
     haggle: p => { p.e(8, 11, 6, 3, '#8a6428').e(8, 9, 6, 3, '#e2b45c').e(8, 6, 6, 3, '#8a6428').e(8, 4, 6, 3, '#e8c884').r(6, 4, 4, 1, '#8a6428'); },
 });
+const WEAPON_ICONS = {
+    smg: p => p.r(1, 5, 11, 3, '#8a9197').r(12, 6, 4, 1, '#c9d0d2').r(5, 8, 3, 6, '#59626a').r(1, 8, 3, 4, '#6b4a30').r(9, 8, 2, 3, '#6b4a30').r(2, 5, 8, 1, '#c9d0d2'),
+    axe: p => p.line(4, 14, 11, 3, '#6b4a30', 2).r(8, 1, 7, 6, '#98a2a4').r(14, 1, 2, 7, '#e2e8e6').r(9, 6, 5, 2, '#98a2a4').r(12, 5, 3, 3, BLOOD),
+    shotgun: p => p.r(4, 5, 12, 2, '#7e868b').r(4, 8, 12, 1, '#c9d0d2').r(4, 7, 12, 1, '#3a4044').r(0, 7, 5, 4, '#6b4a30').r(0, 10, 3, 2, '#59371f').r(8, 9, 4, 2, '#6b4a30'),
+    flame: p => p.e(8, 10, 5, 5, '#c2481f').r(7, 1, 2, 6, '#c2481f').r(5, 4, 3, 4, '#e8742a').r(10, 5, 2, 4, '#c2481f').e(8, 11, 3, 3, '#ffb040').e(8, 12, 1.5, 2, '#fff0c4'),
+    tesla: p => p.r(9, 0, 4, 2, '#d6fff4').line(10, 1, 5, 7, '#7fd8ff', 2).r(5, 7, 7, 2, '#d6fff4').line(10, 8, 5, 14, '#7fd8ff', 2).r(4, 14, 2, 2, '#d6fff4'),
+    grenade: p => p.e(8, 10, 5, 5, '#5b6b4a').r(6, 3, 4, 3, '#98a2a4').r(10, 3, 3, 1, '#c9d0d2').r(12, 4, 1, 4, '#c9d0d2').r(3, 9, 10, 1, '#3d4a31').r(7, 6, 1, 9, '#3d4a31').r(5, 7, 2, 2, '#7d8f68'),
+    saw: p => { for (let i = 0; i < 8; i++) {
+        const a = i * 0.785;
+        p.r(8 + Math.cos(a) * 6.5 - 1, 7.5 + Math.sin(a) * 6.5 - 1, 3, 3, '#e2e8e6');
+    } p.e(8, 7.5, 5.5, 5.5, '#98a2a4').e(8, 7.5, 2, 2, '#2a3034').r(5, 4, 3, 1, '#e2e8e6').r(10, 10, 3, 2, BLOOD); },
+    drone: p => p.r(4, 6, 9, 5, '#59626a').r(0, 3, 6, 1, '#c9d0d2').r(11, 3, 6, 1, '#c9d0d2').r(2, 4, 2, 3, '#7e868b').r(13, 4, 2, 3, '#7e868b').r(7, 8, 3, 2, '#ff4a3a').r(8, 11, 1, 3, '#7e868b'),
+};
+// Drehendes Sägeblatt und fliegende Granate für die Straße
+const sawFrames = () => [0, 1].map(f => sprite(17, 17, p => {
+    for (let i = 0; i < 8; i++) {
+        const a = i * 0.785 + f * 0.39;
+        p.r(8 + Math.cos(a) * 7 - 1, 8 + Math.sin(a) * 7 - 1, 3, 3, '#e2e8e6');
+    }
+    p.e(8, 8, 6, 6, '#a3abad').e(8, 8, 2, 2, '#2a3034').r(f ? 4 : 9, 4, 3, 2, BLOOD).r(f ? 10 : 5, 10, 3, 2, BLOOD);
+}));
+const droneFrames = () => [0, 1].map(f => sprite(15, 9, p => p.r(4, 3, 7, 4, '#59626a').r(f ? 0 : 2, 1, f ? 5 : 2, 1, '#c9d0d2').r(f ? 10 : 11, 1, f ? 5 : 2, 1, '#c9d0d2').r(2, 2, 2, 2, '#7e868b').r(11, 2, 2, 2, '#7e868b').r(6, 4, 3, 2, '#ff4a3a')));
 export function buildSprites() {
     const icons = {}, crates = {};
     for (const [id, draw] of Object.entries(ICONS)) {
@@ -298,9 +361,12 @@ export function buildSprites() {
         gemIcon[kind] = gem(kind, true, false).toDataURL();
     }
     icons.heart = icons.heal;
+    for (const [id, draw] of Object.entries(WEAPON_ICONS))
+        icons[id] = sprite(17, 16, draw).toDataURL();
+    const heroes = { guard: guard(), berserker: berserker(false), drifter: drifter() };
     return {
         gems, gemIcon,
-        walker: [0, 1, 2, 3].map(walker), runner: [0, 1, 2, 3].map(runner), boss: [0, 1, 2].map(boss), carrier: [carrier()], crystal: [0, 1, 2, 3].map(crystalZombie), player: player(), icons, crates,
+        walker: [0, 1, 2, 3].map(walker), runner: [0, 1, 2, 3].map(runner), boss: [0, 1, 2].map(boss), carrier: [carrier()], crystal: [0, 1, 2, 3].map(crystalZombie), heroes, swing: berserker(true), saw: sawFrames(), drone: droneFrames(), shell: sprite(5, 6, p => p.r(0, 1, 5, 4, '#5b6b4a').r(1, 0, 3, 1, '#c9d0d2')), portraits: Object.fromEntries(Object.entries(heroes).map(([id, f]) => [id, f[1].toDataURL()])), icons, crates,
         heart: sprite(11, 10, p => HEART(p, true)).toDataURL(), heartOff: sprite(11, 10, p => HEART(p, false)).toDataURL(),
     };
 }

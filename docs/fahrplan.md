@@ -33,6 +33,9 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 
 - [ ] Weitere Zombie-Typen, etwa gepanzerte oder explodierende
 - [ ] Bosse mit eigenen Angriffsmustern
+- [x] Drei Figuren mit eigener Startwaffe
+- [x] Erfahrung, Level und Power-ups mit Perks
+- [x] Fünf weitere Waffen auf Level 6, 9 und 18
 - [ ] Waffen und Upgrades, die sich gegenseitig verstärken
 - [ ] Weitere Schauplätze, etwa Friedhof oder Wald
 

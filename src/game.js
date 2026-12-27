@@ -1,6 +1,8 @@
 // Spiellogik ohne Grafik und Ton. Alles, was man sehen oder hören soll,
 // wird als Ereignis gemeldet. So lässt sich das Spiel auch ohne Browser testen.
-import { FOOT, SKY, ROAD_L, ROAD_R, TUNE, UPGRADES, WORLD_W } from './config.js';
+import { CHARACTERS, FOOT, SKY, ROAD_L, ROAD_R, TUNE, UPGRADES, WORLD_W } from './config.js';
+import { choose, levelUp, xpFor } from './levels.ts';
+import { fireArms, focusOf, ignite, moveArms, newArm, spreadFire } from './weapons.ts';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Was von ungesicherten grünen Kristallen nach dem Scheitern bleibt, zugunsten des Spielers gerundet
 export const rescued = (n) => Math.ceil(n * (1 - TUNE.greenLoss));
@@ -41,18 +43,33 @@ export class Game {
     carriers = 0; // Träger, die mit dem nächsten Schub kommen
     lastId = '';
     owed = 0;
-    cool = 0.4;
+    character; // eine aus CHARACTERS
+    arms; // Waffen, die erste gehört zur Figur
+    shots = []; // Granaten und Sägeblätter unterwegs
+    zones = []; // brennende Streifen auf der Straße
+    xp = 0; // Erfahrung seit dem letzten Aufstieg
+    rank = 1;
+    choice = null; // offene Auswahl nach einem Aufstieg. Solange steht das Spiel still.
     left = 0;
     spawnIn = 0;
     lull = 1;
     warnIn = -1;
     rnd;
-    constructor(h, perks = {}, rnd = Math.random) {
+    constructor(h, perks = {}, who = CHARACTERS[0].id, rnd = Math.random) {
         this.h = h;
         this.perks = perks;
         this.rnd = rnd;
-        this.hearts = Math.min(TUNE.maxHearts, TUNE.hearts + this.perk('heart'));
+        this.enlist(who);
+        this.hearts = Math.min(this.maxHearts, this.baseHearts + this.perk('heart'));
     }
+    enlist(who) {
+        this.character = CHARACTERS.find(c => c.id === who) ?? CHARACTERS[0];
+        this.arms = [newArm(this.character.weapon)];
+    }
+    get baseHearts() { return TUNE.hearts + this.character.hearts; }
+    get maxHearts() { return TUNE.maxHearts + this.character.hearts; }
+    get xpProgress() { return clamp(this.xp / xpFor(this.rank), 0, 1); }
+    choose(i) { choose(this, i); }
     perk(id) { return this.perks[id] ?? 0; }
     // Figur steht fest auf dieser Höhe, knapp über dem unteren Rand.
     get py() { return Math.round(this.h * FOOT); }
@@ -61,18 +78,20 @@ export class Game {
     // Hohe und flache Bildschirme sollen gleich schwer sein.
     get stretch() { return (this.py - this.horizon) / 235; }
     level(id) { return this.levels[id] ?? 0; }
-    get damage() { return TUNE.damage * (1 + TUNE.damageStep * this.level('damage')) * Math.pow(1 + TUNE.perkDamage, this.perk('damage')); }
-    get interval() { return TUNE.fireInterval * Math.pow(0.85, this.level('rate')) / (1 + TUNE.perkRate * this.perk('rate')); }
+    // Laden und Unterschlupf wirken auf alle Waffen gleich.
+    get power() { return (1 + TUNE.damageStep * this.level('damage')) * Math.pow(1 + TUNE.perkDamage, this.perk('damage')); }
+    get haste() { return Math.pow(0.85, this.level('rate')) / (1 + TUNE.perkRate * this.perk('rate')); }
     get dropProgress() { return clamp((this.kills - this.lastDrop) / (this.nextDrop - this.lastDrop), 0, 1); }
     // Grüne Kristalle, die beim Scheitern auf dem Spiel stehen, und was davon übrig bliebe
     get risk() { return this.green - this.safe; }
     get kept() { return this.safe + rescued(this.risk); }
     save() {
-        const { score, kills, wave, bossCount, hearts, levels, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed } = this;
-        return { score, kills, wave, bossCount, hearts, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, shopIn: this.shop ? 0.5 : this.shopIn };
+        const { score, kills, wave, bossCount, hearts, levels, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice } = this;
+        return { score, kills, wave, bossCount, hearts, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
     }
     load(s) {
-        const { nextGate, lastGate, ...rest } = s;
+        const { nextGate, lastGate, who, ...rest } = s;
+        this.enlist(who);
         // Spielstände von vor den Power-ups zählten an derselben Stelle bis zum nächsten Tor.
         if (nextGate !== undefined)
             Object.assign(rest, { dropCount: s.gateCount, nextDrop: nextGate, lastDrop: lastGate });
@@ -89,7 +108,7 @@ export class Game {
         this.target = clamp(t, ROAD_L + 6, ROAD_R - 6);
     }
     step(dt) {
-        if (this.over || this.shop)
+        if (this.over || this.shop || this.choice)
             return;
         this.time += dt;
         this.invuln = Math.max(0, this.invuln - dt);
@@ -98,12 +117,15 @@ export class Game {
         const way = clamp(this.target, ROAD_L + 6, ROAD_R - 6) - this.x;
         this.x += clamp(way * Math.min(1, TUNE.playerEase * dt), -reach, reach);
         this.direct(dt);
-        this.shoot(dt);
+        fireArms(this, dt);
         this.moveBullets(dt);
+        moveArms(this, dt);
+        this.enemies = this.enemies.filter(e => e.hp > 0);
         this.moveEnemies(dt);
         this.moveItems(dt);
         this.moveGems(dt);
         this.moveGate(dt);
+        levelUp(this);
     }
     // ---- Regie: Wellen, Träger, Bosse. Nach jedem Boss öffnet der Laden. ----
     direct(dt) {
@@ -214,8 +236,7 @@ export class Game {
     // Hinter ihm bleibt die Horde heil, denn er schluckt jede Kugel.
     spawnCrystal() {
         this.crystalCount++;
-        const dps = this.damage / this.interval * (1 + this.level('multi'));
-        const hp = Math.round(Math.max(TUNE.crystalHp * TUNE.walkerHp * this.toughness, TUNE.crystalFire * dps));
+        const hp = Math.round(Math.max(TUNE.crystalHp * TUNE.walkerHp * this.toughness, TUNE.crystalFire * focusOf(this)));
         this.crystal = {
             kind: 'crystal', hp, max: hp, half: 10, tall: 28, x: this.x > WORLD_W / 2 ? ROAD_L + 16 : ROAD_R - 16, y: this.horizon + 2,
             speed: 14, look: 0, phase: 0, flash: 0, push: 0, shove: 0, past: false, here: false, stay: TUNE.crystalStay,
@@ -273,7 +294,7 @@ export class Game {
         this.gate = { y: this.horizon + 6, options, chosen: -1, fade: 1 };
         this.events.push({ t: 'gate' });
     }
-    pool() { return UPGRADES.filter(u => u.id !== 'bounty' && this.level(u.id) < u.max && !(u.id === 'heal' && this.hearts >= TUNE.maxHearts)); }
+    pool() { return UPGRADES.filter(u => u.id !== 'bounty' && this.level(u.id) < u.max && !(u.id === 'heal' && this.hearts >= this.maxHearts)); }
     // ---- Power-ups: Ein Träger lässt es fallen, es bleibt auf der Straße liegen ----
     drop(x, y) {
         const all = this.pool(), fresh = all.filter(u => u.id !== this.lastId), from = fresh.length ? fresh : all;
@@ -344,6 +365,8 @@ export class Game {
             const way = (90 + 620 * c.fly) * dt;
             if (d <= way + 5) {
                 this[c.kind] += c.n;
+                if (c.kind === 'red')
+                    this.xp += c.n;
                 // Zwischen dem Tod des Bosses und dem Laden ist alles gleich sicher.
                 if (c.kind === 'green' && this.shopIn >= 0)
                     this.safe += c.n;
@@ -360,7 +383,7 @@ export class Game {
         const pool = this.pool(), offers = [];
         // Wer verletzt ist, findet immer einen Verband.
         const heal = pool.findIndex(u => u.id === 'heal');
-        if (heal >= 0 && this.hearts < TUNE.hearts)
+        if (heal >= 0 && this.hearts < this.baseHearts)
             offers.push(pool.splice(heal, 1)[0].id);
         while (offers.length < TUNE.shopOffers && pool.length)
             offers.push(pool.splice(Math.floor(this.rnd() * pool.length), 1)[0].id);
@@ -403,67 +426,65 @@ export class Game {
     }
     take(id) {
         if (id === 'heal')
-            this.hearts = Math.min(TUNE.maxHearts, this.hearts + 1);
+            this.hearts = Math.min(this.maxHearts, this.hearts + 1);
         else if (id === 'bounty')
             this.score += 250;
         else
             this.levels[id] = this.level(id) + 1;
     }
-    // ---- Schießen ----
-    shoot(dt) {
-        this.cool -= dt;
-        if (this.cool > 0)
-            return;
-        this.cool += this.interval;
-        const n = 1 + this.level('multi');
-        const y = this.py - 22;
-        const fire = (x, deg) => {
-            const a = deg * Math.PI / 180;
-            this.bullets.push({ x, y, vx: Math.sin(a) * TUNE.bulletSpeed, vy: -Math.cos(a) * TUNE.bulletSpeed, pierce: this.level('pierce'), hit: [] });
-        };
-        for (let i = 0; i < n; i++)
-            fire(this.x + 2 + (i - (n - 1) / 2) * 5, 0);
-        for (let i = 1; i <= this.level('spread'); i++) {
-            fire(this.x + 2, 9 * i);
-            fire(this.x + 2, -9 * i);
-        }
-        this.events.push({ t: 'shot', x: this.x + 2, y });
-    }
+    // ---- Kugeln. Wann welche Waffe feuert, steht in weapons.ts ----
     moveBullets(dt) {
+        // Zombies nach Höhe in Streifen einsortieren, damit nicht jede Kugel jeden Zombie prüft.
+        const rows = [], row = (y) => Math.max(0, Math.floor(y / 24));
+        for (const e of this.enemies)
+            for (let r = row(e.y - e.tall); r <= row(e.y); r++)
+                (rows[r] ??= []).push(e);
         this.bullets = this.bullets.filter(b => {
             const from = b.y;
             b.x += b.vx * dt;
             b.y += b.vy * dt;
-            for (const e of this.enemies) {
+            b.gone += TUNE.bulletSpeed * dt;
+            for (let r = row(from); r >= row(b.y); r--) for (const e of rows[r] ?? []) {
                 if (e.hp <= 0 || Math.abs(e.x - b.x) > e.half + 1 || b.y > e.y || from < e.y - e.tall || b.hit.includes(e))
                     continue;
-                this.hurtEnemy(e, this.damage, b.x, Math.max(b.y, e.y - e.tall * 0.6));
-                const r = this.level('blast');
-                if (r > 0)
-                    this.explode(b.x, e.y - e.tall / 2, 12 + r * 6, e);
+                // Schrot verliert mit der Entfernung an Kraft.
+                const k = Math.min(1, b.gone / b.reach), dmg = b.dmg + (b.far - b.dmg) * k;
+                this.hurtEnemy(e, dmg, b.x, Math.max(b.y, e.y - e.tall * 0.6));
+                if (b.blast > 0)
+                    this.explode(b.x, e.y - e.tall / 2, 12 + b.blast * 6, e, dmg * (b.strong ? 1.75 : 1));
+                if (b.burn)
+                    ignite(e, 2, b.burn);
+                if (b.recoil && k < 0.45 && e.kind !== 'boss' && e.kind !== 'crystal')
+                    e.shove = Math.max(e.shove, 190);
                 if (e.kind === 'crystal' || b.pierce-- <= 0)
                     return false;
                 b.hit.push(e);
             }
-            return b.y > this.horizon - 6 && b.x > 0 && b.x < WORLD_W;
+            return b.gone < b.reach && b.y > this.horizon - 6 && b.x > 0 && b.x < WORLD_W;
         });
         this.enemies = this.enemies.filter(e => e.hp > 0);
     }
-    explode(x, y, r, skip) {
+    // whole: voller Schaden für alle im Umkreis, sonst nur der Anteil für Splitter
+    explode(x, y, r, skip, amount, whole = false) {
         this.events.push({ t: 'blast', x, y, r });
         for (const e of this.enemies) {
-            if (e === skip || e.hp <= 0)
+            if (e === skip || e.hp <= 0 || (whole && e.kind === 'crystal'))
                 continue;
             if (Math.hypot(e.x - x, e.y - e.tall / 2 - y) < r + e.half)
-                this.hurtEnemy(e, this.damage * TUNE.blastDamage, e.x, e.y - e.tall / 2);
+                this.hurtEnemy(e, amount * (whole ? 1 : TUNE.blastDamage), e.x, e.y - e.tall / 2);
         }
     }
-    hurtEnemy(e, amount, x, y) {
+    // quiet: Feuer schadet ohne Rückstoß, Blitzen und Trefferton
+    hurtEnemy(e, amount, x, y, quiet = false) {
+        if (e.hp <= 0)
+            return;
         e.hp -= amount;
-        e.flash = 0.09;
-        if (e.kind !== 'boss')
-            e.push = Math.max(e.push, 26);
-        this.events.push({ t: 'hit', x, y, boss: e.kind === 'boss' });
+        if (!quiet) {
+            e.flash = 0.09;
+            if (e.kind !== 'boss')
+                e.push = Math.max(e.push, 26);
+            this.events.push({ t: 'hit', x, y, boss: e.kind === 'boss' });
+        }
         if (e.kind === 'crystal')
             this.crystalPay(e);
         if (e.hp > 0)
@@ -473,6 +494,8 @@ export class Game {
         this.kills++;
         this.events.push({ t: 'kill', x: e.x, y: e.y, kind: e.kind, look: e.look, points });
         this.loot(e);
+        if (e.burn && e.wild)
+            spreadFire(this, e);
         if (e.kind === 'carrier')
             this.drop(e.x, e.y);
         if (e === this.crystal)
@@ -500,6 +523,8 @@ export class Game {
                 this.moveCrystal(e, dt);
                 continue;
             }
+            if (e.freeze > 0)
+                continue;
             e.phase += dt * e.speed * (e.kind === 'boss' ? 0.28 : 0.16);
             const dx = this.x - e.x, gap = py - e.y, before = e.y;
             const free = !e.past && gap > TUNE.dodge * s; // noch weit genug weg, um die Richtung zu ändern
@@ -516,7 +541,7 @@ export class Game {
                     // Ausgewichen: Er kommt noch einmal aus dem Nebel, etwas schneller.
                     e.y = this.horizon + 8;
                     e.x = ROAD_L + 24 + this.rnd() * (ROAD_R - ROAD_L - 48);
-                    e.speed *= 1.12;
+                    e.speed = Math.min(e.speed * 1.12, TUNE.bossSpeed * TUNE.bossRush);
                     e.past = false;
                     this.events.push({ t: 'boss', n: this.bossCount });
                     continue;

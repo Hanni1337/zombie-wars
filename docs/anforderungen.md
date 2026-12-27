@@ -7,11 +7,28 @@
 - Die Zombies kommen von oben auf die Figur zu.
 - Eine Runde ist endlos und wird immer schwerer, bis du scheiterst.
 
+## Figuren
+
+Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figur.
+
+- **Der Wachmann:** Maschinenpistole, trifft auf jede Entfernung.
+- **Der Berserker:** Axt mit breitem Hieb, trifft alles direkt vor ihm. Er hat ein Herz mehr, und jeder Hieb stößt Bosse ein Stück zurück.
+- **Der Streuner:** Schrotflinte, kurze Reichweite, mehrere Ziele, aus der Nähe sehr stark.
+
+## Level und Waffen
+
+- Jeder rote Kristall gibt auch einen Punkt Erfahrung. Ausgeben im Laden kostet keine Erfahrung. Jede Runde beginnt bei Level 1.
+- Bei jedem Aufstieg hält das Spiel an, und du wählst eines von drei Power-ups für deine Waffen.
+- Auf Level 6, 9 und 18 wählst du stattdessen eine von drei neuen Waffen. So trägst du am Ende vier.
+- Zu finden sind Flammenwerfer, Teslaspule, Granatwerfer, Sägeblatt und Drohne. Alle feuern von selbst.
+- Vier Power-ups auf einer Waffe schalten ihren Perk frei, du wählst einen von zweien. Mehr als acht Power-ups passen auf keine Waffe.
+- Schnellfeuer und Kaliber aus Laden und Kisten gelten für alle Waffen, die übrigen Upgrades für die Startwaffe. Für den Perk zählen sie nicht.
+
 ## Gegner
 
 - **Normale Zombies** bilden die Masse.
 - **Schnelle Zombies** sind schwerer zu treffen und geben dafür mehr Punkte.
-- **Kristallzombies** kommen in jeder zweiten Welle (2, 4, 6 …). Sie stehen still am Straßenrand, halten sehr viel aus und schlucken jede Kugel. Nach 12 Sekunden verschwinden sie im Nebel.
+- **Kristallzombies** kommen in jeder zweiten Welle (2, 4, 6 …). Sie stehen still am Straßenrand, tief genug für die Axt, halten sehr viel aus und schlucken jede Kugel. Waffen, die selbst zielen, lassen sie in Ruhe. Nach 12 Sekunden verschwinden sie im Nebel.
 - **Bosse** kommen immer wieder, jeder härter als der vorige.
 
 ## Upgrades

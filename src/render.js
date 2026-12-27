@@ -1,8 +1,10 @@
 // Zeichnet den Spielstand in ein kleines Pixelbild, das ganzzahlig vergrößert wird.
-import { FOOT, SKY, ROAD_L, ROAD_R, TUNE, WORLD_W } from './config.js';
+import { FOOT, SKY, ROAD_L, ROAD_R, TUNE, WEAPONS, WORLD_W } from './config.js';
 import { canvas, Pen } from './sprites.js';
 import { Street } from './street.js';
+import { dronesAt, reachOf } from './weapons.ts';
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
+const SLASH = 0.17; // so lange ist ein Axthieb zu sehen
 const REDS = ['#a5131f', '#7d0f18', '#c2202b', '#5c0a12'];
 // 3x5-Ziffern, jede Zeile als 3-Bit-Zahl
 const FONT = { '0': [7, 5, 5, 5, 7], '1': [2, 6, 2, 2, 7], '2': [7, 1, 7, 4, 7], '3': [7, 1, 7, 1, 7], '4': [5, 5, 7, 1, 1], '5': [7, 4, 7, 1, 7], '6': [7, 4, 7, 5, 7], '7': [7, 1, 1, 2, 2], '8': [7, 5, 7, 5, 7], '9': [7, 5, 7, 1, 7], '+': [0, 2, 7, 2, 0] };
@@ -44,6 +46,8 @@ export class Renderer {
     lamp = round(58, [255, 214, 150]);
     fire = round(64, [255, 140, 62]);
     spark = round(34, [255, 210, 140]);
+    torch = round(22, [255, 130, 50]);
+    sparkRed = round(16, [255, 90, 70]);
     charge = round(30, [96, 255, 220]);
     sheen = round(20, [90, 255, 80]);
     aura = round(44, [80, 235, 80]);
@@ -51,6 +55,8 @@ export class Renderer {
     bits = [];
     pops = [];
     rings = [];
+    slashes = []; // Axthiebe
+    bolts = []; // Blitze und Drohnenschüsse
     muzzle = 0;
     walk = 0;
     t = 0;
@@ -173,8 +179,22 @@ export class Renderer {
     // ---- Ereignisse ----
     react(e) {
         const R = Math.random;
-        if (e.t === 'shot')
-            this.muzzle = 0.05;
+        if (e.t === 'shot') {
+            this.muzzle = e.gun === 'shotgun' ? 0.09 : 0.05;
+            if (e.gun === 'shotgun')
+                this.kick(1.6);
+        }
+        if (e.t === 'swing') {
+            this.slashes.push({ ...e, life: SLASH });
+            if (e.hits)
+                this.kick(e.spin ? 3 : 1.3);
+        }
+        if (e.t === 'arc')
+            this.bolts.push({ pts: e.pts, life: 0.16, zig: 4, cols: ['#7fd8ff', '#f2fdff'] });
+        if (e.t === 'beam')
+            this.bolts.push({ pts: [[e.x, e.y], [e.x1, e.y1]], life: 0.07, zig: 0, cols: ['#ff6a4a', '#ffd9c4'] });
+        if (e.t === 'rage')
+            this.flash = Math.max(this.flash, 0.3);
         if (e.t === 'hit')
             this.splash(e.x, e.y, e.boss ? 3 : 4, 46);
         if (e.t === 'blast') {
@@ -251,6 +271,8 @@ export class Renderer {
         const gate = game.gate;
         if (gate)
             this.gatePosts(gate.y, gate.fade);
+        for (const z of game.zones)
+            this.flames(z);
         // Schatten, Zombies, Figur nach Tiefe sortiert
         const list = [...game.enemies].sort((a, b) => a.y - b.y);
         g.fillStyle = 'rgba(8,10,12,.42)';
@@ -262,8 +284,8 @@ export class Renderer {
             done = true;
             if (game.over || (game.invuln > 0 && Math.floor(this.t * 14) % 2 === 0))
                 return;
-            const f = spr.player[Math.floor(this.walk) % 4];
-            g.drawImage(f, Math.round(game.x + ox) - 10, py - 25 + (this.muzzle > 0 ? 1 : 0));
+            const f = (this.slashes.length ? spr.swing : spr.heroes[game.character.id])[Math.floor(this.walk) % 4];
+            g.drawImage(f, Math.round(game.x + ox) - f.width / 2, py + 2 - f.height + (this.muzzle > 0 ? 1 : 0));
         };
         for (const e of list) {
             if (!done && e.y > py)
@@ -292,7 +314,16 @@ export class Renderer {
             }
         if (game.crystal)
             this.crystalBars(game.crystal);
+        this.afflicted(list);
+        this.arsenal(game, py, dt);
         for (const b of game.bullets) {
+            if (b.gun === 'shotgun') {
+                g.fillStyle = b.burn ? '#ff8a3a' : '#e8c884';
+                g.fillRect(Math.round(b.x + ox), Math.round(b.y), 2, 2);
+                g.fillStyle = b.burn ? '#c2481f' : '#8a6428';
+                g.fillRect(Math.round(b.x + ox - b.vx / 90), Math.round(b.y - b.vy / 90), 1, 1);
+                continue;
+            }
             const X = Math.round(b.x + ox), Y = Math.round(b.y), lean = b.vx / 110;
             g.fillStyle = '#c98a3c';
             g.fillRect(X - Math.round(lean), Y + 5, 1, 4);
@@ -306,6 +337,12 @@ export class Renderer {
             g.fillRect(X, Y - 5, 2, 6);
             g.fillStyle = '#fffbe8';
             g.fillRect(X, Y - 2, 2, 4);
+            if (game.arms[0].id === 'shotgun') {
+                g.fillStyle = '#ff9a4a';
+                g.fillRect(X - 5, Y - 6, 3, 3);
+                g.fillRect(X + 5, Y - 6, 3, 3);
+                g.fillRect(X, Y - 10, 2, 4);
+            }
         }
         for (const r of this.rings) {
             const k = 1 - r.life / 0.22, n = 18, rad = r.r * (0.4 + k * 0.6);
@@ -386,6 +423,97 @@ export class Renderer {
         const L = this.spr[e.kind][e.look], set = lit ? L.white : L.frames, s = set[Math.floor(e.phase) % 4];
         this.g.drawImage(s, Math.round(e.x + this.ox - s.width / 2), Math.round(e.y) - s.height + 2);
     }
+    // Eine Handvoll Flammenpixel, ohne eigenen Zustand
+    flames(z) {
+        const { g, ox } = this, n = Math.round(z.w * 0.8 * Math.min(1, z.life));
+        const burnt = new Pen(g);
+        burnt.e(z.x + ox, z.y, z.w / 2 + 2, z.h / 2, 'rgba(12,8,8,.45)').e(z.x + ox + 1, z.y + 1, z.w / 2 - 4, z.h / 2 - 4, 'rgba(70,20,8,.5)');
+        for (let i = 0; i < n; i++) {
+            const v = (i * 0.377 + 0.1) % 1, u = 0.5 + (((i * 0.618) % 1) - 0.5) * Math.sqrt(1 - (v * 2 - 1) ** 2), p = (this.t * 1.9 + i * 0.29) % 1;
+            g.fillStyle = p < 0.35 ? '#ffd58a' : p < 0.65 ? '#ff8a3a' : '#b0401f';
+            g.fillRect(Math.round(z.x + ox - z.w / 2 + u * (z.w - 2)), Math.round(z.y - z.h / 2 + v * z.h - p * 9), p < 0.5 ? 3 : 2, 3);
+        }
+    }
+    // Brennende und erstarrte Zombies
+    afflicted(list) {
+        const { g, ox } = this;
+        for (const e of list) {
+            if (e.burn > 0)
+                for (let i = 0; i < 4; i++) {
+                    const p = (this.t * 2.6 + i * 0.27 + e.x * 0.07) % 1;
+                    g.fillStyle = p < 0.4 ? '#ffd58a' : p < 0.7 ? '#ff8a3a' : '#b0401f';
+                    g.fillRect(Math.round(e.x + ox - 5 + i * 3), Math.round(e.y - e.tall * 0.35 - p * e.tall * 0.8), 2, 3);
+                }
+            if (e.freeze > 0) {
+                g.fillStyle = '#7fd8ff';
+                for (let i = 0; i < 4; i++)
+                    g.fillRect(Math.round(e.x + ox - 6 + ((i * 7 + Math.floor(this.t * 20) * 5) % 12)), Math.round(e.y - 3 - ((i * 5 + Math.floor(this.t * 20) * 3) % e.tall)), 2, 1);
+            }
+        }
+    }
+    // Alles, was die Waffen in die Luft bringen
+    arsenal(game, py, dt) {
+        const { g, ox, spr } = this, X = game.x + ox;
+        if (!game.over)
+            for (const a of game.arms) {
+                if (a.id === 'flame') {
+                    const reach = reachOf(game, 'flame');
+                    // Von hinten nach vorn: dunkler Rauch, rote Zungen, heller Kern
+                    const blobs = Array.from({ length: 80 }, (_, i) => { const k = this.t * 2.6 + i * 0.618; const r = Math.floor(k); return [k % 1, Math.sin(i * 12.9 + r * 4.1) * Math.abs(Math.sin(i * 7.7 + r * 2.3))]; }).sort((a, b) => b[0] - a[0]);
+                    for (const [p, side] of blobs) {
+                        const d = 18 + p * (reach - 14), s = p < 0.75 ? 3 + p * 4 : 6 - (p - 0.75) * 14, hot = p + Math.abs(side) * 0.18;
+                        g.fillStyle = hot < 0.24 ? '#fff0c4' : hot < 0.5 ? '#ffb040' : hot < 0.82 ? '#e8601f' : '#8f2a12';
+                        g.fillRect(Math.round(X + side * d * WEAPONS.flame.wide - s / 2), Math.round(py - d - s / 2), Math.round(s), Math.round(s));
+                    }
+                }
+                if (a.id === 'drone')
+                    for (const [x, y] of dronesAt(game, a))
+                        g.drawImage(spr.drone[Math.floor(this.t * 20) % 2], Math.round(x + ox) - 8, Math.round(y) - 5);
+            }
+        for (const s of game.shots) {
+            if (s.kind === 'saw') {
+                g.drawImage(spr.saw[Math.floor(this.t * 24) % 2], Math.round(s.x + ox) - 9, Math.round(s.y) - 9);
+                continue;
+            }
+            const k = Math.min(1, s.t / s.dur), up = Math.sin(k * Math.PI) * 34 * s.dur;
+            g.fillStyle = 'rgba(8,10,12,.5)';
+            g.fillRect(Math.round(s.x + ox) - 2, Math.round(s.y) - 1, 5, 2);
+            g.drawImage(spr.shell, Math.round(s.x + ox) - 3, Math.round(s.y - 6 - up));
+        }
+        // Axthieb: heller Bogen, der hinter der Schneide verblasst
+        for (const s of this.slashes) {
+            const k = 1 - s.life / SLASH, from = s.spin ? 0 : -1.35, wide = s.spin ? 6.283 : 2.7, steps = s.spin ? 60 : 34, head = Math.min(1, k * 1.5);
+            for (let i = 0; i <= steps; i++) {
+                const u = i / steps;
+                if (u > head)
+                    break;
+                const age = head - u, a = (from + wide * u) * s.side, sx = Math.sin(a) * s.half, sy = Math.cos(a) * s.reach * 0.95;
+                if (age > 0.75 || (s.spin && sy < -16))
+                    continue;
+                for (const [r, w] of [[1, 3], [0.88, 3], [0.74, 2]]) {
+                    g.fillStyle = age < 0.12 ? '#fffbe8' : r === 1 ? (age < 0.4 ? '#e2e8e6' : '#7e868b') : age < 0.3 ? '#a3abad' : '#59626a';
+                    if (r === 1 || (i + (r < 0.8 ? 1 : 0)) % 2 === 0)
+                        g.fillRect(Math.round(X + sx * r) - 1, Math.round(py - 8 - sy * r) - 1, w, w);
+                }
+            }
+            s.life -= dt;
+        }
+        this.slashes = this.slashes.filter(s => s.life > 0);
+        for (const b of this.bolts) {
+            for (let i = 1; i < b.pts.length; i++) {
+                const [x0, y0] = b.pts[i - 1], [x1, y1] = b.pts[i], n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (b.zig ? 7 : 3)));
+                let px = x0, py0 = y0;
+                for (let j = 1; j <= n; j++) {
+                    const z = j < n && b.zig ? (Math.random() - 0.5) * 2 * b.zig : 0, x = x0 + (x1 - x0) * j / n + z, y = y0 + (y1 - y0) * j / n + z;
+                    new Pen(g).line(px + ox, py0, x + ox, y, b.cols[0], b.zig ? 2 : 1).line(px + ox, py0, x + ox, y, b.cols[1], 1);
+                    px = x;
+                    py0 = y;
+                }
+            }
+            b.life -= dt;
+        }
+        this.bolts = this.bolts.filter(b => b.life > 0);
+    }
     // Über dem Kristallzombie: vier Lebensviertel, darunter die Zeit, bis er verschwindet
     crystalBars(e) {
         const { g } = this, w = 7, X = Math.round(e.x + this.ox) - 15, Y = Math.round(e.y) - 42, left = Math.max(0, e.stay / TUNE.crystalStay);
@@ -438,6 +566,27 @@ export class Renderer {
                 add(this.charge, e.x + ox, e.y - 9, 0.85);
             else if (e.kind === 'crystal')
                 add(this.aura, e.x + ox, e.y - 16, 0.95 - e.look * 0.12);
+        const flicker = this.calm ? 0 : Math.sin(this.t * 17) * 0.07;
+        for (const z of game.zones)
+            add(this.fire, z.x + ox, z.y - 4, Math.min(1, z.life) * 0.7 + flicker);
+        if (!game.over)
+            for (const a of game.arms) {
+                if (a.id === 'flame')
+                    add(this.fire, game.x + ox, py - 22 - reachOf(game, 'flame') * 0.5, 0.75 + flicker);
+                if (a.id === 'drone')
+                    for (const [x, y] of dronesAt(game, a))
+                        add(this.sparkRed, x + ox, y, 0.45);
+            }
+        for (const s of this.slashes)
+            add(this.spark, game.x + ox, py - s.reach * 0.6, s.life / SLASH * 0.8);
+        for (const b of this.bolts)
+            if (b.zig)
+                for (const [x, y] of b.pts)
+                    add(this.charge, x + ox, y, b.life * 6);
+        let torches = 0;
+        for (const e of game.enemies)
+            if (e.burn > 0 && ++torches <= 16)
+                add(this.torch, e.x + ox, e.y - 8, 0.6 + flicker);
         for (const c of game.gems)
             if (c.kind === 'green')
                 add(this.sheen, c.x + ox, c.y - 4, 0.8);

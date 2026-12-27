@@ -16,6 +16,7 @@ export class Sound {
     next = 0;
     timer = 0;
     lastShot = 0;
+    lastFlame = 0;
     lastHit = 0;
     lastKill = 0;
     lastBlast = 0;
@@ -170,13 +171,52 @@ export class Sound {
     }
     get ready() { return this.c && this.c.state === 'running' ? this.c.currentTime : -1; }
     // ---- Geräusche ----
-    shot() {
+    shot(gun) {
         const t = this.ready;
         if (t < 0 || t - this.lastShot < 0.05)
             return;
         this.lastShot = t;
+        if (gun === 'shotgun') {
+            this.hiss(t, 0.3, 0.55, 2400, 'lowpass', this.fx, 160);
+            this.synth('square', 120, t, 0.16, 0.24, 900, 1, this.fx, 34);
+            this.hiss(t + 0.24, 0.04, 0.12, 3200, 'bandpass', this.fx, 2200, 4);
+            return;
+        }
         this.hiss(t, 0.09, 0.2, 2600 + Math.random() * 700, 'lowpass', this.fx, 420);
         this.synth('square', 210 + Math.random() * 25, t, 0.07, 0.1, 1500, 1, this.fx, 55);
+    }
+    // Axt: Luftzug, bei Treffern ein satter Schlag dazu
+    swing(hits, spin) {
+        const t = this.ready;
+        if (t < 0)
+            return;
+        this.hiss(t, spin ? 0.3 : 0.16, 0.22, 900, 'bandpass', this.fx, spin ? 3200 : 2400, 2);
+        if (hits) {
+            this.hiss(t + 0.05, 0.12, 0.4, 1500, 'lowpass', this.fx, 180, 3);
+            this.synth('triangle', 150, t + 0.05, 0.12, 0.3, 700, 1, this.fx, 50);
+        }
+    }
+    zap() { const t = this.ready; if (t >= 0) {
+        this.synth('sawtooth', 1500, t, 0.13, 0.09, 5200, 6, this.fx, 220);
+        this.hiss(t, 0.12, 0.16, 5200, 'highpass');
+    } }
+    beam() { const t = this.ready; if (t >= 0)
+        this.synth('square', 1250, t, 0.06, 0.035, 4000, 1, this.fx, 500); }
+    lob() { const t = this.ready; if (t >= 0)
+        this.synth('triangle', 210, t, 0.16, 0.3, 900, 1, this.fx, 90); }
+    saw() { const t = this.ready; if (t >= 0)
+        this.synth('sawtooth', 620, t, 0.4, 0.06, 4200, 8, this.fx, 940); }
+    rage() { const t = this.ready; if (t >= 0)
+        this.synth('sawtooth', 90, t, 0.7, 0.3, 1100, 7, this.crush, 170); }
+    level() { const t = this.ready; if (t >= 0)
+        [69, 74, 78, 81, 86].forEach((m, i) => this.synth('square', hz(m), t + i * 0.06, 0.32, 0.1, 3200, 1, this.fx)); }
+    // Flammenwerfer: Rauschen, solange er in Betrieb ist
+    flame() {
+        const t = this.ready;
+        if (t < 0 || t - this.lastFlame < 0.34)
+            return;
+        this.lastFlame = t;
+        this.hiss(t, 0.46, 0.07, 620 + Math.random() * 260, 'bandpass', this.fx, 420, 0.8);
     }
     hit() {
         const t = this.ready;
