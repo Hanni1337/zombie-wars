@@ -80,8 +80,8 @@ export interface Gem { kind: GemKind; n: number; x: number; y: number; age: numb
 // Y-Kreuzung. Seiten: -1 links, 1 rechts
 export interface Crossing {
   y: number; // hier knicken die Wege ab
-  hard: -1 | 1; // auf dieser Seite warten mehr Zombies ...
-  more: number; // ... um diesen Anteil mehr
+  hard: -1 | 1; // auf dieser Seite warten mehr und zähere Zombies ...
+  more: number; // ... um diesen Anteil
   side: -1 | 1; // Seite, auf der die Figur gerade ist
   turn: number; // -1: noch auf dem Weg dorthin, danach 0 bis 1 während der Drehung
 }

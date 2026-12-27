@@ -17,7 +17,7 @@ export const CROSSING = {
   first: 5, // die erste kommt vor dieser Welle, die meisten ersten Runden erleben sie also noch
   gapMin: 3, // danach alle 3 bis 5 Wellen, ausgewürfelt
   gapMax: 5,
-  harder: 0.2, // auf dem schwereren Weg kommen so viel mehr Zombies ...
+  harder: 0.2, // so viel mehr Zombies kommen auf dem schwereren Weg, und so viel mehr halten sie aus ...
   harderGrow: 0.1, // ... plus dieser Zuschlag bei jeder weiteren Kreuzung
   angle: 35, // so stark knicken die beiden Wege ab, in Grad
   turn: 1.2, // Sekunden, in denen sich die Kamera in den neuen Weg dreht

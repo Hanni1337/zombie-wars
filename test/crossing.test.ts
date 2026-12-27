@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import { CROSSING, RUSH, SCROLL, WORLD_W } from '../src/config/world.ts';
 import { BOSSES } from '../src/config/bosses.ts';
 import { WAVES } from '../src/config/waves.ts';
+import { ZOMBIES } from '../src/config/zombies.ts';
 import { Game } from '../src/game/game.ts';
-import { spawn } from '../src/game/waves.ts';
+import { spawn, toughness } from '../src/game/waves.ts';
 import { seeded } from './bot.ts';
 
 const STEP = 1 / 60;
@@ -78,7 +79,7 @@ test('Genau in der Mitte zählt die letzte Seite', () => {
   assert.equal(g.crossing!.side, 1);
 });
 
-test('Nur auf dem schwereren Weg kommen mehr Zombies: erst 20 %, dann 30 %, dann 40 %', () => {
+test('Nur auf dem schwereren Weg kommen mehr und zähere Zombies: erst 20 %, dann 30 %, dann 40 %', () => {
   const want = [0.2, 0.3, 0.4];
   for (const crossings of [0, 1, 2])
     for (const hard of [true, false]) {
@@ -90,7 +91,10 @@ test('Nur auf dem schwereren Weg kommen mehr Zombies: erst 20 %, dann 30 %, dann
       g.crossing!.hard = hard ? -1 : 1;
       run(g, 20, () => g.left > 0);
       const usual = WAVES.waveSize + WAVES.waveSizeGrow * g.wave;
-      assert.equal(g.left, Math.round(usual * (hard ? 1 + want[crossings]! : 1)));
+      const factor = hard ? 1 + want[crossings]! : 1;
+      assert.equal(g.left, Math.round(usual * factor));
+      spawn(g, 'walker');
+      assert.equal(g.enemies.at(-1)!.max, Math.round(ZOMBIES.walkerHp * toughness(g) * factor));
     }
 });
 

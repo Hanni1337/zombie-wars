@@ -6,7 +6,7 @@ import { take } from './shop.ts';
 import type { Game } from './game.ts';
 
 
-// So viel mehr Zombies warten an der nächsten Kreuzung auf dem schwereren Weg.
+// Um so viel ist der schwerere Weg an der nächsten Kreuzung schwerer.
 export const harderBy = (g: Game): number => CROSSING.harder + CROSSING.harderGrow * g.crossings;
 
 // Niemand mehr da, der die Figur noch treffen könnte.

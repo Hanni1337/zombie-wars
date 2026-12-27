@@ -124,7 +124,7 @@ export function horde(g: Game, n: number) {
 export function spawn(g: Game, kind: 'walker' | 'runner' | 'carrier', x = ROAD_L + 10 + g.rnd() * (ROAD_R - ROAD_L - 20), row = 0) {
   const w = g.wave - 1;
   const base = kind === 'runner' ? ZOMBIES.runnerHp : ZOMBIES.walkerHp;
-  let hp = Math.round(base * toughness(g));
+  let hp = Math.round(base * toughness(g) * (1 + g.extra));
   if (kind === 'carrier')
     hp = hp * ZOMBIES.carrierHp + ZOMBIES.carrierExtra;
   g.enemies.push({

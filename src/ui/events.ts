@@ -120,7 +120,7 @@ export function handle(e: GameEvent): void {
       break;
     case 'crossing':
       sound.gate();
-      toast('Kreuzung', `${e.side < 0 ? 'Links' : 'Rechts'} warten ${percent(e.more)} mehr Zombies`, false, 3200);
+      toast('Kreuzung', `${e.side < 0 ? 'Links' : 'Rechts'} ist es ${percent(e.more)} schwerer`, false, 3200);
       break;
     case 'turn':
       sound.turn();

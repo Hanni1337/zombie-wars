@@ -1,4 +1,5 @@
 // Simulierte Spieler. Sie spielen dieselbe Spiellogik wie du, nur ohne Bild und viel schneller.
+import { WORLD_W } from '../src/config/world.ts';
 import { Game } from '../src/game/game.ts';
 
 // Zufall mit Startwert: Dieselbe Zahl ergibt immer dieselbe Runde.
@@ -12,6 +13,8 @@ export interface Run {
   bosses: number; // besiegte Bosse
   level: number;
   seconds: number;
+  red: number; // gesammelte rote Kristalle, auch die ausgegebenen
+  bites: number;
   green: number;
   over: boolean;
 }
@@ -43,20 +46,27 @@ function steer(g: Game, crystals: boolean): number {
 }
 
 // Eine ganze Runde. reaction: Schritte zwischen zwei Entscheidungen, 60 sind eine Sekunde.
-export function play(who: string, perks: Record<string, number>, seed: number, { reaction = 10, crystals = false, maxWave = 9, maxSeconds = 400 } = {}): Run {
+// path: immer den schwereren oder den leichteren Weg nehmen, sonst entscheidet, wo die Figur gerade steht.
+export function play(who: string, perks: Record<string, number>, seed: number, { reaction = 10, crystals = false, maxWave = 9, maxSeconds = 400, path = '' as '' | 'hard' | 'easy' } = {}): Run {
   const g = new Game(400, perks, who, seeded(seed)), pick = seeded(seed + 1000);
-  let bosses = 0;
+  let bosses = 0, red = 0, bites = 0;
   for (let i = 0; !g.over && g.wave <= maxWave && g.time < maxSeconds; i++) {
     if (i % reaction === 0) g.target = steer(g, crystals);
+    // Zur Kreuzung hin nur wechseln, wenn niemand mehr im Weg steht.
+    if (path && g.crossing && g.enemies.every(e => e.past)) g.target = WORLD_W / 2 + g.crossing.hard * (path === 'hard' ? 35 : -35);
     g.step(1 / 60);
-    for (const e of g.events.splice(0)) if (e.t === 'bank') bosses++;
+    for (const e of g.events.splice(0)) {
+      if (e.t === 'bank') bosses++;
+      if (e.t === 'gem' && e.kind === 'red') red += e.n;
+      if (e.t === 'hurt') bites++;
+    }
     if (g.shop) {
       for (const id of [...g.shop]) g.buy(id);
       g.closeShop();
     }
     while (g.choice) g.choose(Math.floor(pick() * g.choice.options.length));
   }
-  return { wave: g.wave, bosses, level: g.rank, seconds: Math.round(g.time), green: g.kept, over: g.over };
+  return { wave: g.wave, bosses, level: g.rank, seconds: Math.round(g.time), red, bites, green: g.kept, over: g.over };
 }
 
 export const median = (list: number[]): number => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;
