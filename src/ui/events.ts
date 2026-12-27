@@ -1,5 +1,6 @@
 // Übersetzt Ereignisse aus der Spiellogik in Ton, Meldungen und Menüs. Das Bild dazu macht render.react.
 import { BOSS_NAMES } from '../config/bosses.ts';
+import { percent } from '../config/text.ts';
 import type { GameEvent } from '../game/types.ts';
 import { buzz, game, render, sound } from './app.ts';
 import { hint, toast } from './hud.ts';
@@ -115,6 +116,14 @@ export function handle(e: GameEvent): void {
     case 'wave':
       if (!game.gate)
         toast('Welle ' + e.n);
+      break;
+    case 'crossing':
+      sound.gate();
+      toast('Kreuzung', `${e.side < 0 ? 'Links' : 'Rechts'} warten ${percent(e.more)} mehr Zombies`, false, 3200);
+      break;
+    case 'turn':
+      sound.turn();
+      buzz(30);
       break;
     case 'warn':
       sound.setMood('boss');

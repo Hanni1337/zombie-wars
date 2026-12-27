@@ -5,13 +5,15 @@ import { clamp } from './math.ts';
 import { take } from './shop.ts';
 import type { Game } from './game.ts';
 
-export const turning = (g: Game): boolean => (g.crossing?.turn ?? -1) >= 0;
 
 // So viel mehr Zombies warten an der nächsten Kreuzung auf dem schwereren Weg.
 export const harderBy = (g: Game): number => CROSSING.harder + CROSSING.harderGrow * g.crossings;
 
 // Niemand mehr da, der die Figur noch treffen könnte.
 const clear = (g: Game): boolean => g.enemies.every(e => e.past);
+
+// Auf leerer Straße vor der Kreuzung und beim Abbiegen schweigen die Waffen.
+export const ceasefire = (g: Game): boolean => g.crossing !== null && (g.crossing.turn >= 0 || clear(g));
 
 export function crossingDue(g: Game): boolean {
   return g.wave + 1 >= g.nextCrossing;

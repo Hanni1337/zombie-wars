@@ -8,6 +8,8 @@ import { lights } from './lights.ts';
 import type { buildSprites } from './sprites.js';
 import { canvas } from './sprites.js';
 import { Street } from './street.ts';
+import { Junction, arrows, lurk, lurkEyes } from './junction.ts';
+import type { Lamp } from './tiles.ts';
 import type { Game } from '../game/game.ts';
 import type { GameEvent } from '../game/types.ts';
 
@@ -37,6 +39,7 @@ export class Renderer {
     shine!: HTMLCanvasElement;
     sg!: CanvasRenderingContext2D;
     street!: Street;
+    junction: Junction | null = null; // solange eine Kreuzung im Bild ist
     sky!: HTMLCanvasElement;
     veil!: HTMLCanvasElement;
     edge!: HTMLCanvasElement;
@@ -75,6 +78,7 @@ export class Renderer {
         [this.light, this.lg] = canvas(W, H);
         [this.shine, this.sg] = canvas(W, H);
         this.street = new Street(W, H, this.ox);
+        this.junction = null;
         const hz = Math.round(H * SKY), py = Math.round(H * FOOT), len = py - hz + 26;
         this.cone = glow(170, len + 30, [255, 232, 188], (x, y) => {
             const d = len - y, a = Math.abs(x - 85);
@@ -144,20 +148,42 @@ export class Renderer {
     }
     kick(n: number) { if (!this.calm)
         this.shake = Math.max(this.shake, n); }
+    // Gerade Straße oder Kreuzung. Ist die Drehung vorbei, wird der neue Weg zur geraden Straße.
+    roads(game: Game, hz: number) {
+        const { g } = this;
+        if (!game.crossing) {
+            this.junction?.finish();
+            this.junction = null;
+            this.street.draw(g);
+            return;
+        }
+        this.junction ??= new Junction(this.street, this.H);
+        this.junction.follow(game.crossing, hz, this.calm);
+        this.junction.paint(g, this.junction.mid, this.junction.y, this.junction.turned);
+    }
+    // Laternen und Feuertonnen an ihrem Platz auf dem Bildschirm
+    lamps(): Lamp[] {
+        return this.junction?.lamps() ?? this.street.chunks.flatMap(c => c.lamps.map(l => ({ ...l, y: c.y + l.y })));
+    }
     // ---- Ein Bild ----
     draw(game: Game, dt: number, mode: 'play' | 'title') {
         const { g, H, ox, spr } = this, hz = game.horizon, py = game.py;
         this.t += dt;
-        this.walk += dt * 7;
+        const turn = game.crossing?.turn ?? -1;
+        // Schritte passen zum Tempo der Straße, beim Abbiegen geht die Figur weiter.
+        this.walk += dt * 7 * (turn >= 0 ? 1 : Math.min(2, game.road / SCROLL));
         this.muzzle -= dt;
         this.flash = Math.max(0, this.flash - dt * 1.3);
         this.shake = Math.max(0, this.shake - dt * 22);
-        const move = game.over ? 0 : SCROLL * dt;
+        const move = game.over ? 0 : game.road * dt;
         this.street.scroll(move, H);
         moveBits(this, dt, move);
         const sx = Math.round((Math.random() - 0.5) * this.shake), sy = Math.round((Math.random() - 0.5) * this.shake);
         g.setTransform(1, 0, 0, 1, sx, sy);
-        this.street.draw(g);
+        this.roads(game, hz);
+        const fork = game.crossing;
+        if (fork)
+            lurk(this, fork);
         const gate = game.gate;
         if (gate)
             gatePosts(this, gate.y, gate.fade);
@@ -187,6 +213,8 @@ export class Renderer {
         bits(this);
         lights(this, game, hz, py, sx, sy);
         // Alles Leuchtende kommt nach der Dunkelheit
+        if (fork)
+            arrows(this, fork);
         if (gate)
             gateGlow(this, game, gate.y, gate.chosen, gate.fade);
         gems(this, game, list);
@@ -210,6 +238,8 @@ export class Renderer {
         for (const e of list)
             if (e.y > hz - 2)
                 eyes(this, e);
+        if (fork)
+            lurkEyes(this, fork, hz);
         for (const p of this.pops) {
             number(this, p.text, p.x + ox, p.y, p.col);
             p.y -= dt * 16;
@@ -217,6 +247,12 @@ export class Renderer {
         }
         this.pops = this.pops.filter(p => p.life > 0);
         g.setTransform(1, 0, 0, 1, 0, 0);
+        if (this.calm && turn >= 0) {
+            g.globalAlpha = 1 - Math.abs(turn * 2 - 1);
+            g.fillStyle = '#0b0c10';
+            g.fillRect(0, 0, this.W, H);
+            g.globalAlpha = 1;
+        }
         const danger = Math.max(this.flash, game.hearts === 1 && !game.over && mode === 'play' ? 0.22 + Math.sin(this.t * 5) * 0.08 : 0);
         if (danger > 0) {
             g.globalAlpha = Math.min(1, danger * 1.4);

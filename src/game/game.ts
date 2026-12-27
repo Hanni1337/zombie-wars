@@ -9,7 +9,7 @@ import { clamp } from './math.ts';
 import { direct } from './waves.ts';
 import { moveEnemies, hurtEnemy } from './enemies.ts';
 import { moveBullets, explode } from './bullets.ts';
-import { moveCrossing, turning } from './crossing.ts';
+import { moveCrossing, ceasefire } from './crossing.ts';
 import { moveItems, moveGems } from './loot.ts';
 import { price, canBuy, buy, slotAt, moveGate } from './shop.ts';
 import { fireArms, moveArms, newArm } from './weapons.ts';
@@ -141,7 +141,7 @@ export class Game {
         // Die Reihenfolge ist wichtig: erst neue Zombies, dann Waffen und Kugeln, dann laufen und sammeln.
         direct(this, dt);
         moveCrossing(this, dt);
-        if (!turning(this))
+        if (!ceasefire(this))
             fireArms(this, dt);
         moveBullets(this, dt);
         moveArms(this, dt);

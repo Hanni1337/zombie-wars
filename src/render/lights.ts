@@ -16,16 +16,14 @@ export function lights(scene: Renderer, game: Game, hz: number, py: number, sx: 
     lg.globalAlpha = 0.72 + (scene.muzzle > 0 ? 0.12 : 0);
     lg.drawImage(scene.cone, Math.round(game.x + ox) - 85, py - (scene.cone.height - 30) - 6);
   }
-  for (const c of scene.street.chunks)
-    for (const l of c.lamps) {
-      const y = c.y + l.y;
-      if (y < hz - 60 || y > H + 60)
-        continue;
-      if (l.kind === 'lamp')
-        add(scene.lamp, l.x, y + 6, Math.sin(scene.t * 1.7 + l.seed) > 0.93 && !scene.calm ? 0.15 : 0.66);
-      else
-        add(scene.fire, l.x, y, 0.62 + (scene.calm ? 0 : Math.sin(scene.t * 11 + l.seed) * 0.06 + Math.sin(scene.t * 23 + l.seed) * 0.05));
-    }
+  for (const l of scene.lamps()) {
+    if (l.y < hz - 60 || l.y > H + 60)
+      continue;
+    if (l.kind === 'lamp')
+      add(scene.lamp, l.x, l.y + 6, Math.sin(scene.t * 1.7 + l.seed) > 0.93 && !scene.calm ? 0.15 : 0.66);
+    else
+      add(scene.fire, l.x, l.y, 0.62 + (scene.calm ? 0 : Math.sin(scene.t * 11 + l.seed) * 0.06 + Math.sin(scene.t * 23 + l.seed) * 0.05));
+  }
   if (scene.muzzle > 0 && !game.over && !scene.calm)
     add(scene.spark, game.x + ox + 2, py - 28, 0.7);
   for (const r of scene.rings)
