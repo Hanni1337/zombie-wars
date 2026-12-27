@@ -65,7 +65,7 @@ export class Junction {
     for (let y = 0; y < STEM; y += CH)
       g.drawImage(this.branch[1].chunks[0]!.cv, 0, y);
     for (const c of this.street.chunks)
-      g.drawImage(c.cv, 0, Math.round(c.y) - this.y);
+      g.drawImage(c.cv, 0, this.street.top(c) - this.y);
     return cv;
   }
 
@@ -84,9 +84,9 @@ export class Junction {
         g.drawImage(stem, a, 0, b - a, STEM, a - cx, 0, b - a, STEM);
       else
         for (const c of street.chunks) {
-          const from = Math.max(0, this.y - Math.round(c.y));
+          const from = Math.max(0, this.y - street.top(c));
           if (from < CH)
-            g.drawImage(c.cv, a, from, b - a, CH - from, a - cx, Math.round(c.y) + from - this.y, b - a, CH - from);
+            g.drawImage(c.cv, a, from, b - a, CH - from, a - cx, street.top(c) + from - this.y, b - a, CH - from);
         }
       for (const s of order) {
         g.save();

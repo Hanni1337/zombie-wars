@@ -64,14 +64,19 @@ export class Street {
                 this.fill(c);
             }
     }
+    // Ganze Pixel für alle Stücke gemeinsam. Einzeln gerundet klafft zwischen zweien manchmal eine Zeile.
+    top(c: Chunk): number {
+        const first = this.chunks[0]!.y;
+        return Math.round(first) + Math.round(c.y - first);
+    }
     draw(g: CanvasRenderingContext2D) {
         for (const c of this.chunks)
-            g.drawImage(c.cv, -PAD, Math.round(c.y));
+            g.drawImage(c.cv, -PAD, this.top(c));
     }
     // Bleibende Spuren, in Bildschirmkoordinaten
     stain(y: number, draw: (p: Pen, d: number) => void) {
         for (const c of this.chunks)
             if (y > c.y - 30 && y < c.y + CH + 30)
-                draw(new Pen(c.g), -Math.round(c.y));
+                draw(new Pen(c.g), -this.top(c));
     }
 }
