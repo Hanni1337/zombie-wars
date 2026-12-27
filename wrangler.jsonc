@@ -1,0 +1,15 @@
+// Einstellungen für Cloudflare: Spiel und Bestenliste unter einer Adresse.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zombie-wars",
+  "main": "server/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  "d1_databases": [
+    // Die Kennung steht bei Cloudflare neben der Datenbank. Sie ist nicht geheim.
+    { "binding": "SCORES", "database_name": "zombie-wars", "database_id": "b8b42d23-b948-44af-be6e-4d80d71a224b" }
+  ],
+  // Auch von GitHub Pages aus darf das Spiel Ergebnisse schicken.
+  "vars": { "FRIENDS": "https://hanni1337.github.io" },
+  "observability": { "enabled": true }
+}

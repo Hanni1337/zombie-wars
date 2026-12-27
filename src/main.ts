@@ -8,6 +8,7 @@ import { keys, setMute } from './ui/input.ts';
 import { setupInstall } from './ui/install.ts';
 import { layout } from './ui/layout.ts';
 import { keepOffline } from './ui/offline.ts';
+import { catchUp } from './ui/online.ts';
 import { begin, frozen, idle, titleScreen } from './ui/screens.ts';
 import { persist, settle, store } from './ui/storage.ts';
 import { protect } from './ui/trial.ts';
@@ -26,7 +27,7 @@ function frame(now: number): void {
 }
 
 function advance(dt: number): void {
-  if (state === 'title' || state === 'base' || state === 'pick') {
+  if (['title', 'base', 'pick', 'name', 'board'].includes(state)) {
     idle(dt);
     render.draw(game, dt, 'title');
     return;
@@ -63,6 +64,7 @@ setupInstall($('install'));
 keepOffline();
 const refunded = settle();
 titleScreen();
+catchUp();
 
 // Im Claude-Artifact überlebt eine laufende Runde, wenn die Seite aktualisiert wird.
 const hot = (window as any).claude?.hot;

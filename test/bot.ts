@@ -10,6 +10,8 @@ export function seeded(seed: number): () => number {
 
 export interface Run {
   wave: number;
+  score: number;
+  kills: number;
   bosses: number; // besiegte Bosse
   level: number;
   seconds: number;
@@ -66,7 +68,7 @@ export function play(who: string, perks: Record<string, number>, seed: number, {
     }
     while (g.choice) g.choose(Math.floor(pick() * g.choice.options.length));
   }
-  return { wave: g.wave, bosses, level: g.rank, seconds: Math.round(g.time), red, bites, green: g.kept, over: g.over };
+  return { wave: g.wave, score: g.score, kills: g.kills, bosses, level: g.rank, seconds: Math.round(g.time), red, bites, green: g.kept, over: g.over };
 }
 
 export const median = (list: number[]): number => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;

@@ -142,12 +142,30 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
 .hero[aria-checked=true] b{color:#fff4dc}
 .hero[aria-checked=false]{border-color:#3a4347}
 .hero[aria-checked=false]>img{opacity:.6}
+#name,#board{justify-content:center;gap:14px;padding:16px 14px;background:#0e1113e6}
+#name{justify-content:flex-start;padding-top:9vh}
+#name h2,#board h2{font-size:min(15vw,9.5vh,72px)}
+#n-form{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:340px}
+/* 16 Pixel und mehr, sonst zoomt das iPhone beim Antippen. Die Seite verbietet Markieren, das Feld braucht es zum Tippen. */
+#n-input{width:100%;font:inherit;font-size:32px;text-align:center;color:#fff4dc;background:#12171a;border:3px solid #5b6468;border-radius:0;padding:8px 12px;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+#n-input:focus{outline:none;border-color:var(--bone)}
+#n-problem{min-height:1.2em;color:#ff8a7c}
+#name small{font-size:18px;line-height:1.2;max-width:17em;color:#b9c4bf}
+#o-who{color:#fff4dc}
+#o-note:empty,#r-rank:empty{display:none}
+#ranks{list-style:none;margin:0;padding:0;width:100%;max-width:400px;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;text-align:left}
+#ranks li{display:grid;grid-template-columns:2.1em 1fr auto 4.2em;gap:8px;align-items:baseline;padding:5px 10px 5px 4px;border-bottom:1px solid #2a3034}
+#ranks span:nth-child(1){text-align:right;color:#b9c4bf}
+#ranks span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff4dc}
+#ranks span:nth-child(3){font-size:17px;color:#b9c4bf}
+#ranks span:nth-child(4){text-align:right}
+#ranks .me{background:#5a1a20}
 @media (max-height:620px){.hero>img{height:62px}.hero{padding-top:4px;padding-bottom:4px}}
 </style>
 <section id="title" class="sheet">
   <h1>Nebelstadt</h1>
   <p id="t-best"></p>
-  <div class="foot"><button id="go" class="main">Spielen</button><div class="row"><button data-base>Unterschlupf <img data-gem="green" class="gem" alt="Grüne Kristalle"> <span id="t-green">0</span></button><button data-mute>Ton ist an</button><button data-full hidden>Vollbild</button><button id="install" hidden>Als App installieren</button></div></div>
+  <div class="foot"><button id="go" class="main">Spielen</button><div class="row"><button data-board>Bestenliste</button><button data-base>Unterschlupf <img data-gem="green" class="gem" alt="Grüne Kristalle"> <span id="t-green">0</span></button><button data-mute>Ton ist an</button><button data-full hidden>Vollbild</button><button id="install" hidden>Als App installieren</button></div></div>
 </section>
 <section id="pause" class="sheet" hidden>
   <h2>Pause</h2>
@@ -156,12 +174,12 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
 </section>
 <section id="over" class="sheet" hidden>
   <h2>Gefressen</h2>
-  <div><div id="r-score">0</div><p id="r-best"></p></div>
+  <div><div id="r-score">0</div><p id="r-best"></p><p id="r-rank" aria-live="polite"></p></div>
   <dl><div><dt>Welle</dt><dd id="r-wave">0</dd></div><div><dt>Zombies</dt><dd id="r-kills">0</dd></div><div><dt>Bosse</dt><dd id="r-boss">0</dd></div></dl>
   <p id="r-loot"><img data-gem="green" class="gem" alt="Grüne Kristalle"> <span><span id="r-green">+0</span><span id="r-lost"></span></span><small id="r-have"></small></p>
   <button id="r-base" class="main" data-base>Verbessern</button>
   <button id="again" class="main">Nochmal</button>
-  <div class="row"><button id="r-base2" data-base>Unterschlupf</button><button id="home">Zum Titel</button></div>
+  <div class="row"><button id="r-base2" data-base>Unterschlupf</button><button data-board>Bestenliste</button><button id="home">Zum Titel</button></div>
 </section>
 <section id="shop" class="sheet" hidden>
   <h2>Schwarzmarkt</h2>
@@ -186,6 +204,22 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
   <div id="perks" class="wares"></div>
   <p>Gilt ab der nächsten Runde, für immer.</p>
   <div class="row"><button id="b-go" class="main">Spielen</button><button id="back">Zurück</button></div>
+</section>
+<section id="name" class="sheet" hidden>
+  <h2>Wie heißt du?</h2>
+  <form id="n-form">
+    <input id="n-input" aria-label="Dein Name" aria-describedby="n-problem" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+    <p id="n-problem" role="alert"></p>
+    <small>Nimm einen Spitznamen. Er steht mit deinen Punkten für alle sichtbar in der Bestenliste.</small>
+    <div class="row"><button class="main">Weiter</button><button id="n-back" type="button">Zurück</button></div>
+  </form>
+</section>
+<section id="board" class="sheet" hidden>
+  <h2>Bestenliste</h2>
+  <p id="o-note" aria-live="polite"></p>
+  <ol id="ranks"></ol>
+  <p>Du spielst als <span id="o-who"></span></p>
+  <div class="row"><button id="o-back" class="main">Zurück</button><button id="o-name">Name ändern</button></div>
 </section>
 </main>
 <noscript>Das Spiel braucht JavaScript.</noscript>
