@@ -27,12 +27,15 @@ export const WEAPONS = {
   axe: {
     name: 'Axt', text: 'Trifft alles vor dir', starter: true, dmg: 34, every: 0.45, reach: 0.15, focus: 1,
     half: 35, bossPush: 5, // halbe Breite des Hiebs, so weit stößt jeder Hieb einen Boss zurück
+    wider: 0.2, longer: 0.2, // Zuschlag pro Stufe: Breite (Weiter Hieb und Streuung), Reichweite (Doppellauf)
+    whirlEvery: 4, rageKills: 10, rageTime: 3, // Wirbelwind bei jedem wievielten Hieb, Kills für den Blutrausch, seine Sekunden
     special: { name: 'Weiter Hieb', effect: '20 % breiter' },
     perks: [{ id: 'whirl', name: 'Wirbelwind', effect: 'Jeder 4. Hieb rundum, doppelt so weit' }, { id: 'rage', name: 'Blutrausch', effect: '10 Kills geben 3 Sekunden doppeltes Tempo' }],
   },
   shotgun: {
     name: 'Schrotflinte', text: 'Kugelhagel auf kurze Distanz', starter: true, dmg: 22, every: 0.55, reach: 0.4, focus: 6,
     pellets: 7, cone: 30, far: 0.5, pierce: 1, // Kugeln, Winkel in Grad, Anteil des Schadens am Ende der Reichweite, Zombies dahinter
+    more: 2, multi: 3, // zusätzliche Kugeln pro Stufe: Mehr Schrot, Doppellauf
     special: { name: 'Mehr Schrot', effect: '+2 Kugeln' },
     perks: [{ id: 'dragon', name: 'Drachenatem', effect: 'Setzt Zombies in Brand' }, { id: 'recoil', name: 'Rückstoß', effect: 'Wirft nahe Zombies in die Horde zurück' }],
   },
@@ -50,7 +53,7 @@ export const WEAPONS = {
   },
   grenade: {
     name: 'Granatwerfer', text: 'Große Explosion weit vorn', starter: false, dmg: 45, every: 2.2, reach: 1, focus: 0,
-    blast: 28, air: 0.7, // Radius, Flugzeit
+    blast: 28, air: 0.7, bigger: 0.2, // Radius, Flugzeit, Zuschlag auf den Radius pro Stufe Mehr Sprengstoff
     special: { name: 'Mehr Sprengstoff', effect: 'Explosion 20 % größer' },
     perks: [{ id: 'cluster', name: 'Streubombe', effect: 'Zerfällt in 3 kleine Granaten' }, { id: 'wave', name: 'Druckwelle', effect: 'Wirft Überlebende zurück' }],
   },
@@ -62,6 +65,7 @@ export const WEAPONS = {
   },
   drone: {
     name: 'Drohne', text: 'Zielt selbst auf den stärksten Zombie', starter: false, dmg: 18, every: 0.4, reach: 0.75, focus: 0,
+    hunter: 0.2, // Bossjäger: Zuschlag pro Stufe gegen Bosse
     special: { name: 'Bossjäger', effect: '20 % mehr Schaden an Bossen' },
     perks: [{ id: 'swarm', name: 'Schwarm', effect: 'Eine zweite Drohne' }, { id: 'collect', name: 'Sammler', effect: 'Holt auch rote Kristalle' }],
   },

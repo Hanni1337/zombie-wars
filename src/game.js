@@ -87,7 +87,7 @@ export class Game {
     level(id) { return this.levels[id] ?? 0; }
     // Laden und Unterschlupf wirken auf alle Waffen gleich.
     get power() { return (1 + LOOT.damageStep * this.level('damage')) * Math.pow(1 + SHELTER.perkDamage, this.perk('damage')); }
-    get haste() { return Math.pow(0.85, this.level('rate')) / (1 + SHELTER.perkRate * this.perk('rate')); }
+    get haste() { return Math.pow(LOOT.rateStep, this.level('rate')) / (1 + SHELTER.perkRate * this.perk('rate')); }
     get dropProgress() { return clamp((this.kills - this.lastDrop) / (this.nextDrop - this.lastDrop), 0, 1); }
     // Grüne Kristalle, die beim Scheitern auf dem Spiel stehen, und was davon übrig bliebe
     get risk() { return this.green - this.safe; }
@@ -271,7 +271,7 @@ export class Game {
     // Jedes verlorene Viertel zahlt aus, das letzte am meisten. look zeigt, wie viele schon weg sind.
     crystalPay(e) {
         while (e.look < 4 && e.hp <= e.max * (1 - (e.look + 1) / 4)) {
-            const n = Math.round(ZOMBIES.crystalGreen[e.look] * (1 + ZOMBIES.crystalGreenGrow * (this.crystalCount - 1)) * (1 + 0.2 * this.perk('luck')));
+            const n = Math.round(ZOMBIES.crystalGreen[e.look] * (1 + ZOMBIES.crystalGreenGrow * (this.crystalCount - 1)) * (1 + SHELTER.perkLuck * this.perk('luck')));
             for (let i = 0; i < n; i++)
                 this.gem('green', e.x + (this.rnd() - 0.5) * 14, e.y + 3 - this.rnd() * 6);
             e.look++;
@@ -334,14 +334,14 @@ export class Game {
             const n = this.bossCount - 1;
             for (let i = BOSSES.bossRed + BOSSES.bossRedGrow * n; i > 0; i--)
                 this.gem('red', e.x + (this.rnd() - 0.5) * 70, e.y - this.rnd() * 34);
-            for (let i = Math.round((BOSSES.bossGreen + BOSSES.bossGreenGrow * n) * (1 + 0.2 * this.perk('luck'))); i > 0; i--)
+            for (let i = Math.round((BOSSES.bossGreen + BOSSES.bossGreenGrow * n) * (1 + SHELTER.perkLuck * this.perk('luck'))); i > 0; i--)
                 this.gem('green', e.x + (this.rnd() - 0.5) * 50, e.y - this.rnd() * 30);
             // Was noch auf der Straße liegt, fliegt zur Belohnung ganz von selbst zu dir.
             for (const c of this.gems)
                 c.fly = Math.max(c.fly, 0.001);
             return;
         }
-        if (this.rnd() < LOOT.gemGreen[e.kind] * (1 + 0.2 * this.perk('luck')))
+        if (this.rnd() < LOOT.gemGreen[e.kind] * (1 + SHELTER.perkLuck * this.perk('luck')))
             this.gem('green', e.x, e.y);
         else if (this.rnd() < LOOT.gemRed[e.kind])
             this.gem('red', e.x, e.y);
@@ -357,7 +357,7 @@ export class Game {
         this.gems.push({ kind, n: 1, x: clamp(x + (this.rnd() - 0.5) * 8, ROAD_L + 4, ROAD_R - 4), y: Math.max(y - this.rnd() * 5, this.horizon + 6), age: this.rnd(), fly: 0 });
     }
     moveGems(dt) {
-        const tx = this.x, ty = this.py - 9, reach = LOOT.gemPull * (1 + 0.35 * this.perk('magnet'));
+        const tx = this.x, ty = this.py - 9, reach = LOOT.gemPull * (1 + SHELTER.perkMagnet * this.perk('magnet'));
         this.gems = this.gems.filter(c => {
             c.age += dt;
             const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
@@ -400,7 +400,7 @@ export class Game {
     }
     price(id) {
         const u = UPGRADES.find(o => o.id === id), step = id === 'heal' ? this.bossCount - 1 : this.level(id);
-        return Math.round(u.price * (1 + LOOT.priceGrow * step) * (1 - 0.08 * this.perk('haggle')));
+        return Math.round(u.price * (1 + LOOT.priceGrow * step) * (1 - SHELTER.perkHaggle * this.perk('haggle')));
     }
     // 'sold': hier schon gekauft, 'full': mehr geht nicht, 'poor': zu wenig rote Kristalle, 'ok': kaufbar
     canBuy(id) { return this.sold.includes(id) ? 'sold' : !this.pool().some(u => u.id === id) ? 'full' : this.red < this.price(id) ? 'poor' : 'ok'; }
@@ -435,7 +435,7 @@ export class Game {
         if (id === 'heal')
             this.hearts = Math.min(this.maxHearts, this.hearts + 1);
         else if (id === 'bounty')
-            this.score += 250;
+            this.score += LOOT.bounty;
         else
             this.levels[id] = this.level(id) + 1;
     }

@@ -120,7 +120,7 @@ export function spreadFire(g: Host, dead: Enemy): void {
       ignite(e, WEAPONS.flame.burn, dead.heat ?? 0, true);
 }
 
-const pellets = (g: Host, a: Arm) => WEAPONS.shotgun.pellets + 2 * a.special + 3 * g.level('multi');
+const pellets = (g: Host, a: Arm) => WEAPONS.shotgun.pellets + WEAPONS.shotgun.more * a.special + WEAPONS.shotgun.multi * g.level('multi');
 
 function bullet(g: Host, x: number, deg: number, more: object): void {
   const a = deg * Math.PI / 180;
@@ -142,9 +142,9 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
   },
 
   axe(g, a, dmg) {
-    const W = WEAPONS.axe, spin = a.perk === 'whirl' && a.count % 4 === 3;
-    const reach = reachOf(g, 'axe') * (1 + 0.2 * g.level('multi')) * (spin ? 2 : 1);
-    const half = W.half * (1 + 0.2 * a.special + 0.2 * g.level('spread')) * (spin ? 1.7 : 1);
+    const W = WEAPONS.axe, spin = a.perk === 'whirl' && a.count % W.whirlEvery === W.whirlEvery - 1;
+    const reach = reachOf(g, 'axe') * (1 + W.longer * g.level('multi')) * (spin ? 2 : 1);
+    const half = W.half * (1 + W.wider * a.special + W.wider * g.level('spread')) * (spin ? 1.7 : 1);
     const blast = g.level('blast');
     let hits = 0;
     for (const e of [...g.enemies]) {
@@ -153,9 +153,9 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
       g.hurtEnemy(e, dmg, e.x, mid(e));
       if (blast > 0) g.explode(e.x, mid(e), 12 + blast * 6, e, dmg);
       if (e.hp <= 0) {
-        if (a.perk === 'rage' && a.rage <= 0 && ++a.kills >= 10) {
+        if (a.perk === 'rage' && a.rage <= 0 && ++a.kills >= W.rageKills) {
           a.kills = 0;
-          a.rage = 3;
+          a.rage = W.rageTime;
           g.events.push({ t: 'rage' });
         }
       } else if (e.kind === 'boss') e.y = Math.max(g.horizon + 20, e.y - W.bossPush);
@@ -226,7 +226,7 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
       const c = far[Math.floor(g.rnd() * far.length)]!, n = far.reduce((s, e) => s + (Math.hypot(e.x - c.x, e.y - c.y) < W.blast ? 1 : 0), 0) + (c.kind === 'boss' ? 6 : 0);
       if (n > most) { most = n; aim = c; }
     }
-    lob(g, g.x, g.py - 22, aim.x, aim.y + 5, W.air, W.blast * (1 + 0.2 * a.special), dmg, a.perk === 'cluster', a.perk === 'wave');
+    lob(g, g.x, g.py - 22, aim.x, aim.y + 5, W.air, W.blast * (1 + W.bigger * a.special), dmg, a.perk === 'cluster', a.perk === 'wave');
     g.events.push({ t: 'lob' });
     return true;
   },
@@ -251,7 +251,7 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
       if (!aim) continue;
       if (aim.kind !== 'boss') taken.add(aim);
       g.events.push({ t: 'beam', x, y, x1: aim.x, y1: mid(aim) });
-      g.hurtEnemy(aim, dmg * (aim.kind === 'boss' ? 1 + 0.2 * a.special : 1), aim.x, mid(aim));
+      g.hurtEnemy(aim, dmg * (aim.kind === 'boss' ? 1 + WEAPONS.drone.hunter * a.special : 1), aim.x, mid(aim));
       fired = true;
     }
     return fired;

@@ -3,6 +3,9 @@ export const SHELTER = {
   greenLoss: 0.5, // so viel der ungesicherten grünen geht beim Scheitern verloren, ein Boss sichert sie
   perkDamage: 0.4, // Schweres Kaliber: Zuschlag pro Stufe, dauerhaft, jede baut auf der vorigen auf
   perkRate: 0.1, // Abzugsfinger: Zuschlag pro Stufe, dauerhaft
+  perkMagnet: 0.35, // Magnet: Zuschlag auf den Sammelradius pro Stufe
+  perkLuck: 0.2, // Spürnase: Zuschlag auf grüne Kristalle pro Stufe
+  perkHaggle: 0.08, // Feilscher: Nachlass im Laden pro Stufe
 };
 
 // Dauerhaft, bezahlt mit grünen Kristallen im Unterschlupf. costs: Preis je Stufe.

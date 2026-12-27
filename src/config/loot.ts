@@ -19,7 +19,11 @@ export const LOOT = {
   priceGrow: 0.8, // Aufschlag pro Stufe, die man schon hat
   bossGate: false, // true: nach dem Laden kommen zusätzlich noch drei Gratis-Tore
   gateSpeed: 46,
+
+  // ---- Upgrades ----
   damageStep: 0.5, // Kaliber: Zuschlag pro Stufe, gilt für die Runde
+  rateStep: 0.85, // Schnellfeuer: So viel der Wartezeit zwischen zwei Angriffen bleibt pro Stufe
+  bounty: 250, // Kopfgeld: Punkte
 };
 
 export interface Upgrade {
