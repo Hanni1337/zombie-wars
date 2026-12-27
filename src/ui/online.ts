@@ -1,4 +1,5 @@
 // Verbindung zur Bestenliste. Ohne Netz geht nichts verloren: Das beste Ergebnis wartet auf dem Gerät.
+import { FEATURES } from '../config/features.ts';
 import type { Board, Message, Refusal, Run } from '../online/types.ts';
 import { persist, store } from './storage.ts';
 import { trialWave } from './trial.ts';
@@ -42,7 +43,7 @@ export async function sync(): Promise<Board | Refusal | null> {
 // Nach einer Runde: abschicken und den Platz melden.
 let round = 0;
 export async function deliver(run: Run, tell: (text: string) => void): Promise<void> {
-  if (trialWave)
+  if (trialWave || !FEATURES.online)
     return tell('');
   if (!store.pending || run.score > store.pending.score)
     store.pending = run;
