@@ -6,11 +6,13 @@ import type { Renderer } from './render.ts';
 export function enemy(scene: Renderer, e: Enemy) {
   // Der Kristallzombie wird dauernd getroffen und blitzt nur ab und zu auf, sonst sähe man ihn nie.
   const lit = e.flash > 0.04 && (e.kind !== 'crystal' || (!scene.calm && scene.t * 4 % 1 < 0.15));
-  const L = scene.spr[e.kind][e.look]!, set = lit ? L.white : L.frames, s = set[Math.floor(e.phase) % 4];
+  const L = scene.spr[e.chase ? 'behind' : e.kind][e.look]!, set = lit ? L.white : L.frames, s = set[Math.floor(e.phase) % 4];
   scene.g.drawImage(s, Math.round(e.x + scene.ox - s.width / 2), Math.round(e.y) - s.height + 2);
 }
 
 export function eyes(scene: Renderer, e: Enemy) {
+  if (e.chase)
+    return;
   const L = scene.spr[e.kind][e.look]!, big = e.kind === 'boss', bob = Math.floor(e.phase) % 2;
   scene.g.fillStyle = L.eye;
   for (const [dx, dy] of L.eyes)

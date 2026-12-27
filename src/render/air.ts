@@ -1,5 +1,5 @@
 // Licht, Himmel und Nebel der aktuellen Welle, mit weichem Übergang zur nächsten.
-import { FADE, SPREAD } from '../config/scenery.ts';
+import { FADE, SPREAD, TITLE } from '../config/scenery.ts';
 import type { Look } from '../config/scenery.ts';
 import { lookAt } from '../game/scenery.ts';
 import type { Game } from '../game/game.ts';
@@ -31,7 +31,7 @@ export class Air {
   }
   // cut: ohne Übergang, zu Beginn einer Runde
   follow(game: Game, dt: number, cut: boolean, title: boolean) {
-    const look = lookAt(title ? 5 : game.wave);
+    const look = lookAt(title ? TITLE : game.wave);
     if (look !== this.now.look) {
       this.before = this.now;
       this.now = this.make(look);

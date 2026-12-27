@@ -23,7 +23,7 @@ export function splash(scene: Renderer, x: number, y: number, n: number, v: numb
 export function pool(scene: Renderer, x: number, y: number, r: number, kind: EnemyKind) {
   const X = x + scene.ox, R = Math.random, blobs = Array.from({ length: 7 }, (): [number, number, number] => [(R() - 0.5) * r * 1.9, (R() - 0.5) * r * 0.9, r * (0.2 + R() * 0.35)]);
   const bones = Array.from({ length: kind === 'boss' ? 14 : 4 }, (): [number, number, boolean] => [(R() - 0.5) * r * 1.6, (R() - 0.5) * r * 0.8, R() < 0.5]);
-  scene.street.stain(y, (p: Pen, d: number) => {
+  scene.stain(y, (p: Pen, d: number) => {
     p.e(X, y + d, r, r * 0.5, '#5a0d14');
     for (const [bx, by, br] of blobs)
       p.e(X + bx, y + d + by, br, br * 0.7, '#6d1018');
@@ -42,7 +42,9 @@ export function moveBits(scene: Renderer, dt: number, scroll: number) {
     if (b.z <= 0) {
       b.life = 0;
       const X = b.x + scene.ox, r = Math.random();
-      scene.street.stain(b.y, (p: Pen, d: number) => { p.r(X, b.y + d, b.size + (r < 0.4 ? 1 : 0), b.size, r < 0.5 ? '#6d1018' : '#5a0d14'); });
+      if (b.dry && r < 0.6)
+        continue;
+      scene.stain(b.y, (p: Pen, d: number) => { p.r(X, b.y + d, b.size + (r < 0.4 ? 1 : 0), b.size, b.dry ? b.col : r < 0.5 ? '#6d1018' : '#5a0d14'); });
     }
   }
   scene.bits = scene.bits.filter(b => b.life > 0);
@@ -104,7 +106,7 @@ export function arsenal(scene: Renderer, game: Game, py: number, dt: number) {
       const u = i / steps;
       if (u > head)
         break;
-      const age = head - u, a = (from + wide * u) * s.side, sx = Math.sin(a) * s.half, sy = Math.cos(a) * s.reach * 0.95;
+      const age = head - u, a = (from + wide * u) * s.side, u0 = Math.sin(a) * s.half, v0 = Math.cos(a) * s.reach * 0.95, sx = s.turn ? s.turn * v0 : u0, sy = s.turn ? u0 : v0;
       if (age > 0.75 || (s.spin && sy < -16))
         continue;
       for (const [r, w] of [[1, 3], [0.88, 3], [0.74, 2]] as const) {
@@ -163,6 +165,15 @@ export function bullets(scene: Renderer, game: Game) {
 // Mündungsfeuer
 export function muzzleFlash(scene: Renderer, game: Game, py: number) {
   const { g, ox } = scene;
+  if (game.aim) {
+    const X = Math.round(game.x + ox) + game.aim * 14, Y = py - 9;
+    g.fillStyle = '#ffd58a';
+    g.fillRect(X - 2, Y - 2, 5, 5);
+    g.fillRect(X + game.aim * 3 - 1, Y - 1, 4, 2);
+    g.fillStyle = '#fffbe8';
+    g.fillRect(X - 1, Y - 1, 3, 2);
+    return;
+  }
   const X = Math.round(game.x + ox) + 2, Y = py - 27;
   g.fillStyle = '#ffd58a';
   g.fillRect(X - 2, Y - 1, 6, 3);

@@ -17,6 +17,7 @@ export interface Look {
   skyline?: number; // noch vor der Stadt: So groß steht sie in der Ferne
 }
 
+export const TITLE = 5; // Anblick hinter dem Titel: der aus dieser Welle
 export const FADE = 3; // Sekunden für den Übergang
 export const SPREAD = 0.09; // so schnell greift das Feuer um sich, Anteil der Häuser pro Sekunde
 
