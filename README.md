@@ -36,7 +36,7 @@ npm run dev
 | `index.html` | Seite, Menüs und Anzeige |
 | `src/main.js` | Verbindet Logik, Bild, Ton und Bedienung |
 | `src/config/` | Alle Balancing-Werte, eine Datei pro Spielbereich |
-| `src/game/` | Spiellogik ohne Grafik und Ton. `types.ts` beschreibt alle Daten und Ereignisse |
+| `src/game/` | Spiellogik ohne Grafik und Ton. `game.ts` hält den Spielstand, `types.ts` beschreibt alle Daten und Ereignisse, der Rest ist nach Thema getrennt: Wellen, Zombies, Bosse, Kristallzombie, Kugeln, Waffen, Beute, Laden, Level |
 | `src/render/` | Zeichnen |
 | `src/ui/` | Menüs und Bedienung |
 | `src/audio.js` | Musik und Geräusche, im Browser erzeugt |

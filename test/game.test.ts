@@ -8,7 +8,12 @@ import { BOSSES } from '../src/config/bosses.ts';
 import { LEVELS, WEAPONS } from '../src/config/weapons.ts';
 import { LOOT, UPGRADES } from '../src/config/loot.ts';
 import { Game, rescued } from '../src/game/game.ts';
+import { spawnBoss } from '../src/game/bosses.ts';
+import { spawnCrystal } from '../src/game/crystal.ts';
+import { bite } from '../src/game/enemies.ts';
 import { xpFor } from '../src/game/levels.ts';
+import { available, openGate } from '../src/game/shop.ts';
+import { spawn } from '../src/game/waves.ts';
 import { newArm } from '../src/game/weapons.ts';
 import type { WeaponId } from '../src/game/weapons.ts';
 import { play, seeded } from './bot.ts';
@@ -51,8 +56,8 @@ test('Wer dreimal gebissen wird, scheitert', () => {
   const g = start();
   for (let i = 0; i < PLAYER.hearts; i++) {
     assert.equal(g.over, false);
-    g.spawn('walker');
-    g.bite(g.enemies.at(-1)!);
+    spawn(g, 'walker');
+    bite(g, g.enemies.at(-1)!);
   }
   assert.equal(g.over, true);
   assert.ok(g.events.some(e => e.t === 'over'));
@@ -62,7 +67,7 @@ test('Ein Zombie, der daneben ankommt, kann nicht mehr von der Seite beißen', (
   const g = start();
   g.arms = [];
   g.lull = 99;
-  g.spawn('walker', 40);
+  spawn(g, 'walker', 40);
   g.enemies[0]!.y = g.py - 12;
   for (let i = 0; i < 120; i++) {
     g.target = 45;
@@ -110,7 +115,7 @@ test('Ungesicherte grüne Kristalle: Beim Scheitern bleibt die Hälfte, ein Boss
   g.safe = 3;
   assert.equal(g.risk, 7);
   assert.equal(g.kept, 3 + rescued(7));
-  g.spawnBoss();
+  spawnBoss(g);
   g.hurtEnemy(g.boss!, g.boss!.hp, 95, 100);
   assert.equal(g.risk, 0);
 });
@@ -127,7 +132,7 @@ test('Kristallzombie: kommt in jeder zweiten Welle, steht still und verschwindet
   quiet.arms = [];
   quiet.lull = 99;
   quiet.wave = 2;
-  quiet.spawnCrystal();
+  spawnCrystal(quiet);
   run(quiet, ZOMBIES.crystalStay + 10);
   assert.equal(quiet.crystal, null);
   assert.equal(quiet.gems.length, 0, 'ohne Treffer keine Beute');
@@ -163,8 +168,8 @@ test('Laden, Kisten und Tore bieten nichts an, das schon voll ausgebaut ist', ()
   const g = start();
   for (const u of UPGRADES) g.levels[u.id] = u.max;
   g.hearts = g.maxHearts;
-  assert.ok(g.pool().every(u => u.max === Infinity && u.id !== 'heal'));
-  g.openGate();
+  assert.ok(available(g).every(u => u.max === Infinity && u.id !== 'heal'));
+  openGate(g);
   assert.equal(g.gate!.options.length, 3);
 });
 

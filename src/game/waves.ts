@@ -1,0 +1,122 @@
+// Regie einer Runde: Wellen, Horden und wann Boss, Laden und Kristallzombie dran sind.
+import { ROAD_L, ROAD_R } from '../config/world.ts';
+import { WAVES } from '../config/waves.ts';
+import { ZOMBIES } from '../config/zombies.ts';
+import { BOSSES } from '../config/bosses.ts';
+import { LOOT } from '../config/loot.ts';
+import { clamp } from './math.ts';
+import { spawnBoss } from './bosses.ts';
+import { spawnCrystal } from './crystal.ts';
+import { openShop, openGate } from './shop.ts';
+import type { Game } from './game.ts';
+
+export function direct(g: Game, dt: number) {
+  if (g.kills >= g.nextDrop) {
+    g.carriers++;
+    g.dropCount++;
+    g.lastDrop = g.nextDrop;
+    g.nextDrop += LOOT.dropStep + LOOT.dropStepGrow * g.dropCount;
+  }
+  if (g.crystalIn >= 0) {
+    g.crystalIn -= dt;
+    if (g.crystalIn < 0)
+      spawnCrystal(g);
+  }
+  if (g.shopIn >= 0) {
+    g.shopIn -= dt;
+    if (g.shopIn < 0)
+      openShop(g);
+    return;
+  }
+  if (g.owed > 0 && !g.gate && !g.boss && g.warnIn < 0) {
+    g.owed--;
+    openGate(g);
+  }
+  if (g.warnIn >= 0) {
+    g.warnIn -= dt;
+    if (g.warnIn < 0)
+      spawnBoss(g);
+    return;
+  }
+  g.spawnIn -= dt;
+  if (g.boss) {
+    if (g.spawnIn <= 0) {
+      const n = 4 + g.bossCount * 2;
+      horde(g, n);
+      g.spawnIn = n / (flow(g) * BOSSES.bossFlow);
+    }
+    return;
+  }
+  if (g.left > 0) {
+    if (g.spawnIn <= 0) {
+      const size = Math.min(WAVES.packMax, WAVES.pack + g.wave * WAVES.packGrow);
+      const pack = Math.min(g.left, Math.round(size * (0.7 + g.rnd() * 0.6)));
+      horde(g, pack);
+      g.left -= pack;
+      // Vor den Toren etwas Luft lassen, damit man in Ruhe wählen kann.
+      g.spawnIn = pack / flow(g) * (g.gate ? 1.4 : 1);
+    }
+    return;
+  }
+  g.lull -= dt;
+  if (g.enemies.length > 2 && g.lull > -5)
+    return;
+  if (g.lull > 0)
+    return;
+  if (g.wave > 0 && g.wave % BOSSES.bossEvery === 0 && g.bossCount < g.wave / BOSSES.bossEvery) {
+    if (g.gate || g.crystal || g.crystalIn >= 0)
+      return;
+    g.warnIn = 2.2;
+    g.events.push({ t: 'warn', n: g.bossCount + 1 });
+    return;
+  }
+  g.wave++;
+  g.left = WAVES.waveSize + WAVES.waveSizeGrow * g.wave;
+  g.lull = 1.2;
+  g.spawnIn = 0.6;
+  if (g.wave % ZOMBIES.crystalEvery === 0 && !g.crystal)
+    g.crystalIn = ZOMBIES.crystalAt;
+  g.events.push({ t: 'wave', n: g.wave });
+}
+
+// Wie viel ein Zombie in dieser Welle aushält, verglichen mit der ersten.
+export function toughness(g: Game) {
+  const steps = WAVES.hpSteps, over = g.wave - steps.length;
+  return over <= 0 ? steps[Math.max(0, g.wave - 1)]! : steps.at(-1)! * Math.pow(WAVES.hpGrow, over);
+}
+
+export function flow(g: Game) {
+  return Math.min(WAVES.flowMax, WAVES.flow + (g.wave - 1) * WAVES.flowGrow);
+}
+
+// Ein Schub: ein unordentlicher Haufen, mal schmal und dicht, mal über die ganze Straße.
+export function horde(g: Game, n: number) {
+  const room = ROAD_R - ROAD_L - 16, wide = Math.min(room, Math.max(44, room * (0.35 + g.rnd() * 0.75)));
+  const from = ROAD_L + 8 + g.rnd() * (room - wide), perRow = Math.max(3, Math.floor(wide / 13));
+  const fast = g.wave >= 2 ? Math.min(0.3, 0.06 + g.wave * 0.02) : 0;
+  for (let i = 0; i < n && g.enemies.length < WAVES.crowd; i++) {
+    const col = i % perRow, row = Math.floor(i / perRow);
+    const x = from + (col + 0.5 + (row % 2 ? 0.25 : -0.25)) * (wide / perRow) + (g.rnd() - 0.5) * 7;
+    // Träger laufen vorn mit, damit man sie früh sieht.
+    const carrier = g.carriers > 0 && i === Math.floor(perRow / 2);
+    if (carrier) {
+      g.carriers--;
+      g.events.push({ t: 'carrier' });
+    }
+    spawn(g, carrier ? 'carrier' : g.rnd() < fast ? 'runner' : 'walker', x, row);
+  }
+}
+
+export function spawn(g: Game, kind: 'walker' | 'runner' | 'carrier', x = ROAD_L + 10 + g.rnd() * (ROAD_R - ROAD_L - 20), row = 0) {
+  const w = g.wave - 1;
+  const base = kind === 'runner' ? ZOMBIES.runnerHp : ZOMBIES.walkerHp;
+  let hp = Math.round(base * toughness(g));
+  if (kind === 'carrier')
+    hp = hp * ZOMBIES.carrierHp + ZOMBIES.carrierExtra;
+  g.enemies.push({
+    kind, hp, max: hp, half: kind === 'runner' ? 5 : 6.5, tall: kind === 'runner' ? 15 : 19,
+    x: clamp(x, ROAD_L + 7, ROAD_R - 7), y: g.horizon + 4 - row * 10 - g.rnd() * 8,
+    speed: (kind === 'runner' ? ZOMBIES.runnerSpeed : ZOMBIES.walkerSpeed) * (1 + w * WAVES.speedGrow) * (0.88 + g.rnd() * 0.24),
+    look: kind === 'carrier' ? 0 : Math.floor(g.rnd() * 4), phase: g.rnd() * 6, flash: 0, push: 0, shove: 0, past: false,
+  });
+}
