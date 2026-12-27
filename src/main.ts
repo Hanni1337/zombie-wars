@@ -9,6 +9,7 @@ import { setupInstall } from './ui/install.ts';
 import { layout } from './ui/layout.ts';
 import { keepOffline } from './ui/offline.ts';
 import { begin, frozen, idle, titleScreen } from './ui/screens.ts';
+import { setupStats } from './ui/stats.ts';
 import { persist, settle, store } from './ui/storage.ts';
 import { protect } from './ui/trial.ts';
 
@@ -61,6 +62,7 @@ layout();
 setMute(store.muted);
 setupInstall($('install'));
 keepOffline();
+setupStats();
 const refunded = settle();
 titleScreen();
 

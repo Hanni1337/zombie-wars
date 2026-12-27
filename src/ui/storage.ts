@@ -8,6 +8,7 @@ interface Store {
   best: number;
   bestWave: number;
   muted: boolean;
+  stats?: boolean; // Google Analytics erlaubt? Fehlt, solange niemand geantwortet hat
   played: boolean;
   green: number; // sichere grüne Kristalle
   risk: number; // ungesicherte aus der laufenden Runde
