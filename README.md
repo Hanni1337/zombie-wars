@@ -2,7 +2,7 @@
 
 Düsterer Pixel-Art-Shooter fürs Handy, der im Browser läuft. Du schiebst deine Figur mit dem Finger nach links und rechts, sie feuert von selbst, und die Zombies kommen auf dich zu.
 
-**Stand:** drei Figuren, acht Waffen mit Power-ups und Perks, Zombie-Horden, Power-ups zum Einsammeln, Bosse, Laden nach jedem Boss (rote Kristalle), dauerhafte Verbesserungen im Unterschlupf (grüne Kristalle), Kristallzombies in jeder zweiten Welle, eine Spielwelt vom Sonnenuntergang in der Ödnis bis zur brennenden Stadt, Kreuzungen mit Kamerafahrt, Synth-Musik und lokaler Rekord. Der Titel im Spiel lautet vorerst „Nebelstadt“.
+**Stand:** drei Figuren, acht Waffen mit Power-ups und Perks, Zombie-Horden, Power-ups zum Einsammeln, Bosse, Laden nach jedem Boss (rote Kristalle), dauerhafte Verbesserungen im Unterschlupf (grüne Kristalle), Kristallzombies in jeder zweiten Welle, eine Spielwelt vom Sonnenuntergang in der Ödnis bis zur brennenden Stadt, Kreuzungen mit Kamerafahrt, Synth-Musik und eine Bestenliste für alle Spieler. Der Titel im Spiel lautet vorerst „Nebelstadt“.
 
 **Spielen:** https://hanni1337.github.io/zombie-wars/
 
@@ -30,6 +30,7 @@ npm run dev
 | Befehl | Zweck |
 | --- | --- |
 | `npm run dev` | Entwicklungsserver |
+| `npm run server` | Bestenliste lokal, mit eigener Test-Datenbank. Vorher einmal `npm run build`, dann neben `npm run dev` laufen lassen |
 | `npm run check` | TypeScript und JavaScript auf Tippfehler und falsche Aufrufe prüfen |
 | `npm test` | Spielregeln und Balancing mit simulierten Spielern prüfen |
 | `npm run sim` | Tabelle: Wie weit kommen simulierte Spieler? |
@@ -51,6 +52,9 @@ npm run dev
 | `src/game/` | Spiellogik ohne Grafik und Ton. `game.ts` hält den Spielstand, `types.ts` beschreibt alle Daten und Ereignisse, der Rest ist nach Thema getrennt: Wellen, Zombies, Bosse, Kristallzombie, Kreuzungen, Anblick je Welle, Kugeln, Waffen, Beute, Laden, Level |
 | `src/render/` | Zeichnen. `render.ts` setzt die Schichten zusammen: Hintergrund, Straße (`tiles.ts` malt sie), Kreuzung (`junction.ts`), Licht und Himmel je Welle (`air.ts`), Feuer (`inferno.ts`), Figuren, Effekte, Beute |
 | `src/ui/` | Menüs, Anzeige, Bedienung und Speichern, eine Datei pro Bildschirm |
+| `src/online/` | Was Spiel und Server teilen: Nachrichten, Regeln für Namen und die Prüfung der Ergebnisse |
+| `server/` | Server der Bestenliste, läuft als Worker bei Cloudflare |
+| `wrangler.jsonc` | Einstellungen für Cloudflare |
 | `src/sw.ts` | Service Worker: hält das Spiel ohne Netz bereit |
 | `public/` | App-Icons und `manifest.webmanifest` mit Name und Aussehen der App |
 | `tools/icon.ts` | Malt das App-Icon |
@@ -72,7 +76,20 @@ Diese Dateien ändert fast jedes Feature, hier lohnt vorher eine kurze Absprache
 
 ## Veröffentlichen
 
-Jeder Push auf `main` wird getestet, gebaut und auf GitHub Pages veröffentlicht.
+Jeder Push auf `main` wird getestet, gebaut und an zwei Orten veröffentlicht: bei Cloudflare mit der Bestenliste und wie bisher auf GitHub Pages. Der Fortschritt gehört zur Adresse, ein Wechsel fängt also von vorn an.
+
+### Cloudflare einrichten (einmalig)
+
+1. Datenbank anlegen: „Storage & Databases“, „D1 SQL Database“, Name `zombie-wars`. Ihre Kennung steht in `wrangler.jsonc`. Die Tabelle legt der Server selbst an.
+2. Worker anlegen: „Workers & Pages“, Repo `zombie-wars` importieren. Name `zombie-wars`, Build-Befehl `npm run build`, Deploy-Befehl `npx wrangler deploy`.
+3. Builds für andere Branches als `main` ausgeschaltet lassen, sie würden in dieselbe Datenbank schreiben.
+4. Damit auch GitHub Pages die Bestenliste zeigt: im Repo unter „Settings“, „Secrets and variables“, „Actions“, „Variables“ die Variable `SCORES_URL` anlegen, mit der Adresse des Workers. Danach den Workflow „Build und Deploy“ neu starten.
+
+Ob der Server läuft, zeigt `/api/scores` hinter der Adresse.
+
+### Einträge löschen
+
+Bei Cloudflare in der Datenbank unter „Console“, zum Beispiel: `DELETE FROM players WHERE name = 'Max';`
 
 ## Schriften
 

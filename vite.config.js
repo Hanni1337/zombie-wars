@@ -30,6 +30,8 @@ const offline = () => ({
 export default defineConfig({
   // Relative Pfade, damit der Build auch unter /zombie-wars/ auf GitHub Pages läuft.
   base: './',
+  // Beim Entwickeln läuft die Bestenliste daneben: npm run server
+  server: { proxy: { '/api': 'http://localhost:8787' } },
   build: {
     rolldownOptions: {
       input: { index: 'index.html', sw: 'src/sw.ts' },

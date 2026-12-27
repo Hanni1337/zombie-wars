@@ -61,6 +61,15 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 - Weiter kommst du erst mit dauerhaften Verbesserungen für grüne Kristalle.
 - Umgesetzt über `hpSteps` und `hpGrow` in `src/config/waves.ts` und `bossHpWall` in `src/config/bosses.ts`: sanft bis zum ersten Boss (Welle 3), danach eine Wand in den Wellen 4 bis 6.
 
+## Bestenliste
+
+- Vor der ersten Runde gibt man einen Namen ein, 2 bis 14 Zeichen. Er lässt sich in der Bestenliste ändern.
+- Die Bestenliste gilt für alle Spieler und zeigt die 100 besten, jeden mit seinem besten Ergebnis. Den eigenen Platz sieht man immer.
+- Zwei Spieler dürfen gleich heißen. Auseinandergehalten werden sie über eine geheime Kennung auf dem Gerät.
+- Ohne Netz bleibt alles spielbar. Das beste Ergebnis wird später nachgereicht.
+- Der Server lehnt Ergebnisse ab, die nicht möglich sind, und Namen mit Schimpfwörtern.
+- Der Fortschritt aus dem Unterschlupf bleibt auf dem Gerät.
+
 ## Look und Sound
 
 - Pixel Art, richtig düster.
@@ -72,7 +81,7 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 
 - Läuft im Browser und ist zuerst fürs Handy gebaut.
 - HTML, CSS und TypeScript, gezeichnet auf einem Canvas, ohne Spiele-Engine.
-- Gespeichert wird nur lokal auf dem Gerät. Python wird erst interessant, falls ein Server dazukommt.
+- Der Fortschritt wird nur auf dem Gerät gespeichert, die Bestenliste auf einem Server bei Cloudflare. Der ist auch in TypeScript geschrieben, damit Spiel und Server dieselben Regeln benutzen.
 
 ## Offene Fragen
 

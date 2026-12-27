@@ -50,7 +50,9 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 - [ ] Belohnung für den schwereren Weg, falls er zu selten gewählt wird
 - [ ] Weitere Schauplätze, etwa Friedhof oder Wald
 
-## Version 4: Online (Vorschlag)
+## Version 4: Online
 
-- [ ] Kleiner Server für eine gemeinsame Bestenliste, etwa in Python
+- [x] Name vor der ersten Runde
+- [x] Gemeinsame Bestenliste auf einem kleinen Server (Cloudflare Worker mit D1-Datenbank)
+- [ ] Datenschutzhinweis und, falls nötig, Impressum
 - [ ] Spielstand über mehrere Geräte hinweg
