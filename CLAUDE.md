@@ -6,7 +6,11 @@ Mobiler Pixel-Art-Shooter im Browser. Anforderungen: `docs/anforderungen.md`, Re
 - Zuerst fürs Handy: Hochformat 9:16, Bedienung mit einem Finger.
 - Balancing-Werte gehören nach `src/config/`, in die Datei des Spielbereichs: `world`, `player`, `waves`, `zombies`, `bosses`, `weapons`, `loot`, `shelter`.
 - Dieses Repo ist die Referenz für den Stand des Spiels. Änderungen am Artifact „Nebelstadt“ gehören auch hierher.
-- Der Code in `src/` ist noch JavaScript und soll durch TypeScript ersetzt werden. Den alten TypeScript-Quellcode aus dem ersten MVP nicht übernehmen, er ist überholt. Neue Dateien in TypeScript schreiben.
+- Neue Dateien in TypeScript schreiben. `sprites.js`, `street.js` und `audio.js` sind noch JavaScript und sollen folgen.
+- Neue Daten und Ereignisse zuerst in `src/game/types.ts` beschreiben. Themen in eigene Dateien legen, `game.ts`, `render.ts` und `main.ts` klein halten.
+- Zahlen in Beschreibungen aus der Config berechnen, nicht von Hand schreiben.
+- Features auf eigenen Branches bauen und per Pull Request nach `main` bringen. Kleine Commits: ein Gedanke pro Commit, Verschieben und Ändern getrennt, das Warum in die Beschreibung. Die Historie soll zum Lernen taugen.
 - Spiellogik läuft im festen Zeitschritt in `Game.step`, Zeichnen verändert keinen Zustand.
+- Neue Regeln bekommen einen Test in `test/`. Nach Änderungen am Balancing `npm run sim` ansehen.
 - Vor jedem Commit `npm test` und `npm run build` ausführen.
 - Erledigte Schritte in `docs/fahrplan.md` abhaken.

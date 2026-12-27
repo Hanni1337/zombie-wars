@@ -44,6 +44,17 @@ npm run dev
 
 Dieses Repo ist die Referenz für den Stand des Spiels. Figuren (`sprites.js`), Straße (`street.js`) und Ton (`audio.js`) sind noch JavaScript, TypeScript soll sie ersetzen.
 
+## Zwei Features gleichzeitig
+
+1. Pro Feature ein eigener Branch von `main`, zum Beispiel `feature/spielwelt`.
+2. Neues kommt in eigene Dateien, Werte in die passende Datei in `src/config/`.
+3. Fertig heißt: Pull Request nach `main`. Tests und Build laufen dort von selbst.
+4. Das kleinere Feature zuerst mergen. Danach holt sich der andere Branch den neuen Stand (`git merge origin/main`) und wird noch einmal getestet.
+5. Beim Mergen „Create a merge commit“ wählen, dann bleiben die einzelnen Schritte in der Historie.
+6. Das Balancing (`hpSteps` und Co.) erst abstimmen, wenn beide Features drin sind.
+
+Diese Dateien ändert fast jedes Feature, hier lohnt vorher eine kurze Absprache: `src/game/types.ts`, `src/game/waves.ts`, `src/ui/events.ts`, `src/render/sprites.js`, `src/audio.js` und `index.html`.
+
 ## Veröffentlichen
 
 Jeder Push auf `main` wird getestet, gebaut und auf GitHub Pages veröffentlicht.
