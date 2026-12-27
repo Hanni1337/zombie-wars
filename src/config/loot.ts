@@ -1,4 +1,7 @@
 // Alles, was auf der Straße liegt oder nach dem Boss verkauft wird: Kristalle, Kisten, Tore und Laden.
+import { percent } from './text.ts';
+import { WEAPONS } from './weapons.ts';
+
 export const LOOT = {
   // ---- Kristalle ----
   gemRed: { walker: 0.6, runner: 0.8, carrier: 1 }, // Chance auf einen roten Kristall
@@ -37,12 +40,12 @@ export interface Upgrade {
 
 // Laden und Kisten. Schnellfeuer und Kaliber gelten für alle Waffen, der Rest für die Startwaffe.
 export const UPGRADES: Upgrade[] = [
-  { id: 'rate', name: 'Schnellfeuer', effect: '+18 % Tempo', price: 90, max: 6 },
-  { id: 'damage', name: 'Kaliber', effect: '+50 % Schaden', price: 130, max: Infinity },
-  { id: 'multi', name: 'Doppellauf', effect: '+1 Schuss', price: 170, max: 4, with: { axe: '+20 % Reichweite', shotgun: '+3 Kugeln' } },
-  { id: 'spread', name: 'Streuung', effect: '+2 schräg', price: 130, max: 2, with: { axe: '20 % breiterer Hieb' } },
+  { id: 'rate', name: 'Schnellfeuer', effect: `+${percent(1 / LOOT.rateStep - 1)} Tempo`, price: 90, max: 6 },
+  { id: 'damage', name: 'Kaliber', effect: `+${percent(LOOT.damageStep)} Schaden`, price: 130, max: Infinity },
+  { id: 'multi', name: 'Doppellauf', effect: '+1 Schuss', price: 170, max: 4, with: { axe: `+${percent(WEAPONS.axe.longer)} Reichweite`, shotgun: `+${WEAPONS.shotgun.multi} Kugeln` } },
+  { id: 'spread', name: 'Streuung', effect: '+2 schräg', price: 130, max: 2, with: { axe: `${percent(WEAPONS.axe.wider)} breiterer Hieb` } },
   { id: 'pierce', name: 'Durchschlag', effect: '+1 Zombie', price: 110, max: 3, with: { axe: 'Stößt Zombies weiter zurück' } },
   { id: 'blast', name: 'Splitter', effect: 'Explodiert', price: 130, max: 3 },
   { id: 'heal', name: 'Verband', effect: '+1 Herz', price: 90, max: Infinity },
-  { id: 'bounty', name: 'Kopfgeld', effect: '+250 Punkte', price: 0, max: Infinity },
+  { id: 'bounty', name: 'Kopfgeld', effect: `+${LOOT.bounty} Punkte`, price: 0, max: Infinity },
 ];

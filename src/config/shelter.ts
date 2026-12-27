@@ -1,4 +1,6 @@
 // Der Unterschlupf: was zwischen den Runden erhalten bleibt.
+import { percent } from './text.ts';
+
 export const SHELTER = {
   greenLoss: 0.5, // so viel der ungesicherten grünen geht beim Scheitern verloren, ein Boss sichert sie
   perkDamage: 0.4, // Schweres Kaliber: Zuschlag pro Stufe, dauerhaft, jede baut auf der vorigen auf
@@ -11,9 +13,9 @@ export const SHELTER = {
 // Dauerhaft, bezahlt mit grünen Kristallen im Unterschlupf. costs: Preis je Stufe.
 export const PERKS = [
   { id: 'heart', name: 'Dickes Fell', effect: '+1 Herz zum Start', costs: [12, 40] },
-  { id: 'rate', name: 'Abzugsfinger', effect: '+10 % Schusstempo', costs: [8, 14, 24, 38, 56, 80, 110] },
-  { id: 'damage', name: 'Schweres Kaliber', effect: '+40 % Schaden', costs: [8, 12, 18, 27, 40, 58, 82, 112, 150, 200] },
+  { id: 'rate', name: 'Abzugsfinger', effect: `+${percent(SHELTER.perkRate)} Schusstempo`, costs: [8, 14, 24, 38, 56, 80, 110] },
+  { id: 'damage', name: 'Schweres Kaliber', effect: `+${percent(SHELTER.perkDamage)} Schaden`, costs: [8, 12, 18, 27, 40, 58, 82, 112, 150, 200] },
   { id: 'magnet', name: 'Magnet', effect: 'Größerer Sammelradius', costs: [6, 12, 22, 36] },
-  { id: 'luck', name: 'Spürnase', effect: '+20 % grüne Kristalle', costs: [10, 20, 35, 55] },
-  { id: 'haggle', name: 'Feilscher', effect: 'Laden 8 % billiger', costs: [10, 24, 45] },
+  { id: 'luck', name: 'Spürnase', effect: `+${percent(SHELTER.perkLuck)} grüne Kristalle`, costs: [10, 20, 35, 55] },
+  { id: 'haggle', name: 'Feilscher', effect: `Laden ${percent(SHELTER.perkHaggle)} billiger`, costs: [10, 24, 45] },
 ];

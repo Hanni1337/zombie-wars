@@ -5,6 +5,7 @@ import { BOSS_NAMES } from './config/bosses.ts';
 import { LEVELS, WEAPONS } from './config/weapons.ts';
 import { UPGRADES } from './config/loot.ts';
 import { PERKS } from './config/shelter.ts';
+import { percent } from './config/text.ts';
 import { upsOf } from './weapons.ts';
 import { Game, rescued } from './game.js';
 import { buildSprites } from './sprites.js';
@@ -367,7 +368,7 @@ $('leave').onclick = () => {
     show('play');
 };
 // ---- Aufstieg: neue Waffe, Power-up oder Perk ----
-const KINDS = { dmg: { name: 'Schaden', effect: `+${LEVELS.upDamage * 100} % Schaden` }, rate: { name: 'Tempo', effect: `+${LEVELS.upRate * 100} % Tempo` } };
+const KINDS = { dmg: { name: 'Schaden', effect: `+${percent(LEVELS.upDamage)} Schaden` }, rate: { name: 'Tempo', effect: `+${percent(LEVELS.upRate)} Tempo` } };
 function card(box, i, icon, name, effect, side) {
     const b = document.createElement('button');
     b.className = 'ware';

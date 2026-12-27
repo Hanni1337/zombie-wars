@@ -1,4 +1,6 @@
 // Alle Waffen mit ihren Perks, dazu Erfahrung und Level, über die man sie ausbaut.
+import { percent } from './text.ts';
+
 export const SHOTS = {
   bulletSpeed: 430,
   blastDamage: 0.2, // Splitter: Anteil des Schadens, den die Nachbarn abbekommen
@@ -15,6 +17,22 @@ export const LEVELS = {
   upMax: 8, // mehr passen auf keine Waffe
 };
 
+// Diese Werte kommen auch in den Beschreibungen vor. Die Texte unten rechnen damit, so passen beide immer zusammen.
+const AXE = {
+  wider: 0.2, // Weiter Hieb und Streuung: Zuschlag auf die Breite pro Stufe
+  longer: 0.2, // Doppellauf: Zuschlag auf die Reichweite pro Stufe
+  whirlEvery: 4, // Wirbelwind: jeder wievielte Hieb
+  rageKills: 10, // Blutrausch: so viele Kills lösen ihn aus ...
+  rageTime: 3, // ... für so viele Sekunden
+};
+const SHOTGUN = {
+  more: 2, // Mehr Schrot: zusätzliche Kugeln pro Stufe
+  multi: 3, // Doppellauf: zusätzliche Kugeln pro Stufe
+};
+const TESLA = { chain: 3 }; // so viele Zombies trifft ein Blitz
+const GRENADE = { bigger: 0.2 }; // Mehr Sprengstoff: Zuschlag auf den Radius pro Stufe
+const DRONE = { hunter: 0.2 }; // Bossjäger: Zuschlag pro Stufe gegen Bosse
+
 // dmg: Schaden pro Treffer, every: Sekunden zwischen zwei Angriffen, reach: Reichweite als Anteil der Straße,
 // focus: Anteil, der auf ein einzelnes Ziel geht (0 = zielt selbst und meidet den Kristallzombie).
 // starter: gehört fest zu einer Figur. special: das dritte Power-up neben Schaden und Tempo.
@@ -27,16 +45,15 @@ export const WEAPONS = {
   axe: {
     name: 'Axt', text: 'Trifft alles vor dir', starter: true, dmg: 34, every: 0.45, reach: 0.15, focus: 1,
     half: 35, bossPush: 5, // halbe Breite des Hiebs, so weit stößt jeder Hieb einen Boss zurück
-    wider: 0.2, longer: 0.2, // Zuschlag pro Stufe: Breite (Weiter Hieb und Streuung), Reichweite (Doppellauf)
-    whirlEvery: 4, rageKills: 10, rageTime: 3, // Wirbelwind bei jedem wievielten Hieb, Kills für den Blutrausch, seine Sekunden
-    special: { name: 'Weiter Hieb', effect: '20 % breiter' },
-    perks: [{ id: 'whirl', name: 'Wirbelwind', effect: 'Jeder 4. Hieb rundum, doppelt so weit' }, { id: 'rage', name: 'Blutrausch', effect: '10 Kills geben 3 Sekunden doppeltes Tempo' }],
+    ...AXE,
+    special: { name: 'Weiter Hieb', effect: `${percent(AXE.wider)} breiter` },
+    perks: [{ id: 'whirl', name: 'Wirbelwind', effect: `Jeder ${AXE.whirlEvery}. Hieb rundum, doppelt so weit` }, { id: 'rage', name: 'Blutrausch', effect: `${AXE.rageKills} Kills geben ${AXE.rageTime} Sekunden doppeltes Tempo` }],
   },
   shotgun: {
     name: 'Schrotflinte', text: 'Kugelhagel auf kurze Distanz', starter: true, dmg: 22, every: 0.55, reach: 0.4, focus: 6,
     pellets: 7, cone: 30, far: 0.5, pierce: 1, // Kugeln, Winkel in Grad, Anteil des Schadens am Ende der Reichweite, Zombies dahinter
-    more: 2, multi: 3, // zusätzliche Kugeln pro Stufe: Mehr Schrot, Doppellauf
-    special: { name: 'Mehr Schrot', effect: '+2 Kugeln' },
+    ...SHOTGUN,
+    special: { name: 'Mehr Schrot', effect: `+${SHOTGUN.more} Kugeln` },
     perks: [{ id: 'dragon', name: 'Drachenatem', effect: 'Setzt Zombies in Brand' }, { id: 'recoil', name: 'Rückstoß', effect: 'Wirft nahe Zombies in die Horde zurück' }],
   },
   flame: {
@@ -46,15 +63,15 @@ export const WEAPONS = {
     perks: [{ id: 'wild', name: 'Lauffeuer', effect: 'Brennende stecken beim Sterben andere an' }, { id: 'carpet', name: 'Feuerteppich', effect: 'Lässt die Straße brennen' }],
   },
   tesla: {
-    name: 'Teslaspule', text: 'Blitz springt über 3 Zombies', starter: false, dmg: 30, every: 0.9, reach: 0.7, focus: 0,
-    chain: 3, jump: 48,
+    name: 'Teslaspule', text: `Blitz springt über ${TESLA.chain} Zombies`, starter: false, dmg: 30, every: 0.9, reach: 0.7, focus: 0,
+    ...TESLA, jump: 48,
     special: { name: 'Mehr Spannung', effect: 'Springt 1 Zombie weiter' },
     perks: [{ id: 'stun', name: 'Lähmung', effect: 'Getroffene erstarren kurz' }, { id: 'overload', name: 'Überladung', effect: 'Der letzte Zombie explodiert' }],
   },
   grenade: {
     name: 'Granatwerfer', text: 'Große Explosion weit vorn', starter: false, dmg: 45, every: 2.2, reach: 1, focus: 0,
-    blast: 28, air: 0.7, bigger: 0.2, // Radius, Flugzeit, Zuschlag auf den Radius pro Stufe Mehr Sprengstoff
-    special: { name: 'Mehr Sprengstoff', effect: 'Explosion 20 % größer' },
+    blast: 28, air: 0.7, ...GRENADE, // Radius, Flugzeit
+    special: { name: 'Mehr Sprengstoff', effect: `Explosion ${percent(GRENADE.bigger)} größer` },
     perks: [{ id: 'cluster', name: 'Streubombe', effect: 'Zerfällt in 3 kleine Granaten' }, { id: 'wave', name: 'Druckwelle', effect: 'Wirft Überlebende zurück' }],
   },
   saw: {
@@ -65,8 +82,8 @@ export const WEAPONS = {
   },
   drone: {
     name: 'Drohne', text: 'Zielt selbst auf den stärksten Zombie', starter: false, dmg: 18, every: 0.4, reach: 0.75, focus: 0,
-    hunter: 0.2, // Bossjäger: Zuschlag pro Stufe gegen Bosse
-    special: { name: 'Bossjäger', effect: '20 % mehr Schaden an Bossen' },
+    ...DRONE,
+    special: { name: 'Bossjäger', effect: `${percent(DRONE.hunter)} mehr Schaden an Bossen` },
     perks: [{ id: 'swarm', name: 'Schwarm', effect: 'Eine zweite Drohne' }, { id: 'collect', name: 'Sammler', effect: 'Holt auch rote Kristalle' }],
   },
 };
