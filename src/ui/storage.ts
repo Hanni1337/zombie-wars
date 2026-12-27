@@ -1,6 +1,7 @@
 // Speichern auf dem Gerät: Rekord, Einstellungen, grüne Kristalle und Verbesserungen.
 import { CHARACTERS } from '../config/player.ts';
 import { rescued } from '../game/game.ts';
+import { trialWave } from './trial.ts';
 
 const KEY = 'nebelstadt.v1';
 interface Store {
@@ -20,6 +21,8 @@ try {
 }
 catch { /* ohne Speicher weiterspielen */ }
 export function persist(): void {
+  if (trialWave)
+    return;
   try {
     localStorage.setItem(KEY, JSON.stringify(store));
   }

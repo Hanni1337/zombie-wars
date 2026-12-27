@@ -3,6 +3,7 @@
 import { WORLD_W, ROAD_L, ROAD_R, SKY, FOOT, SCROLL, CROSSING } from '../config/world.ts';
 import { PLAYER, CHARACTERS } from '../config/player.ts';
 import { ZOMBIES } from '../config/zombies.ts';
+import { BOSSES } from '../config/bosses.ts';
 import { LOOT } from '../config/loot.ts';
 import { SHELTER } from '../config/shelter.ts';
 import { clamp } from './math.ts';
@@ -75,7 +76,7 @@ export class Game {
     crossing: Crossing | null = null;
     crossings = 0; // so viele liegen schon hinter uns
     nextCrossing = CROSSING.first; // vor dieser Welle teilt sich die Straße
-    extra = 0; // Anteil zusätzlicher Zombies auf dem gewählten Weg
+    extra = 0; // um diesen Anteil ist der gewählte Weg schwerer
     rnd: () => number;
     constructor(h: number, perks: Record<string, number> = {}, who = CHARACTERS[0]!.id, rnd = Math.random) {
         this.h = h;
@@ -123,6 +124,15 @@ export class Game {
         this.wave = Math.max(0, s.wave - 1);
         // Die Welle beginnt von vorn, ihr Kristallzombie auch.
         this.crystalCount = Math.floor(this.wave / ZOMBIES.crystalEvery);
+    }
+    // Springt an den Anfang einer Welle. Nur zum Ausprobieren, siehe ui/trial.ts
+    skipTo(wave: number) {
+        this.wave = wave - 1;
+        this.bossCount = Math.floor(this.wave / BOSSES.bossEvery);
+        this.crystalCount = Math.floor(this.wave / ZOMBIES.crystalEvery);
+        this.nextCrossing = Math.max(CROSSING.first, wave + 1);
+        const gap = (CROSSING.gapMin + CROSSING.gapMax) / 2;
+        this.crossings = Math.max(0, Math.floor((this.wave - CROSSING.first) / gap) + 1);
     }
     // Der Finger schiebt die Figur relativ: Auftippen allein bewegt sie nicht.
     drag(dx: number) {
