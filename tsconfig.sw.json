@@ -1,0 +1,7 @@
+{
+  // Der Service Worker läuft ohne Seite, deshalb andere Browser-Funktionen als der Rest.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023", "WebWorker"], "types": [], "moduleDetection": "force" },
+  "include": ["src/sw.ts"],
+  "exclude": []
+}

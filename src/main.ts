@@ -6,6 +6,7 @@ import { handle } from './ui/events.ts';
 import { hud, shown } from './ui/hud.ts';
 import { keys, setMute } from './ui/input.ts';
 import { layout } from './ui/layout.ts';
+import { keepOffline } from './ui/offline.ts';
 import { begin, frozen, idle, titleScreen } from './ui/screens.ts';
 import { persist, settle, store } from './ui/storage.ts';
 import { protect } from './ui/trial.ts';
@@ -57,6 +58,7 @@ for (const el of $$<HTMLImageElement>('[data-gem]'))
 new ResizeObserver(layout).observe(stage);
 layout();
 setMute(store.muted);
+keepOffline();
 const refunded = settle();
 titleScreen();
 

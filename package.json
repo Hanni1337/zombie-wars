@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite --host",
-    "check": "tsc && tsc -p tsconfig.js.json && tsc -p test",
+    "check": "tsc && tsc -p tsconfig.js.json && tsc -p tsconfig.sw.json && tsc -p test",
     "build": "npm run check && vite build",
     "preview": "vite preview --host",
     "test": "node --test \"test/*.test.ts\"",
