@@ -8,16 +8,19 @@
   },
   "scripts": {
     "dev": "vite --host",
-    "check": "tsc && tsc -p tsconfig.js.json && tsc -p tsconfig.sw.json && tsc -p test",
+    "check": "tsc && tsc -p tsconfig.js.json && tsc -p tsconfig.sw.json && tsc -p server && tsc -p test",
     "build": "npm run check && vite build",
     "preview": "vite preview --host",
+    "server": "wrangler dev",
     "test": "node --test \"test/*.test.ts\"",
     "sim": "node test/simulation.ts",
     "icon": "node tools/icon.ts"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/node": "^22.20.8",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
   }
 }
