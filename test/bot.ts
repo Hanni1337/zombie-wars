@@ -1,5 +1,5 @@
 // Simulierte Spieler. Sie spielen dieselbe Spiellogik wie du, nur ohne Bild und viel schneller.
-import { Game } from '../src/game/game.js';
+import { Game } from '../src/game/game.ts';
 
 // Zufall mit Startwert: Dieselbe Zahl ergibt immer dieselbe Runde.
 export function seeded(seed: number): () => number {

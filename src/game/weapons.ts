@@ -1,5 +1,6 @@
 // Alle Waffen: wann sie feuern, wen sie treffen, was dabei auf der Straße entsteht.
 // Werte stehen in config/weapons.ts. Gezeichnet wird anderswo, hier entstehen nur Ereignisse und Zustände.
+import type { Bullet, Enemy, GameEvent, Gem, Shot, Zone } from './types.ts';
 import { ROAD_L, ROAD_R, SCROLL } from '../config/world.ts';
 import { SHOTS, LEVELS, WEAPONS } from '../config/weapons.ts';
 
@@ -19,49 +20,6 @@ export interface Arm {
   rage: number; // Sekunden doppeltes Tempo
 }
 
-export interface Enemy {
-  kind: string;
-  hp: number;
-  max: number;
-  x: number;
-  y: number;
-  half: number;
-  tall: number;
-  past: boolean;
-  shove: number;
-  burn?: number; // Sekunden, die er noch brennt
-  heat?: number; // Schaden pro Sekunde dabei
-  tick?: number;
-  wild?: boolean; // steckt beim Sterben andere an
-  freeze?: number;
-}
-
-export interface Shot {
-  kind: 'grenade' | 'saw';
-  x: number;
-  y: number;
-  t: number;
-  dmg: number;
-  r: number;
-  // Granate
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-  dur: number;
-  split: boolean;
-  wave: boolean;
-  // Säge
-  vx: number;
-  vy: number;
-  back: boolean;
-  hit: Map<Enemy, number>;
-}
-
-export interface Zone { x: number; y: number; w: number; h: number; life: number; tick: number; heat: number }
-
-interface Gem { kind: string; x: number; y: number; fly: number }
-
 // Was die Waffen vom Spiel brauchen
 export interface Host {
   x: number;
@@ -73,11 +31,11 @@ export interface Host {
   haste: number; // dasselbe für die Zeit zwischen zwei Angriffen
   arms: Arm[];
   enemies: Enemy[];
-  bullets: object[];
+  bullets: Bullet[];
   shots: Shot[];
   zones: Zone[];
   gems: Gem[];
-  events: object[];
+  events: GameEvent[];
   rnd: () => number;
   level(id: string): number;
   hurtEnemy(e: Enemy, amount: number, x: number, y: number, quiet?: boolean): void;
@@ -122,7 +80,7 @@ export function spreadFire(g: Host, dead: Enemy): void {
 
 const pellets = (g: Host, a: Arm) => WEAPONS.shotgun.pellets + WEAPONS.shotgun.more * a.special + WEAPONS.shotgun.multi * g.level('multi');
 
-function bullet(g: Host, x: number, deg: number, more: object): void {
+function bullet(g: Host, x: number, deg: number, more: Pick<Bullet, 'gun' | 'dmg' | 'far' | 'blast' | 'strong'> & Partial<Bullet>): void {
   const a = deg * Math.PI / 180;
   g.bullets.push({ x, y: g.py - 22, vx: Math.sin(a) * SHOTS.bulletSpeed, vy: -Math.cos(a) * SHOTS.bulletSpeed, pierce: g.level('pierce'), hit: [], gone: 0, reach: Infinity, ...more });
 }
@@ -131,7 +89,7 @@ function bullet(g: Host, x: number, deg: number, more: object): void {
 const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
   smg(g, a, dmg) {
     const n = (1 + g.level('multi')) * (a.perk === 'twin' ? 2 : 1), gap = Math.min(5, 34 / n);
-    const more = { gun: 'smg', dmg, far: dmg, pierce: g.level('pierce') + a.special, blast: g.level('blast') + (a.perk === 'burst' ? 2 : 0), strong: a.perk === 'burst' };
+    const more = { gun: 'smg' as const, dmg, far: dmg, pierce: g.level('pierce') + a.special, blast: g.level('blast') + (a.perk === 'burst' ? 2 : 0), strong: a.perk === 'burst' };
     for (let i = 0; i < n; i++) bullet(g, g.x + 2 + (i - (n - 1) / 2) * gap, 0, more);
     for (let i = 1; i <= g.level('spread'); i++) {
       bullet(g, g.x + 2, 9 * i, more);
@@ -167,7 +125,7 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
 
   shotgun(g, a, dmg) {
     const W = WEAPONS.shotgun, n = pellets(g, a), reach = reachOf(g, 'shotgun');
-    const more = { gun: 'shotgun', dmg, far: dmg * W.far, reach, pierce: W.pierce + g.level('pierce'), blast: g.level('blast'), strong: false, burn: a.perk === 'dragon' ? dmg * 0.9 : 0, recoil: a.perk === 'recoil' };
+    const more = { gun: 'shotgun' as const, dmg, far: dmg * W.far, reach, pierce: W.pierce + g.level('pierce'), blast: g.level('blast'), strong: false, burn: a.perk === 'dragon' ? dmg * 0.9 : 0, recoil: a.perk === 'recoil' };
     for (let i = 0; i < n; i++) bullet(g, g.x + 2, ((i + 0.5) / n - 0.5) * W.cone + (g.rnd() - 0.5) * 2, more);
     for (let i = 1; i <= g.level('spread'); i++)
       for (const s of [-1, 1]) bullet(g, g.x + 2, s * (W.cone / 2 + 5 * i), more);

@@ -13,6 +13,9 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
+    // Tests starten TypeScript direkt in Node. Das geht nur mit Typangaben, die man einfach weglassen kann.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
     "noEmit": true
   },
   "include": ["src"]

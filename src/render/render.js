@@ -181,6 +181,7 @@ export class Renderer {
         return c;
     }
     // ---- Ereignisse ----
+    /** @param {import('../game/types.ts').GameEvent} e */
     react(e) {
         const R = Math.random;
         if (e.t === 'shot') {
@@ -212,7 +213,7 @@ export class Renderer {
             this.pool(e.x, e.y, big ? 26 : e.kind === 'crystal' ? 15 : 8 + R() * 3, e.kind);
             // Punkte nur noch bei besonderen Gegnern, sonst verdecken sie die Horde
             if (e.kind !== 'walker' && e.kind !== 'crystal')
-                this.pops.push({ x: e.x, y: e.y - (big ? 50 : 20), life: big ? 1.6 : 0.7, text: '+' + e.points, col: e.kind === 'walker' ? '#d9cfb4' : '#ff8a6a' });
+                this.pops.push({ x: e.x, y: e.y - (big ? 50 : 20), life: big ? 1.6 : 0.7, text: '+' + e.points, col: '#ff8a6a' });
             if (big) {
                 this.kick(9);
                 this.flash = 0.25;
@@ -259,6 +260,7 @@ export class Renderer {
         });
     }
     // ---- Ein Bild ----
+    /** @param {import('../game/game.ts').Game} game */
     draw(game, dt, mode) {
         const { g, H, ox, spr } = this, hz = game.horizon, py = game.py;
         this.t += dt;
@@ -383,6 +385,7 @@ export class Renderer {
         }
     }
     // Kristalle leuchten im Dunkeln, liegen aber am Boden: Zombies verdecken sie.
+    /** @param {import('../game/game.ts').Game} game */
     gems(game, list) {
         if (!game.gems.length)
             return;
@@ -421,6 +424,7 @@ export class Renderer {
         }
         this.bits = this.bits.filter(b => b.life > 0);
     }
+    /** @param {import('../game/types.ts').Enemy} e */
     enemy(e) {
         // Der Kristallzombie wird dauernd getroffen und blitzt nur ab und zu auf, sonst sähe man ihn nie.
         const lit = e.flash > 0.04 && (e.kind !== 'crystal' || (!this.calm && this.t * 4 % 1 < 0.15));
@@ -428,6 +432,7 @@ export class Renderer {
         this.g.drawImage(s, Math.round(e.x + this.ox - s.width / 2), Math.round(e.y) - s.height + 2);
     }
     // Eine Handvoll Flammenpixel, ohne eigenen Zustand
+    /** @param {import('../game/types.ts').Zone} z */
     flames(z) {
         const { g, ox } = this, n = Math.round(z.w * 0.8 * Math.min(1, z.life));
         const burnt = new Pen(g);
@@ -439,6 +444,7 @@ export class Renderer {
         }
     }
     // Brennende und erstarrte Zombies
+    /** @param {import('../game/types.ts').Enemy[]} list */
     afflicted(list) {
         const { g, ox } = this;
         for (const e of list) {
@@ -456,6 +462,7 @@ export class Renderer {
         }
     }
     // Alles, was die Waffen in die Luft bringen
+    /** @param {import('../game/game.ts').Game} game */
     arsenal(game, py, dt) {
         const { g, ox, spr } = this, X = game.x + ox;
         if (!game.over)
@@ -519,6 +526,7 @@ export class Renderer {
         this.bolts = this.bolts.filter(b => b.life > 0);
     }
     // Über dem Kristallzombie: vier Lebensviertel, darunter die Zeit, bis er verschwindet
+    /** @param {import('../game/types.ts').Enemy} e */
     crystalBars(e) {
         const { g } = this, w = 7, X = Math.round(e.x + this.ox) - 15, Y = Math.round(e.y) - 42, left = Math.max(0, e.stay / ZOMBIES.crystalStay);
         g.fillStyle = '#0b0c10';
@@ -533,12 +541,14 @@ export class Renderer {
         g.fillStyle = left < 0.25 && Math.floor(this.t * 6) % 2 && !this.calm ? '#ff6a5c' : '#e8dcb0';
         g.fillRect(X, Y + 4, Math.ceil(31 * left), 2);
     }
+    /** @param {import('../game/types.ts').Enemy} e */
     eyes(e) {
         const L = this.spr[e.kind][e.look], big = e.kind === 'boss', bob = Math.floor(e.phase) % 2;
         this.g.fillStyle = L.eye;
         for (const [dx, dy] of L.eyes)
             this.g.fillRect(Math.round(e.x + this.ox + dx) - (big ? 1 : dx > 0 ? 1 : 0), Math.round(e.y) - dy + bob + 1, big ? 3 : 1, big ? 2 : 1);
     }
+    /** @param {import('../game/game.ts').Game} game */
     lights(game, hz, py, sx, sy, mode) {
         const { lg, W, H, ox } = this;
         const add = (s, x, y, a) => { lg.globalAlpha = Math.max(0, Math.min(1, a)); lg.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height / 2)); };
@@ -626,6 +636,7 @@ export class Renderer {
         }
         this.g.globalAlpha = 1;
     }
+    /** @param {import('../game/game.ts').Game} game */
     gateGlow(game, y, chosen, fade) {
         const g = this.g, Y = Math.round(y), w = (ROAD_R - ROAD_L) / 3, aim = chosen >= 0 ? chosen : game.slotAt(game.x);
         for (let i = 0; i < 3; i++) {

@@ -7,7 +7,7 @@ import { ZOMBIES } from '../src/config/zombies.ts';
 import { BOSSES } from '../src/config/bosses.ts';
 import { LEVELS, WEAPONS } from '../src/config/weapons.ts';
 import { LOOT, UPGRADES } from '../src/config/loot.ts';
-import { Game, rescued } from '../src/game/game.js';
+import { Game, rescued } from '../src/game/game.ts';
 import { xpFor } from '../src/game/levels.ts';
 import { newArm } from '../src/game/weapons.ts';
 import type { WeaponId } from '../src/game/weapons.ts';
@@ -51,7 +51,8 @@ test('Wer dreimal gebissen wird, scheitert', () => {
   const g = start();
   for (let i = 0; i < PLAYER.hearts; i++) {
     assert.equal(g.over, false);
-    g.bite({ kind: 'walker', hp: 1 });
+    g.spawn('walker');
+    g.bite(g.enemies.at(-1)!);
   }
   assert.equal(g.over, true);
   assert.ok(g.events.some(e => e.t === 'over'));
@@ -62,7 +63,7 @@ test('Ein Zombie, der daneben ankommt, kann nicht mehr von der Seite beißen', (
   g.arms = [];
   g.lull = 99;
   g.spawn('walker', 40);
-  g.enemies[0].y = g.py - 12;
+  g.enemies[0]!.y = g.py - 12;
   for (let i = 0; i < 120; i++) {
     g.target = 45;
     g.step(STEP);
@@ -110,7 +111,7 @@ test('Ungesicherte grüne Kristalle: Beim Scheitern bleibt die Hälfte, ein Boss
   assert.equal(g.risk, 7);
   assert.equal(g.kept, 3 + rescued(7));
   g.spawnBoss();
-  g.hurtEnemy(g.boss, g.boss.hp, 95, 100);
+  g.hurtEnemy(g.boss!, g.boss!.hp, 95, 100);
   assert.equal(g.risk, 0);
 });
 
@@ -138,8 +139,8 @@ test('Auf Level 6, 9 und 18 gibt es eine neue Waffe, sonst Power-ups', () => {
     g.xp = xpFor(g.rank);
     g.step(STEP);
     assert.equal(g.rank, rank);
-    assert.equal(g.choice.kind, LEVELS.weaponLevels.includes(rank) ? 'weapon' : 'power', `Level ${rank}`);
-    assert.equal(g.choice.options.length, 3);
+    assert.equal(g.choice!.kind, LEVELS.weaponLevels.includes(rank) ? 'weapon' : 'power', `Level ${rank}`);
+    assert.equal(g.choice!.options.length, 3);
     while (g.choice) g.choose(0);
   }
   assert.equal(g.arms.length, 4);
@@ -152,8 +153,8 @@ test('Vier Power-ups auf einer Waffe schalten einen von zwei Perks frei', () => 
   g.xp = xpFor(1);
   g.step(STEP);
   g.choose(0);
-  assert.equal(g.choice.kind, 'perk');
-  assert.equal(g.choice.options.length, 2);
+  assert.equal(g.choice!.kind, 'perk');
+  assert.equal(g.choice!.options.length, 2);
   g.choose(1);
   assert.equal(g.arms[0]!.perk, WEAPONS.smg.perks[1]!.id);
 });
@@ -164,7 +165,7 @@ test('Laden, Kisten und Tore bieten nichts an, das schon voll ausgebaut ist', ()
   g.hearts = g.maxHearts;
   assert.ok(g.pool().every(u => u.max === Infinity && u.id !== 'heal'));
   g.openGate();
-  assert.equal(g.gate.options.length, 3);
+  assert.equal(g.gate!.options.length, 3);
 });
 
 test('Speichern und Laden: Die Runde geht mit demselben Stand am Anfang der Welle weiter', () => {

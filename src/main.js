@@ -7,7 +7,7 @@ import { UPGRADES } from './config/loot.ts';
 import { PERKS } from './config/shelter.ts';
 import { percent } from './config/text.ts';
 import { upsOf } from './game/weapons.ts';
-import { Game, rescued } from './game/game.js';
+import { Game, rescued } from './game/game.ts';
 import { buildSprites } from './render/sprites.js';
 import { Renderer } from './render/render.js';
 import { Sound } from './audio.js';
@@ -18,6 +18,7 @@ const $$ = (query) => document.querySelectorAll(query);
 const stage = $('stage'), view = /** @type {HTMLCanvasElement} */ ($('view'));
 const spr = buildSprites(), render = new Renderer(view, spr), sound = new Sound();
 let state = 'title';
+/** @type {Game} */
 let game;
 let scale = 1;
 // ---- Speichern auf dem Gerät ----
@@ -157,6 +158,7 @@ const buzz = (p) => { try {
     navigator.vibrate?.(p);
 }
 catch { /* egal */ } };
+/** @param {import('./game/types.ts').GameEvent} e */
 function handle(e) {
     render.react(e);
     switch (e.t) {
@@ -533,7 +535,7 @@ function titleScreen() {
 function idle(dt) {
     if (game.enemies.length < 13) {
         const y = game.horizon + (game.enemies.length < 12 && game.time < 0.1 ? Math.random() * (game.py - game.horizon) * 0.62 : 0);
-        game.enemies.push({ kind: 'walker', x: ROAD_L + 8 + Math.random() * (ROAD_R - ROAD_L - 16), y, hp: 1, max: 1, speed: 8 + Math.random() * 5, half: 6, tall: 19, look: Math.floor(Math.random() * 4), phase: Math.random() * 4, flash: 0, push: 0 });
+        game.enemies.push({ kind: 'walker', x: ROAD_L + 8 + Math.random() * (ROAD_R - ROAD_L - 16), y, hp: 1, max: 1, speed: 8 + Math.random() * 5, half: 6, tall: 19, look: Math.floor(Math.random() * 4), phase: Math.random() * 4, flash: 0, push: 0, shove: 0, past: false });
     }
     else
         game.time += dt;

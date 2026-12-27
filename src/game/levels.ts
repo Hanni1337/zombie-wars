@@ -1,6 +1,7 @@
 // Erfahrung, Level und die Auswahl dazwischen: neue Waffe, Power-up oder Perk.
 import { LEVELS, WEAPONS } from '../config/weapons.ts';
 import { newArm, upsOf } from './weapons.ts';
+import type { GameEvent } from './types.ts';
 import type { Arm, Kind, WeaponId } from './weapons.ts';
 
 export type Choice =
@@ -18,7 +19,7 @@ interface Host {
   maxHearts: number;
   invuln: number;
   arms: Arm[];
-  events: object[];
+  events: GameEvent[];
   rnd: () => number;
 }
 

@@ -8,13 +8,14 @@
   },
   "scripts": {
     "dev": "vite --host",
-    "check": "tsc && tsc -p tsconfig.js.json",
+    "check": "tsc && tsc -p tsconfig.js.json && tsc -p test",
     "build": "npm run check && vite build",
     "preview": "vite preview --host",
     "test": "node --test \"test/*.test.ts\"",
     "sim": "node test/simulation.ts"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }
