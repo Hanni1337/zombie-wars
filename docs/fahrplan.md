@@ -12,6 +12,7 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 - [x] **Look:** Pixel-Art-Figuren, verlassene Stadt, Nebel und Blut
 - [x] **Sound:** Schüsse, Treffer und Synth-Musik, die bei Bossen anzieht
 - [x] **Vollbild:** Knopf auf dem Startbildschirm und in der Pause, am Computer auch Taste F
+- [x] **App:** Installation auf dem Startbildschirm mit eigenem Icon, auch offline spielbar
 - [ ] **Feinschliff:** Startbildschirm und lokaler Highscore stehen; offen sind Balancing und Test auf echten Handys
 
 ### Feedback zum ersten MVP
@@ -53,4 +54,3 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 
 - [ ] Kleiner Server für eine gemeinsame Bestenliste, etwa in Python
 - [ ] Spielstand über mehrere Geräte hinweg
-- [ ] Installation auf dem Startbildschirm, auch offline spielbar
