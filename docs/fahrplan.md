@@ -32,7 +32,8 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 ## Technik
 
 - [x] Aufgeräumt für parallele Features: Tests, Typprüfung, Config und große Dateien nach Themen getrennt
-- [ ] `sprites.js`, `street.js` und `audio.js` nach TypeScript überführen
+- [x] `street.js` nach TypeScript überführt
+- [ ] `sprites.js` und `audio.js` nach TypeScript überführen
 
 ## Version 3: Mehr Abwechslung (Vorschlag)
 

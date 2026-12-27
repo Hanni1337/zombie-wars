@@ -42,7 +42,7 @@ npm run dev
 | `src/audio.js` | Musik und Geräusche, im Browser erzeugt |
 | `test/` | Tests und simulierte Spieler |
 
-Dieses Repo ist die Referenz für den Stand des Spiels. Figuren (`sprites.js`), Straße (`street.js`) und Ton (`audio.js`) sind noch JavaScript, TypeScript soll sie ersetzen.
+Dieses Repo ist die Referenz für den Stand des Spiels. Figuren (`sprites.js`) und Ton (`audio.js`) sind noch JavaScript, TypeScript soll sie ersetzen.
 
 ## Zwei Features gleichzeitig
 

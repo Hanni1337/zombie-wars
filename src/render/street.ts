@@ -4,25 +4,28 @@ import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { canvas, Pen } from './sprites.js';
 const CH = 128;
 const R = Math.random;
-const pick = (a) => a[Math.floor(R() * a.length)];
+const pick = <T>(a: T[]): T => a[Math.floor(R() * a.length)]!;
+export interface Lamp { x: number; y: number; kind: 'lamp' | 'fire'; seed: number }
+export interface Chunk { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; y: number; lamps: Lamp[] }
+
 export class Street {
-    w;
-    ox;
-    chunks = [];
-    asphalt;
+    w: number;
+    ox: number;
+    chunks: Chunk[] = [];
+    asphalt: HTMLCanvasElement[];
     side = 0;
-    constructor(w, h, ox) {
+    constructor(w: number, h: number, ox: number) {
         this.w = w;
         this.ox = ox;
         this.asphalt = [0, 1].map(() => this.texture());
         for (let i = 0, n = Math.ceil(h / CH) + 2; i < n; i++) {
             const [cv, g] = canvas(w, CH);
-            const c = { cv, g, y: h - (i + 1) * CH, lamps: [] };
+            const c: Chunk = { cv, g, y: h - (i + 1) * CH, lamps: [] };
             this.fill(c);
             this.chunks.push(c);
         }
     }
-    scroll(dy, h) {
+    scroll(dy: number, h: number) {
         for (const c of this.chunks)
             c.y += dy;
         for (const c of this.chunks)
@@ -31,10 +34,10 @@ export class Street {
                 this.fill(c);
             }
     }
-    draw(g) { for (const c of this.chunks)
+    draw(g: CanvasRenderingContext2D) { for (const c of this.chunks)
         g.drawImage(c.cv, 0, Math.round(c.y)); }
     // Bleibende Spuren, in Bildschirmkoordinaten
-    stain(y, draw) {
+    stain(y: number, draw: (p: Pen, d: number) => void) {
         for (const c of this.chunks)
             if (y > c.y - 30 && y < c.y + CH + 30)
                 draw(new Pen(c.g), -Math.round(c.y));
@@ -46,7 +49,7 @@ export class Street {
         for (let y = 0; y < CH; y++)
             for (let x = 0; x < this.w; x++) {
                 const gx = Math.floor(x / cell), gy = Math.floor(y / cell), fx = x / cell - gx, fy = y / cell - gy;
-                const at = (a, b) => grid[(b % gh) * gw + a];
+                const at = (a: number, b: number) => grid[(b % gh) * gw + a]!;
                 const big = (at(gx, gy) * (1 - fx) + at(gx + 1, gy) * fx) * (1 - fy) + (at(gx, gy + 1) * (1 - fx) + at(gx + 1, gy + 1) * fx) * fy;
                 const v = Math.floor((big * 0.75 + R() * 0.42) * 4) / 4, i = (y * this.w + x) * 4;
                 d[i] = 74 + v * 30;
@@ -57,8 +60,8 @@ export class Street {
         g.putImageData(img, 0, 0);
         return c;
     }
-    fill(c) {
-        const { g, cv } = c, p = new Pen(g), ox = this.ox, L = ox + ROAD_L - 6, Rr = ox + ROAD_R + 6;
+    fill(c: Chunk) {
+        const { g } = c, p = new Pen(g), ox = this.ox, L = ox + ROAD_L - 6, Rr = ox + ROAD_R + 6;
         c.lamps = [];
         g.drawImage(pick(this.asphalt), 0, 0);
         // Mittelstreifen, abgefahren
@@ -102,7 +105,7 @@ export class Street {
         }
         // Gehwege und Häuserkanten
         for (const s of [-1, 1]) {
-            const kerb = s < 0 ? L : Rr, out = (d, w) => s < 0 ? kerb - d - w : kerb + d;
+            const kerb = s < 0 ? L : Rr, out = (d: number, w: number) => s < 0 ? kerb - d - w : kerb + d;
             p.r(out(0, 14), 0, 14, CH, '#6d7274');
             for (let y = 0; y < CH; y += 12)
                 p.r(out(0, 14), y, 14, 1, '#4c5154');
@@ -140,9 +143,8 @@ export class Street {
         else
             for (let k = 0; k < 3; k++)
                 p.r(wx - 8, wy + k * 9, 17, 4, k % 2 ? '#a4312c' : '#c9c2ae').r(wx - 8, wy + 4 + k * 9, 17, 1, '#2a2d30');
-        void cv;
     }
-    wreck(p, x, y, col) {
+    wreck(p: Pen, x: number, y: number, col: string) {
         p.r(x - 1, y - 1, 22, 42, '#1d2023').r(x, y, 20, 40, col).r(x + 2, y - 2, 16, 2, col);
         p.r(x + 2, y + 9, 16, 7, '#1a2024').r(x + 3, y + 10, 6, 1, '#7b8b90').r(x + 2, y + 29, 16, 5, '#1a2024');
         p.r(x + 2, y + 17, 16, 11, '#00000033').r(x, y + 1, 3, 3, '#c9c2ae').r(x + 17, y + 1, 3, 3, '#3a3d3f');

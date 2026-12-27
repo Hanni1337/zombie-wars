@@ -7,7 +7,7 @@ import { gems, crates, gatePosts, gateGlow } from './loot.ts';
 import { lights } from './lights.ts';
 import type { buildSprites } from './sprites.js';
 import { canvas } from './sprites.js';
-import { Street } from './street.js';
+import { Street } from './street.ts';
 import type { Game } from '../game/game.ts';
 import type { GameEvent } from '../game/types.ts';
 
