@@ -13,7 +13,7 @@ const page = {
   transformIndexHtml: { order: /** @type {const} */ ('pre'), handler: (/** @type {string} */ html) => {
     html = swap(html, '/src/main.ts', '/proto/main.ts');
     html = swap(html, '<title>Nebelstadt</title>', '<title>Nebelstadt: Straßen-Prototyp</title>');
-    html = swap(html, /<meta name="claude:search" content="[^"]*">/, '<meta name="claude:search" content="Spielbarer Prototyp zu Nebelstadt, einem düsteren Pixel-Art-Zombie-Shooter fürs Handy. Bei der Flucht gräbt man sich mit einem Finger durch eine Mauer aus weichen hellen und harten dunklen Steinen, während von hinten eine Horde kommt. Dazwischen eine zufällig zusammengesetzte Straße mit Autowracks, Kisten und Fässern zum Wegschießen. Lane-Shooter, Roguelite, zerstörbare Umgebung.">');
+    html = swap(html, /<meta name="claude:search" content="[^"]*">/, '<meta name="claude:search" content="Spielbarer Prototyp zu Nebelstadt, einem düsteren Pixel-Art-Zombie-Shooter fürs Handy. Bei der Flucht schlägt man sich mit dem Buschmesser durch eine Hecke aus hellen Ranken und dunklen Dornen, während von hinten eine Horde kommt. Dazwischen eine zufällig zusammengesetzte Straße mit Autowracks, Kisten und Fässern zum Wegschießen. Lane-Shooter, Roguelite, zerstörbare Umgebung.">');
     html = swap(html, '<h1>Nebelstadt</h1>', '<h1>Nebelstadt</h1>\n  <p style="font-size:26px;color:#ffb45c;margin-top:8px">Prototyp: Straße und Flucht</p>');
     // Was es im Prototyp nicht gibt
     html = swap(html, '</style>', '[data-board],[data-base],#install{display:none!important}\n</style>');

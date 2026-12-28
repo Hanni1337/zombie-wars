@@ -13,6 +13,8 @@ import { placeOf } from '../game/scenery.ts';
 import { Street } from './street.ts';
 import { Junction, arrows, lurk, lurkEyes } from './junction.ts';
 import type { Chunk } from './street.ts';
+import { cutting } from '../game/flight.ts';
+import { CHOP, machete } from './machete.ts';
 import { FEATURES } from '../config/features.ts';
 import { block, glints, shatter } from './blocks.ts';
 import { Road } from './road.ts';
@@ -26,7 +28,7 @@ type Sprites = ReturnType<typeof buildSprites>;
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; col: string; size: number; dry?: boolean }
 interface Pop { x: number; y: number; life: number; text: string; col: string }
 interface Ring { x: number; y: number; r: number; life: number; cold?: boolean; green?: boolean }
-interface Slash { side: number; reach: number; half: number; spin: boolean; life: number; turn?: number }
+interface Slash { side: number; reach: number; half: number; spin: boolean; life: number }
 interface Bolt { pts: [number, number][]; life: number; zig: number; cols: [string, string] }
 
 export class Renderer {
@@ -67,6 +69,7 @@ export class Renderer {
     rings: Ring[] = [];
     slashes: Slash[] = []; // Axthiebe
     bolts: Bolt[] = []; // Blitze und Drohnenschüsse
+    chop = { side: 1, turn: 0, life: 0 }; // letzter Hieb mit dem Buschmesser
     muzzle = 0;
     walk = 0;
     t = 0;
@@ -154,6 +157,8 @@ export class Renderer {
             this.kick(e.last ? 5 : 2);
         }
         shatter(this, e);
+        if (e.t === 'chop')
+            this.chop = { side: e.side, turn: e.turn, life: CHOP };
         if (e.t === 'boom') {
             this.rings.push({ x: e.x, y: e.y, r: e.r, life: 0.22 }, { x: e.x, y: e.y, r: e.r * 0.55, life: 0.22 });
             this.kick(6);
@@ -208,6 +213,7 @@ export class Renderer {
         // Schritte passen zum Tempo der Straße, beim Abbiegen geht die Figur weiter.
         this.walk += dt * 7 * (turn >= 0 ? 1 : Math.min(2, game.road / SCROLL));
         this.muzzle -= dt;
+        this.chop.life -= dt;
         this.flash = Math.max(0, this.flash - dt * 1.3);
         this.shake = Math.max(0, this.shake - dt * 22);
         const move = game.over ? 0 : game.road * dt;
@@ -251,16 +257,13 @@ export class Renderer {
             done = true;
             if (game.over || (game.invuln > 0 && Math.floor(this.t * 14) % 2 === 0))
                 return;
-            const f = (this.slashes.length ? spr.swing : spr.heroes[game.character.id]!)[Math.floor(this.walk) % 4]!;
-            g.drawImage(f, Math.round(game.x + ox) - f.width / 2 - (this.muzzle > 0 ? game.aim : 0), py + 2 - f.height + (this.muzzle > 0 && !game.aim ? 1 : 0));
-            if (game.aim && game.arms[0]!.id !== 'axe') {
-                // Waffe zur Seite
-                const s = game.aim, X = Math.round(game.x + ox);
-                g.fillStyle = '#0b0c10';
-                g.fillRect(s > 0 ? X + 2 : X - 13, py - 11, 11, 4);
-                g.fillStyle = '#8d979c';
-                g.fillRect(s > 0 ? X + 3 : X - 12, py - 10, 9, 2);
-            }
+            const knife = cutting(game), id = game.character.id;
+            const f = (knife ? (spr.bare as Record<string, HTMLCanvasElement[]>)[id]! : this.slashes.length ? spr.swing : spr.heroes[id]!)[Math.floor(this.walk) % 4]!;
+            if (knife && !game.aim)
+                machete(this, game, py);
+            g.drawImage(f, Math.round(game.x + ox) - f.width / 2, py + 2 - f.height + (this.muzzle > 0 ? 1 : 0));
+            if (knife && game.aim)
+                machete(this, game, py);
         };
         const walls = game.blocks.filter(b => b.y > hz - 30 && b.y - b.deep < H + 20).sort((a, b) => a.y - b.y);
         let w = 0;
@@ -299,7 +302,7 @@ export class Renderer {
         afflicted(this, list);
         arsenal(this, game, py, dt);
         bullets(this, game);
-        if (this.muzzle > 0 && !game.over)
+        if (this.muzzle > 0 && !game.over && !cutting(game))
             muzzleFlash(this, game, py);
         rings(this, dt);
         // Himmel und Nebel legen sich über die Ferne

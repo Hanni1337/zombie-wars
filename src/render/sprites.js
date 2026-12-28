@@ -233,13 +233,15 @@ function boss(i) {
     return look(frames, [[-4, 40], [4, 40]], '#ff3a2a');
 }
 // ---- Figuren, von hinten ----
-function guard() {
+// bare: ohne Waffe in der Hand, bei der Flucht zeichnet machete() das Buschmesser dazu
+function guard(bare = false) {
     return [0, 1, 2, 3].map(f => sprite(18, 25, p => {
         const a = [1, 0, -1, 0][f], y = f % 2;
         p.r(5, 18, 3, 6 - Math.max(0, a) * 2, '#3a4048').r(10, 18, 3, 6 - Math.max(0, -a) * 2, '#3a4048');
         p.r(5, 23 - Math.max(0, a) * 2, 3, 1, '#17181b').r(10, 23 - Math.max(0, -a) * 2, 3, 1, '#17181b');
         // Gewehr
-        p.r(11, 0 + y, 2, 9, '#8a9197').r(11, 6 + y, 2, 5, '#6b4a30').r(11, 0 + y, 1, 2, '#c9d0d2');
+        if (!bare)
+            p.r(11, 0 + y, 2, 9, '#8a9197').r(11, 6 + y, 2, 5, '#6b4a30').r(11, 0 + y, 1, 2, '#c9d0d2');
         // Mantel
         p.r(4, 10 + y, 10, 9, '#5f5a4c').r(3, 11 + y, 12, 5, '#5f5a4c').r(5, 18 + y, 8, 2, '#4b473c');
         // Arme am Gewehr
@@ -274,13 +276,14 @@ function berserker(swing) {
     }));
 }
 // Langer Staubmantel, breiter Hut, kurze doppelläufige Flinte
-function drifter() {
+function drifter(bare = false) {
     const coat = '#4a3d33', dark = '#33291f';
     return [0, 1, 2, 3].map(f => sprite(20, 25, p => {
         const a = [1, 0, -1, 0][f], y = f % 2;
         p.r(6, 20, 3, 4 - Math.max(0, a), '#23201d').r(11, 20, 3, 4 - Math.max(0, -a), '#23201d');
         // Flinte
-        p.r(11, 2 + y, 4, 6, '#7e868b').r(12, 2 + y, 1, 6, '#3a4044').r(14, 2 + y, 1, 6, '#c9d0d2').r(11, 7 + y, 4, 4, '#6b4a30');
+        if (!bare)
+            p.r(11, 2 + y, 4, 6, '#7e868b').r(12, 2 + y, 1, 6, '#3a4044').r(14, 2 + y, 1, 6, '#c9d0d2').r(11, 7 + y, 4, 4, '#6b4a30');
         // Mantel, unten offen und wehend
         p.r(5, 9 + y, 10, 9, coat).r(4, 10 + y, 12, 5, coat).r(4 - (a > 0 ? 1 : 0), 17 + y, 6, 5, coat).r(10 + (a < 0 ? 1 : 0), 17 + y, 6, 5, coat).r(9, 14 + y, 2, 8, dark);
         p.line(5, 9 + y, 14, 16 + y, '#8a6428', 2);
@@ -379,7 +382,7 @@ export function buildSprites() {
     const heroes = { guard: guard(), berserker: berserker(false), drifter: drifter() };
     return {
         gems, gemIcon,
-        walker: [0, 1, 2, 3].map(i => walker(i)), behind: [0, 1, 2, 3].map(i => walker(i, true)), runner: [0, 1, 2, 3].map(runner), boss: [0, 1, 2].map(boss), carrier: [carrier()], crystal: [0, 1, 2, 3].map(crystalZombie), heroes, swing: berserker(true), saw: sawFrames(), drone: droneFrames(), shell: sprite(5, 6, p => p.r(0, 1, 5, 4, '#5b6b4a').r(1, 0, 3, 1, '#c9d0d2')), portraits: Object.fromEntries(Object.entries(heroes).map(([id, f]) => [id, f[1].toDataURL()])), icons, crates,
+        walker: [0, 1, 2, 3].map(i => walker(i)), behind: [0, 1, 2, 3].map(i => walker(i, true)), runner: [0, 1, 2, 3].map(runner), boss: [0, 1, 2].map(boss), carrier: [carrier()], crystal: [0, 1, 2, 3].map(crystalZombie), heroes, bare: { guard: guard(true), berserker: berserker(true), drifter: drifter(true) }, swing: berserker(true), saw: sawFrames(), drone: droneFrames(), shell: sprite(5, 6, p => p.r(0, 1, 5, 4, '#5b6b4a').r(1, 0, 3, 1, '#c9d0d2')), portraits: Object.fromEntries(Object.entries(heroes).map(([id, f]) => [id, f[1].toDataURL()])), icons, crates,
         heart: sprite(11, 10, p => HEART(p, true)).toDataURL(), heartOff: sprite(11, 10, p => HEART(p, false)).toDataURL(),
     };
 }

@@ -10,8 +10,8 @@ const R = Math.random;
 const pick = <T>(a: T[]): T => a[Math.floor(R() * a.length)]!;
 const EDGE = 120; // so breit ist der gemalte Rand neben der Straße
 type Out = (d: number, w: number) => number; // Abstand vom Bordstein nach außen
-type Rim = 'houses' | 'alley' | 'water' | 'square' | 'ruin';
-const RIM: Record<Kind, Rim> = { street: 'houses', jam: 'houses', slalom: 'houses', bend: 'houses', alley: 'alley', bridge: 'water', plaza: 'square', collapse: 'ruin', escape: 'ruin' };
+type Rim = 'houses' | 'alley' | 'water' | 'square' | 'ruin' | 'grown';
+const RIM: Record<Kind, Rim> = { street: 'houses', jam: 'houses', slalom: 'houses', bend: 'houses', alley: 'alley', bridge: 'water', plaza: 'square', collapse: 'ruin', escape: 'grown' };
 
 export class Road {
     w: number;
@@ -121,7 +121,14 @@ export class Road {
             for (let i = 0; i < 26; i++)
                 p.r(x + (R() - R()) * 12, y + (R() - R()) * 9, 1 + R() * 3, 1 + R() * 2, pick(['#5a1218', '#481014']));
         }
-        if (kind === 'collapse' || kind === 'escape')
+        if (kind === 'escape')
+            // Wurzeln und Laub auf dem Asphalt
+            for (let i = 0; i < 150; i++) {
+                const x = any(), y = R() * CH;
+                if (i < 16) p.line(x, y, x + (R() - 0.5) * 40, y + (R() - 0.5) * 26, pick(['#2f2419', '#3b2d1f']), 2);
+                else p.r(x, y, 1 + R() * 3, 1 + R() * 2, pick(['#4b5a2a', '#3a4622', '#5e6b34', '#4a3524', '#2c3420']));
+            }
+        if (kind === 'collapse')
             for (let i = 0; i < 170; i++)
                 p.r(any(), R() * CH, 1 + R() * 4, 1 + R() * 3, pick(['#8b8176', '#5d564e', '#a2988a', '#6e4a3c', '#46423d']));
         // Ränder: gerade gemalt, dann Zeile für Zeile an die Kante geschoben. So folgen sie jeder Kurve.
@@ -151,7 +158,7 @@ export class Road {
             p.r(x - 1, y, 3, 3, '#1e2225').r(k < 0 ? x : x - 13, y, 14, 2, '#24292c').r(k < 0 ? x + 12 : x - 15, y - 1, 5, 4, '#e6d9ae');
             c.lamps.push({ x: k < 0 ? x + 14 : x - 13, y, kind: 'lamp', seed: R() * 99 });
         }
-        if (rim === 'houses' || rim === 'alley' || rim === 'ruin')
+        if (rim === 'houses' || rim === 'alley' || rim === 'ruin' || rim === 'grown')
             for (const k of [-1, 1])
                 for (let i = 0; i < 4; i++) {
                     const y = 20 + i * 32 + R() * 12, [a, b] = at(Math.min(CH - 1, y));
@@ -195,6 +202,18 @@ export class Road {
         if (rim === 'alley')
             // Regenrohr
             p.r(out(walk, 3), 0, 3, CH, '#2a2f32').r(out(walk + 1, 1), 0, 1, CH, '#6d7678');
+        if (rim === 'grown')
+            // Überwucherte Fassade: Ranken bis auf den Gehweg
+            for (let i = 0; i < 46; i++) {
+                let d = R() * R() * 62, y = R() * CH;
+                const dark = R() < 0.5, dy = R() < 0.5 ? 1 : -1;
+                for (let k = 0; k < 14; k++) {
+                    p.r(out(d, 2), y, 2, 2, dark ? '#3a1d28' : '#4d6326');
+                    if (k % 3 === 0) p.r(out(d + (R() - 0.5) * 6, 3), y, 3, 2, dark ? '#5a2c3a' : pick(['#6f8c2e', '#566f2a', '#84a236']));
+                    d = Math.max(0, d + (R() - 0.45) * 4);
+                    y += dy * R() * 3;
+                }
+            }
         if (rim === 'ruin')
             // Aufgerissene Fassade: Schutt bis auf den Gehweg
             for (let i = 0; i < 230; i++) {

@@ -1,4 +1,5 @@
 // Hindernisse der zufälligen Straße. Jedes Bild gibt es in vier Zuständen, von heil bis kurz vor dem Zerbrechen.
+import { shapeOf } from '../config/course.ts';
 import type { BlockKind } from '../config/course.ts';
 import type { Block } from '../game/course.ts';
 import type { GameEvent } from '../game/types.ts';
@@ -6,6 +7,7 @@ import { Pen, canvas, sprite, whiten } from './sprites.js';
 import type { Renderer } from './render.ts';
 
 const DUST: Record<BlockKind, string[]> = {
+  vine: ['#c4d95a', '#8fae3a', '#e2f08c', '#5e7a2a'], thorn: ['#5a2c3a', '#2a141d', '#8a4c5a', '#e8dcc0'], vineRed: ['#c4d95a', '#ff2f55', '#ff93a4', '#8fae3a'], vineGreen: ['#c4d95a', '#4be03c', '#ccff9e', '#8fae3a'],
   rubble: ['#cbb084', '#a98a5e', '#e2cda0', '#80663f'], hard: ['#4a5663', '#2c343d', '#7c8b99', '#1d2329'], green: ['#8b8176', '#4be03c', '#ccff9e', '#5d564e'], red: ['#8b8176', '#ff2f55', '#ff93a4', '#5d564e'],
   crate: ['#a8794a', '#7c5732', '#c79a62'], planks: ['#8f6a42', '#6b4c2e', '#b48a58'], concrete: ['#a9aba2', '#7c807a', '#c8c9be'],
   barrel: ['#c2402c', '#ff9a4a', '#ffd58a'], wreck: ['#6b7276', '#3a3f42', '#8b5a3c', '#a3adb0'], across: ['#6b7276', '#3a3f42', '#8b5a3c', '#a3adb0'], alarm: ['#d9a13a', '#3a3f42', '#a3adb0'],
@@ -25,6 +27,51 @@ function car(p: Pen, w: number, h: number, col: string, roof: string, r: () => n
 
 function draw(kind: BlockKind, look: number): HTMLCanvasElement {
   const r = dice(look * 977 + kind.length * 131 + 7), pick = (a: string[]) => a[Math.floor(r() * a.length)]!;
+  // Ranken bekommen keinen Umriss und treten an festen Stellen aus dem Bild aus. So wachsen Nachbarn zu einer Hecke zusammen.
+  if (shapeOf(kind).vine) {
+    const [c, cg] = canvas(19, 19), p = new Pen(cg), w = (n: number) => (r() - 0.5) * 2 * n;
+    // Weg einer Ranke in kleinen Schritten, mit zwei Wellen
+    const stem = (x0: number, y0: number, x1: number, y1: number, wide: number, cols: string[]) => {
+      const a = w(4), b = w(3), flat = Math.abs(x1 - x0) > Math.abs(y1 - y0), n = 22;
+      cols.forEach((col, k) => {
+        for (let i = 0; i <= n; i++) {
+          const u = i / n, off = Math.sin(u * Math.PI) * a + Math.sin(u * 2 * Math.PI) * b, size = Math.max(1, wide - k);
+          const x = x0 + (x1 - x0) * u + (flat ? 0 : off), y = y0 + (y1 - y0) * u + (flat ? off : 0);
+          p.r(Math.round(x - wide / 2), Math.round(y - wide / 2) + (k ? 0 : 1), size, size, col);
+        }
+      });
+      return (u: number): [number, number] => { const off = Math.sin(u * Math.PI) * a + Math.sin(u * 2 * Math.PI) * b; return [x0 + (x1 - x0) * u + (flat ? 0 : off), y0 + (y1 - y0) * u + (flat ? off : 0)]; };
+    };
+    // Dornig: dick, dunkel, dicht, mit langen hellen Dornen. Vier Hiebe.
+    if (kind === 'thorn') {
+      p.r(2, 2, 15, 17, '#160a10').r(1, 4, 17, 12, '#160a10');
+      for (let i = 0; i < 8; i++) p.r(2 + r() * 12, 3 + r() * 12, 3, 2, '#24121b');
+      const cols = ['#0d0609', '#5b2b3a', '#8a4a5a'], ways = [stem(0, 5, 19, 5, 3, cols), stem(6, 19, 13, 0, 4, cols), stem(0, 13, 19, 13, 4, cols), stem(13, 19, 5, 0, 3, cols)];
+      ways.forEach((at, k) => {
+        for (const u of [0.18 + r() * 0.1, 0.5 + w(0.06), 0.78 + r() * 0.08]) {
+          const [x, y] = at(u), s = r() < 0.5 ? -1 : 1, [dx, dy] = k % 2 ? [s, 0.35 * w(1)] : [0.35 * w(1), s];
+          for (let d = 1; d <= 5; d++)
+            p.r(Math.round(x + dx * (d + 1)), Math.round(y + dy * (d + 1)), d < 3 ? 2 : 1, d < 3 ? 2 : 1, d < 2 ? '#a08a6c' : d < 4 ? '#e2d3ac' : '#fffbe8');
+        }
+      });
+      return c;
+    }
+    // Hell: dünn und luftig, mit Blättern. Zwei Hiebe. In manchen hängen Kristalle.
+    for (let i = 0; i < 9; i++) p.r(1 + r() * 13, 2 + r() * 12, 3 + r() * 3, 2 + r() * 2, i % 3 ? '#26331a' : '#364822');
+    const cols = ['#4c6322', '#c4d95a'];
+    const ways = [stem(0, 5, 19, 5, 2, cols), stem(6, 19, 13, 0, 2, cols), stem(0, 13, 19, 13, 2, cols), stem(13, 19, 5, 0, 2, cols)];
+    for (const at of ways)
+      for (const u of [0.2 + r() * 0.15, 0.55 + r() * 0.3]) {
+        const [x, y] = at(u), s = r() < 0.5 ? -1 : 1, col = pick(['#a8c84a', '#c9de62', '#93b23c', '#d6e87a']);
+        p.r(Math.round(x), Math.round(y + s * 2), 4, 2, col).r(Math.round(x + 1), Math.round(y + s * 3), 2, 2, col).r(Math.round(x + 1), Math.round(y + s * 2), 2, 1, '#eef8b4');
+      }
+    if (kind !== 'vine')
+      for (const [x, y, h] of [[4, 5, 8], [9, 3, 11], [13, 8, 6]] as const) {
+        const [d, m, l] = kind === 'vineGreen' ? ['#06380f', '#22c43a', '#d2ffd0'] : ['#4a0616', '#d81e46', '#ffc4d0'];
+        p.r(x - 1, y - 1, 6, h + 3, d).r(x, y, 4, h, m).r(x, y, 1, h, l).r(x + 1, y - 1, 2, 1, l).r(x + 3, y + 1, 1, h - 1, d);
+      }
+    return c;
+  }
   // Hart: dunkle Stahlplatte mit Kreuz und Nieten
   if (kind === 'hard')
     return sprite(15, 19, (p: Pen) => {
@@ -89,7 +136,16 @@ function picture(kind: BlockKind, look: number, stage: number) {
     const heil = draw(kind, look), [img, g] = canvas(heil.width, heil.height), p = new Pen(g), r = dice(look * 31 + 5);
     g.drawImage(heil, 0, 0);
     g.globalCompositeOperation = 'source-atop';
-    // Risse und Löcher, von Zustand zu Zustand mehr
+    // Risse und Löcher, von Zustand zu Zustand mehr. Ranken werden stattdessen lichter und zeigen frische Schnitte.
+    if (shapeOf(kind).vine)
+      for (let i = 0; i < stage * 3; i++) {
+        const x = r() * 16, y = 2 + r() * 15, w = 3 + r() * 3;
+        g.globalCompositeOperation = 'destination-out';
+        p.r(x, y, w, 3, '#000');
+        g.globalCompositeOperation = 'source-atop';
+        p.r(x - 1, y, 1, 2, '#f0f6c8').r(x + w, y + 1, 1, 2, '#f0f6c8');
+      }
+    else
     for (let i = 0; i < stage * Math.max(2, heil.width * heil.height / 170); i++) {
       let x = r() * heil.width, y = r() * heil.height;
       for (let k = 0; k < 5 + stage * 2; k++) {
@@ -123,9 +179,10 @@ export function glints(scene: Renderer, list: Block[]) {
   const { g, ox, t } = scene;
   for (const b of list) {
     const X = Math.round(b.x + ox), Y = Math.round(b.y - b.deep / 2);
-    if (b.kind === 'green' || b.kind === 'red') {
+    const loot = shapeOf(b.kind).gem;
+    if (loot) {
       const n = Math.floor(t * 3 + b.x) % 4, [dx, dy] = [[-4, -8], [1, -10], [4, -4], [-1, -3]][n]!;
-      g.fillStyle = b.kind === 'green' ? '#ccff9e' : '#ffb3c0';
+      g.fillStyle = loot === 'green' ? '#ccff9e' : '#ffb3c0';
       g.fillRect(X + dx!, Y + dy! - 1, 1, 3);
       g.fillRect(X + dx! - 1, Y + dy!, 3, 1);
     }
@@ -140,8 +197,8 @@ export function glints(scene: Renderer, list: Block[]) {
 export function blockLights(scene: Renderer, list: Block[], add: (s: HTMLCanvasElement, x: number, y: number, a: number) => void) {
   for (const b of list) {
     const x = b.x + scene.ox, y = b.y - b.deep / 2;
-    if (b.kind === 'green') add(scene.vein, x, y, 0.95);
-    if (b.kind === 'red') add(scene.ember, x, y, 0.75);
+    if (shapeOf(b.kind).gem === 'green') add(scene.vein, x, y, 0.95);
+    if (shapeOf(b.kind).gem === 'red') add(scene.ember, x, y, 0.75);
     if (b.kind === 'barrel') add(scene.sparkRed, x, y, 0.5);
     if (b.ring > 0 && Math.floor(scene.t * 6) % 2) add(scene.fire, x, y, 0.9);
   }
