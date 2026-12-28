@@ -1,5 +1,6 @@
 // Zombies: laufen, beißen, getroffen werden.
-import { WORLD_W, ROAD_L, ROAD_R } from '../config/world.ts';
+import { WORLD_W } from '../config/world.ts';
+import { bounds, obstruct } from './course.ts';
 import { PLAYER } from '../config/player.ts';
 import { ZOMBIES } from '../config/zombies.ts';
 import { bossDown, bossLoot, moveBoss } from './bosses.ts';
@@ -25,7 +26,9 @@ export function moveEnemies(g: Game, dt: number) {
     if ((e.freeze ?? 0) > 0)
       continue;
     e.phase += dt * e.speed * (e.kind === 'boss' ? 0.28 : 0.16);
-    const dx = g.x - e.x, gap = py - e.y, before = e.y;
+    const dx = g.x - e.x, gap = py - e.y, before = e.y, [l, r] = bounds(g, e.y);
+    e.l = l;
+    e.r = r;
     const free = !e.past && gap > ZOMBIES.dodge * s; // noch weit genug weg, um die Richtung zu ändern
     if (e.kind === 'boss') {
       moveBoss(g, e, free, dt);
@@ -45,9 +48,11 @@ export function moveEnemies(g: Game, dt: number) {
         const c = g.crystal;
         if (c && Math.abs(e.y - c.y) < 14 && Math.abs(e.x - c.x) < 17)
           e.x += (c.x < WORLD_W / 2 ? 1 : -1) * 70 * dt;
-        e.x = clamp(e.x, ROAD_L + 6, ROAD_R - 6);
       }
+      e.x = clamp(e.x, l + 6, r - 6);
     }
+    if (!e.past)
+      obstruct(g, e, l, r, dt);
     if (!e.past && before < front && e.y >= front) {
       if (g.invuln <= 0 && Math.abs(e.x - g.x) < e.half + PLAYER.body) {
         bite(g, e);
@@ -74,8 +79,8 @@ export function moveEnemies(g: Game, dt: number) {
         if (g.py - b.y < ZOMBIES.dodge * s * 0.6)
           continue;
         const p = (min - Math.abs(d)) * 4 * dt * (d < 0 ? -1 : 1);
-        a.x = clamp(a.x - p, ROAD_L + 6, ROAD_R - 6);
-        b.x = clamp(b.x + p, ROAD_L + 6, ROAD_R - 6);
+        a.x = clamp(a.x - p, a.l! + 6, a.r! - 6);
+        b.x = clamp(b.x + p, b.l! + 6, b.r! - 6);
       }
     }
   }

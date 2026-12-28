@@ -135,6 +135,53 @@ export function handle(e: GameEvent): void {
       sound.roar();
       buzz(120);
       break;
+    case 'flight':
+      sound.setMood('boss');
+      sound.roar();
+      buzz([80, 60, 120]);
+      // Die Erklärung kommt nur beim ersten Mal.
+      toast('Flucht', store.hints.flight ? '' : 'Helle Ranken brechen schnell. Drück zur Seite, um dort zu schneiden.', true, store.hints.flight ? 1500 : 3000);
+      store.hints.flight = true;
+      persist();
+      break;
+    case 'sprint':
+      sound.roar();
+      buzz([50, 40, 50, 40, 90]);
+      toast('', e.last ? 'Gleich geschafft, sie rennen!' : 'Sie rennen!', true, 1300);
+      break;
+    case 'chop':
+      sound.chop();
+      break;
+    case 'steps':
+      sound.steps(e.near);
+      break;
+    case 'caught':
+      toast('Erwischt', 'Weiter hacken', true, 1000);
+      break;
+    case 'thrown':
+      toast('', 'Horde zurückgeworfen', false, 1000);
+      break;
+    case 'escaped':
+      sound.setMood('play');
+      buzz([40, 40, 160]);
+      toast('Entkommen', '', false, 1900);
+      break;
+    case 'held':
+      hint('held', 'Weg versperrt', 'Schieß dich durch oder such eine Lücke');
+      break;
+    case 'chip':
+      sound.chip(e.kind);
+      break;
+    case 'smash':
+      sound.smash(e.kind);
+      break;
+    case 'burst':
+      sound.kill(e.kind);
+      break;
+    case 'boom':
+      sound.boom();
+      buzz(35);
+      break;
     case 'over':
       finish();
       break;

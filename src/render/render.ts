@@ -13,13 +13,18 @@ import { placeOf } from '../game/scenery.ts';
 import { Street } from './street.ts';
 import { Junction, arrows, lurk, lurkEyes } from './junction.ts';
 import type { Chunk } from './street.ts';
+import { cutting } from '../game/flight.ts';
+import { CHOP, machete } from './machete.ts';
+import { block, glints, shatter } from './blocks.ts';
+import { Sections } from './sections.ts';
+import type { Pen } from './sprites.js';
 import type { Game } from '../game/game.ts';
 import type { GameEvent } from '../game/types.ts';
 
 type Sprites = ReturnType<typeof buildSprites>;
 
 // Kurzlebige Teilchen. life: Sekunden, die sie noch zu sehen sind
-interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; col: string; size: number }
+interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; col: string; size: number; dry?: boolean }
 interface Pop { x: number; y: number; life: number; text: string; col: string }
 interface Ring { x: number; y: number; r: number; life: number; cold?: boolean; green?: boolean }
 interface Slash { side: number; reach: number; half: number; spin: boolean; life: number }
@@ -41,6 +46,8 @@ export class Renderer {
     shine!: HTMLCanvasElement;
     sg!: CanvasRenderingContext2D;
     street!: Street;
+    sections!: Sections; // Kurven, Brücken und Hecken, liegen über street
+    rolled = 0; // bis hierhin ist die Straße im Bild schon gelaufen
     junction: Junction | null = null; // solange eine Kreuzung im Bild ist
     air!: Air;
     edge!: HTMLCanvasElement;
@@ -51,6 +58,8 @@ export class Renderer {
     torch = round(22, [255, 130, 50]);
     sparkRed = round(16, [255, 90, 70]);
     charge = round(30, [96, 255, 220]);
+    vein = round(30, [90, 255, 80]);
+    ember = round(26, [255, 80, 100]);
     sheen = round(20, [90, 255, 80]);
     aura = round(44, [80, 235, 80]);
     belly = round(46, [255, 110, 40]);
@@ -60,6 +69,7 @@ export class Renderer {
     rings: Ring[] = [];
     slashes: Slash[] = []; // Axthiebe
     bolts: Bolt[] = []; // Blitze und Drohnenschüsse
+    chop = { side: 1, turn: 0, life: 0 }; // letzter Hieb mit dem Buschmesser
     muzzle = 0;
     walk = 0;
     t = 0;
@@ -80,6 +90,7 @@ export class Renderer {
         [this.light, this.lg] = canvas(W, H);
         [this.shine, this.sg] = canvas(W, H);
         this.street = new Street(W, H, this.ox);
+        this.sections = new Sections(W, H, this.ox);
         this.junction = null;
         const hz = Math.round(H * SKY), py = Math.round(H * FOOT), len = py - hz + 26;
         this.cone = glow(170, len + 30, [255, 232, 188], (x, y) => {
@@ -145,11 +156,39 @@ export class Renderer {
             this.pops.push({ x: e.x, y: e.y - 44, life: 1.1, text: '+' + e.n, col: '#ccff9e' });
             this.kick(e.last ? 5 : 2);
         }
+        shatter(this, e);
+        if (e.t === 'chop')
+            this.chop = { side: e.side, turn: e.turn, life: CHOP };
+        if (e.t === 'burst') {
+            splash(this, e.x, e.y - 9, 13, 105);
+            pool(this, e.x, e.y, 7 + R() * 5, e.kind);
+            for (let i = 0; i < 5 && this.bits.length < 700; i++) {
+                const a = R() * 6.283, s = 40 + R() * 80;
+                this.bits.push({ x: e.x, y: e.y, z: 9, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, vz: 50 + R() * 80, life: 0.8, col: ['#fff0c4', '#ffb040', '#e8601f'][Math.floor(R() * 3)]!, size: 1 + Math.floor(R() * 2), dry: true });
+            }
+            if (this.rings.length < 26)
+                this.rings.push({ x: e.x, y: e.y - 8, r: 13 + R() * 6, life: 0.22 });
+        }
+        if (e.t === 'boom') {
+            this.rings.push({ x: e.x, y: e.y, r: e.r, life: 0.22 }, { x: e.x, y: e.y, r: e.r * 0.55, life: 0.22 });
+            this.kick(6);
+            for (let i = 0; i < 26 && this.bits.length < 700; i++) {
+                const a = R() * 6.283, s = 30 + R() * 110;
+                this.bits.push({ x: e.x, y: e.y + 6, z: 6, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, vz: 30 + R() * 90, life: 1, col: ['#fff0c4', '#ffb040', '#e8601f', '#5a5452'][Math.floor(R() * 4)]!, size: 2 + Math.floor(R() * 3), dry: true });
+            }
+            const X = e.x + this.ox;
+            this.stain(e.y, (p, d) => { p.e(X, e.y + d, e.r * 0.5, e.r * 0.3, 'rgba(12,10,10,.5)').e(X, e.y + d, e.r * 0.3, e.r * 0.18, 'rgba(8,6,6,.55)'); });
+        }
         if (e.t === 'boss')
             this.kick(6);
     }
     kick(n: number) { if (!this.calm)
         this.shake = Math.max(this.shake, n); }
+    // Bleibende Spuren auf dem Boden
+    stain(y: number, draw: (p: Pen, d: number) => void) {
+        this.street.stain(y, draw);
+        this.sections.stain(y, draw);
+    }
     // Gerade Straße oder Kreuzung. Ist die Drehung vorbei, wird der neue Weg zur geraden Straße.
     roads(game: Game, hz: number) {
         const { g } = this;
@@ -157,6 +196,7 @@ export class Renderer {
             this.junction?.finish();
             this.junction = null;
             this.street.draw(g);
+            this.sections.draw(g);
             return;
         }
         this.junction ??= new Junction(this.street, this.H);
@@ -165,7 +205,8 @@ export class Renderer {
     }
     // Laternen oder Brandstellen an ihrem Platz auf dem Bildschirm, auch auf den schrägen Wegen einer Kreuzung
     things<T extends { x: number; y: number }>(of: (c: Chunk) => T[]): T[] {
-        return this.junction?.things(of) ?? this.street.chunks.flatMap(c => of(c).map(l => ({ ...l, y: c.y + l.y })));
+        const on = (chunks: Chunk[]) => chunks.flatMap(c => of(c).map(l => ({ ...l, y: c.y + l.y })));
+        return this.junction?.things(of) ?? [...on(this.street.chunks).filter(l => !this.sections.covers(l.y)), ...on(this.sections.chunks)];
     }
     // ---- Ein Bild ----
     draw(game: Game, dt: number, mode: 'play' | 'title') {
@@ -178,15 +219,24 @@ export class Renderer {
         }
         this.street.approach(place, hz);
         this.air.follow(game, dt, this.seen !== game, mode === 'title');
+        const cut = this.seen !== game;
         this.seen = game;
         const turn = game.crossing?.turn ?? -1;
         // Schritte passen zum Tempo der Straße, beim Abbiegen geht die Figur weiter.
         this.walk += dt * 7 * (turn >= 0 ? 1 : Math.min(2, game.road / SCROLL));
         this.muzzle -= dt;
+        this.chop.life -= dt;
         this.flash = Math.max(0, this.flash - dt * 1.3);
         this.shake = Math.max(0, this.shake - dt * 22);
-        const move = game.over ? 0 : game.road * dt;
-        this.street.scroll(move, H);
+        // Hinter dem Titel läuft kein Spiel, dort wandert die Straße von allein.
+        const move = mode === 'title' ? game.road * dt : cut ? 0 : game.rolled - this.rolled;
+        this.rolled = game.rolled;
+        // Was in der Luft ist, fährt mit der Kamera mit.
+        for (const o of [...this.bits, ...this.pops, ...this.rings])
+            o.y += game.shifted;
+        this.street.scroll(move + game.shifted, H);
+        game.shifted = 0;
+        this.sections.follow(game.segments);
         moveBits(this, dt, move);
         const sx = Math.round((Math.random() - 0.5) * this.shake), sy = Math.round((Math.random() - 0.5) * this.shake);
         g.setTransform(1, 0, 0, 1, sx, sy);
@@ -200,7 +250,7 @@ export class Renderer {
         for (const z of game.zones)
             flames(this, z);
         // Schatten, Zombies, Figur nach Tiefe sortiert
-        const list = [...game.enemies].sort((a, b) => a.y - b.y);
+        const list = [...game.enemies, ...(game.flight?.mob.filter(e => e.hp > 0 && e.y < H + 24) ?? [])].sort((a, b) => a.y - b.y);
         g.fillStyle = 'rgba(8,10,12,.42)';
         for (const e of list)
             g.fillRect(Math.round(e.x + ox - e.half), Math.round(e.y) - 1, Math.round(e.half * 2), 3);
@@ -218,13 +268,30 @@ export class Renderer {
             done = true;
             if (game.over || (game.invuln > 0 && Math.floor(this.t * 14) % 2 === 0))
                 return;
-            const f = (this.slashes.length ? spr.swing : spr.heroes[game.character.id]!)[Math.floor(this.walk) % 4]!;
+            const knife = cutting(game), id = game.character.id;
+            const f = (knife ? (spr.bare as Record<string, HTMLCanvasElement[]>)[id]! : this.slashes.length ? spr.swing : spr.heroes[id]!)[Math.floor(this.walk) % 4]!;
+            if (knife && !game.aim)
+                machete(this, game, py);
             g.drawImage(f, Math.round(game.x + ox) - f.width / 2, py + 2 - f.height + (this.muzzle > 0 ? 1 : 0));
+            if (knife && game.aim)
+                machete(this, game, py);
         };
+        const walls = game.blocks.filter(b => b.y > hz - 30 && b.y - b.deep < H + 20).sort((a, b) => a.y - b.y);
+        let w = 0;
         for (const e of list) {
+            for (; w < walls.length && walls[w]!.y <= e.y; w++) {
+                if (!done && walls[w]!.y > py)
+                    me();
+                block(this, walls[w]!);
+            }
             if (!done && e.y > py)
                 me();
             enemy(this, e);
+        }
+        for (; w < walls.length; w++) {
+            if (!done && walls[w]!.y > py)
+                me();
+            block(this, walls[w]!);
         }
         if (!done)
             me();
@@ -237,6 +304,7 @@ export class Renderer {
         if (gate)
             gateGlow(this, game, gate.y, gate.chosen, gate.fade);
         blaze(this, blazes);
+        glints(this, walls);
         gems(this, game, list);
         crates(this, game);
         blink(this, list);
@@ -245,7 +313,7 @@ export class Renderer {
         afflicted(this, list);
         arsenal(this, game, py, dt);
         bullets(this, game);
-        if (this.muzzle > 0 && !game.over)
+        if (this.muzzle > 0 && !game.over && !cutting(game))
             muzzleFlash(this, game, py);
         rings(this, dt);
         // Himmel und Nebel legen sich über die Ferne
@@ -275,7 +343,10 @@ export class Renderer {
             g.fillRect(0, 0, this.W, H);
             g.globalAlpha = 1;
         }
-        const danger = Math.max(this.flash, game.hearts === 1 && !game.over && mode === 'play' ? 0.22 + Math.sin(this.t * 5) * 0.08 : 0);
+        const f = game.flight, near = f?.phase === 'run' ? Math.max(0, 1 - (f.front - py) / 80) * 0.45 : 0;
+        if (f && f.sprint > 0)
+            this.kick(1.6);
+        const danger = Math.max(this.flash, near, game.hearts === 1 && !game.over && mode === 'play' ? 0.22 + Math.sin(this.t * 5) * 0.08 : 0);
         if (danger > 0) {
             g.globalAlpha = Math.min(1, danger * 1.4);
             g.drawImage(this.edge, 0, 0);

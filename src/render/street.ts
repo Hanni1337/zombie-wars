@@ -55,14 +55,20 @@ export class Street {
         for (const c of this.chunks.filter(k => k.y + CH < horizon).sort((a, b) => b.y - a.y))
             this.fill(c);
     }
+    // Stücke unter dem Bild bleiben noch eine Weile liegen: Bei der Flucht fährt die Kamera zurück und zeigt sie wieder.
     scroll(dy: number, h: number) {
         for (const c of this.chunks)
             c.y += dy;
-        for (const c of this.chunks)
-            if (c.y >= h) {
-                c.y = Math.min(...this.chunks.map(k => k.y)) - CH;
-                this.fill(c);
-            }
+        for (;;) {
+            const top = Math.min(...this.chunks.map(k => k.y));
+            if (top <= -CH)
+                break;
+            const old = this.chunks.findIndex(k => k.y >= h * 1.45), c = old < 0 ? this.blank(0) : this.chunks[old]!;
+            if (old < 0)
+                this.chunks.push(c);
+            c.y = top - CH;
+            this.fill(c);
+        }
     }
     // Ganze Pixel für alle Stücke gemeinsam. Einzeln gerundet klafft zwischen zweien manchmal eine Zeile.
     top(c: Chunk): number {

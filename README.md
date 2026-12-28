@@ -2,7 +2,7 @@
 
 Düsterer Pixel-Art-Shooter fürs Handy, der im Browser läuft. Du schiebst deine Figur mit dem Finger nach links und rechts, sie feuert von selbst, und die Zombies kommen auf dich zu.
 
-**Stand:** drei Figuren, acht Waffen mit Power-ups und Perks, Zombie-Horden, Power-ups zum Einsammeln, Bosse, Laden nach jedem Boss (rote Kristalle), dauerhafte Verbesserungen im Unterschlupf (grüne Kristalle), Kristallzombies in jeder zweiten Welle, eine Spielwelt vom Sonnenuntergang in der Ödnis bis zur brennenden Stadt, Kreuzungen mit Kamerafahrt, Synth-Musik und eine Bestenliste für alle Spieler. Der Titel im Spiel lautet vorerst „Nebelstadt“.
+**Stand:** drei Figuren, acht Waffen mit Power-ups und Perks, Zombie-Horden, Power-ups zum Einsammeln, Bosse, Laden nach jedem Boss (rote Kristalle), dauerhafte Verbesserungen im Unterschlupf (grüne Kristalle), Kristallzombies in jeder zweiten Welle, eine Spielwelt vom Sonnenuntergang in der Ödnis bis zur brennenden Stadt, Kreuzungen mit Kamerafahrt, Kurven und Brücken, die Flucht durch die Dornenhecke, Synth-Musik und eine Bestenliste für alle Spieler. Der Titel im Spiel lautet vorerst „Nebelstadt“.
 
 **Spielen:** https://hanni1337.github.io/zombie-wars/
 
@@ -15,6 +15,7 @@ Die App startet im Vollbild und läuft auch ohne Netz. Updates kommen von selbst
 
 - [Anforderungen](docs/anforderungen.md)
 - [Fahrplan](docs/fahrplan.md)
+- [Kurven, Brücken und Flucht](docs/strasse-und-flucht.md)
 
 ## Entwickeln
 
@@ -36,6 +37,7 @@ npm run dev
 | `npm run sim` | Tabelle: Wie weit kommen simulierte Spieler? |
 | `npm run build` | Prüfen und nach `dist/` bauen |
 | `npm run preview` | Fertigen Build lokal ansehen |
+| `npm run vorschau` | Das ganze Spiel als eine Datei nach `dist-vorschau/`, zum Ausprobieren ohne Server |
 | `npm run icon` | App-Icon neu malen, nach Änderungen an `tools/icon.ts` |
 
 ### Eine bestimmte Welle ansehen
@@ -49,8 +51,8 @@ npm run dev
 | `index.html` | Seite, Menüs und Anzeige |
 | `src/main.ts` | Startet das Spiel und gibt den Takt vor |
 | `src/config/` | Alle Balancing-Werte, eine Datei pro Spielbereich |
-| `src/game/` | Spiellogik ohne Grafik und Ton. `game.ts` hält den Spielstand, `types.ts` beschreibt alle Daten und Ereignisse, der Rest ist nach Thema getrennt: Wellen, Zombies, Bosse, Kristallzombie, Kreuzungen, Anblick je Welle, Kugeln, Waffen, Beute, Laden, Level |
-| `src/render/` | Zeichnen. `render.ts` setzt die Schichten zusammen: Hintergrund, Straße (`tiles.ts` malt sie), Kreuzung (`junction.ts`), Licht und Himmel je Welle (`air.ts`), Feuer (`inferno.ts`), Figuren, Effekte, Beute |
+| `src/game/` | Spiellogik ohne Grafik und Ton. `game.ts` hält den Spielstand, `types.ts` beschreibt alle Daten und Ereignisse, der Rest ist nach Thema getrennt: Wellen, Zombies, Bosse, Kristallzombie, Kreuzungen, Kurven und Brücken, Flucht, Anblick je Welle, Kugeln, Waffen, Beute, Laden, Level |
+| `src/render/` | Zeichnen. `render.ts` setzt die Schichten zusammen: Hintergrund, Straße (`tiles.ts` malt sie), Kreuzung (`junction.ts`), Kurven, Brücken und Hecke (`sections.ts`), Licht und Himmel je Welle (`air.ts`), Feuer (`inferno.ts`), Figuren, Effekte, Beute |
 | `src/ui/` | Menüs, Anzeige, Bedienung und Speichern, eine Datei pro Bildschirm |
 | `src/online/` | Was Spiel und Server teilen: Nachrichten, Regeln für Namen und die Prüfung der Ergebnisse |
 | `server/` | Server der Bestenliste, läuft als Worker bei Cloudflare |
@@ -59,6 +61,7 @@ npm run dev
 | `public/` | App-Icons und `manifest.webmanifest` mit Name und Aussehen der App |
 | `tools/icon.ts` | Malt das App-Icon |
 | `src/audio.js` | Musik und Geräusche, im Browser erzeugt |
+| `vorschau/` | Startet die Vorschau aus `npm run vorschau` |
 | `test/` | Tests und simulierte Spieler |
 
 Dieses Repo ist die Referenz für den Stand des Spiels. Figuren (`sprites.js`) und Ton (`audio.js`) sind noch JavaScript, TypeScript soll sie ersetzen.

@@ -252,6 +252,52 @@ export class Sound {
         this.lastBlast = t;
         this.hiss(t, 0.22, 0.26, 1300, 'lowpass', this.fx, 90);
     }
+    // Hindernisse und Flucht
+    chip(kind) {
+        const t = this.ready;
+        if (t < 0 || t - (this.lastChip ?? -1) < 0.045)
+            return;
+        this.lastChip = t;
+        const metal = kind === 'wreck' || kind === 'across' || kind === 'barrel', wood = kind === 'crate';
+        if (kind.startsWith('vine') || kind === 'thorn') {
+            // Blätter rascheln, dicke Ranken knacken
+            this.hiss(t, 0.07, 0.13, 3400 + Math.random() * 900, 'bandpass', this.fx, 1500, 1.4);
+            if (kind === 'thorn')
+                this.synth('triangle', 150 + Math.random() * 40, t, 0.06, 0.22, 700, 1, this.fx, 80);
+            return;
+        }
+        this.hiss(t, metal ? 0.09 : 0.05, metal ? 0.1 : 0.13, (metal ? 2600 : wood ? 900 : 1500) + Math.random() * 500, 'bandpass', this.fx, metal ? 1900 : 400, metal ? 9 : 2);
+    }
+    smash(kind) {
+        const t = this.ready;
+        if (t < 0 || t - (this.lastSmash ?? -1) < 0.03)
+            return;
+        this.lastSmash = t;
+        const gem = /red|green/i.test(kind), vine = kind.startsWith('vine') || kind === 'thorn';
+        if (vine)
+            this.hiss(t, 0.16, 0.22, 2600, 'bandpass', this.fx, 900, 0.9);
+        else
+            this.hiss(t, 0.2, 0.3, kind === 'crate' ? 1500 : 800, 'lowpass', this.fx, 120);
+        this.hiss(t + 0.05, 0.14, 0.1, 2400, 'bandpass', this.fx, 700, 1.5);
+        if (gem)
+            [76, 83].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.05, 0.25, 0.14, 4000, 1, this.fx));
+    }
+    boom() {
+        const t = this.ready;
+        if (t < 0 || t - (this.lastBoom ?? -1) < 0.05)
+            return;
+        this.lastBoom = t;
+        this.hiss(t, 0.7, 0.5, 1700, 'lowpass', this.fx, 50);
+        this.synth('sine', 110, t, 0.5, 0.5, 900, 1, this.fx, 28);
+    }
+    // Buschmesser durch die Luft
+    chop() { const t = this.ready; if (t >= 0)
+        this.hiss(t, 0.1, 0.09, 1800, 'bandpass', this.fx, 5200, 2.5); }
+    // Schritte der Horde, near von 0 bis 1
+    steps(near) { const t = this.ready; if (t >= 0) {
+        this.synth('sine', 62, t, 0.16, 0.12 + near * 0.4, 400, 1, this.fx, 34);
+        this.hiss(t, 0.09, 0.04 + near * 0.1, 260, 'lowpass', this.fx, 90);
+    } }
     hurt() {
         const t = this.ready;
         if (t < 0)

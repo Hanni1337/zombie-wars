@@ -1,10 +1,11 @@
 // Speichern auf dem Gerät: Rekord, Einstellungen, grüne Kristalle und Verbesserungen.
 import { CHARACTERS } from '../config/player.ts';
+import { FEATURES } from '../config/features.ts';
 import { rescued } from '../game/game.ts';
 import type { Run } from '../online/types.ts';
 import { trialWave } from './trial.ts';
 
-const KEY = 'nebelstadt.v1';
+const KEY = FEATURES.saveKey;
 interface Store {
   best: number;
   bestWave: number;

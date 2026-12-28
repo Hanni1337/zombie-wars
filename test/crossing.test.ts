@@ -1,7 +1,7 @@
 // Regeln der Kreuzungen: wann sie kommen, wie man wählt und was der schwerere Weg bedeutet.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CROSSING, RUSH, SCROLL, WORLD_W } from '../src/config/world.ts';
+import { AREAS, CROSSING, RUSH, SCROLL, WORLD_W } from '../src/config/world.ts';
 import { BOSSES } from '../src/config/bosses.ts';
 import { WAVES } from '../src/config/waves.ts';
 import { ZOMBIES } from '../src/config/zombies.ts';
@@ -141,12 +141,27 @@ test('Speichern merkt sich den Weg und die nächste Kreuzung', () => {
   assert.deepEqual([again.extra, again.crossings, again.nextCrossing], [CROSSING.harder, 1, g.nextCrossing]);
 });
 
-test('Nach dem ersten Boss rennt die Figur in die Stadt, bevor Welle 4 beginnt', () => {
+test('Nach dem letzten Boss der Ödnis rennt die Figur in die Stadt, bevor Welle 7 beginnt', () => {
   const g = new Game(400, { damage: 10, rate: 7 }, 'guard', seeded(3));
-  let ran = 0;
-  run(g, 200, () => {
-    if (g.wave === 3 && g.road > SCROLL * 2) ran += STEP;
-    return g.wave === 4;
+  const ran: Record<number, number> = {};
+  run(g, 400, () => {
+    // Zur Kreuzung rennt sie auch, das zählt hier nicht.
+    if (!g.crossing && g.road > SCROLL * 2) ran[g.wave] = (ran[g.wave] ?? 0) + STEP;
+    return g.wave === AREAS.city;
   });
-  assert.ok(ran > 1.5, `nur ${ran} Sekunden gerannt`);
+  assert.equal(g.wave, AREAS.city);
+  assert.deepEqual(Object.keys(ran), [String(AREAS.city - 1)]);
+  assert.ok(ran[AREAS.city - 1]! > 1.5, `nur ${ran[AREAS.city - 1]} Sekunden gerannt`);
+});
+
+test('Ein Zombie, den Blitze immer wieder lähmen, hält die Kreuzung nicht ewig auf', () => {
+  const g = atCrossing(LEFT);
+  g.arms = [];
+  spawn(g, 'walker', RIGHT);
+  let turned = false;
+  run(g, CROSSING.wait + 20, () => {
+    for (const e of g.enemies) if (!e.past && e.y > 100) e.freeze = 0.5;
+    turned ||= (g.crossing?.turn ?? -1) >= 0;
+  });
+  assert.ok(turned);
 });

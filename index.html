@@ -70,6 +70,12 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
 #gates span{font-size:clamp(14px,3.8vw,16px);opacity:.85;margin-top:1px}
 #gates .on{color:#fff4dc}
 #toast{position:absolute;left:0;right:0;top:36%;text-align:center;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;padding:0 12px}
+/* Bei der Flucht steht die Meldung unter der Figur, der Weg nach vorn bleibt frei. */
+#stage[data-flight] #toast{top:63%}
+#stage[data-flight] #toast.red b{font-size:44px}
+#toast b:empty{display:none}
+#toast b:empty+span{font-size:22px}
+#toast.red b:empty+span{font-size:28px;color:#ff6a5c}
 #toast.show{opacity:1;transform:none}
 #toast b{display:block;font:400 46px/1 'Jacquard 24','Jersey 15',serif;color:#f3ead0}
 #toast.red b{color:#ff6a5c;font-size:54px}

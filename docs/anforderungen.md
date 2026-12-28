@@ -34,13 +34,21 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 ## Spielwelt
 
 - Jede Runde beginnt in der Dämmerung in einer kargen Ödnis vor der Stadt, mit etwas Sonne am Horizont.
-- Nach dem ersten Boss beginnt die Stadt.
-- Mit jeder Welle wird es dunkler. Nach dem zweiten Boss, ab Welle 7, ist tiefe Nacht.
-- Ab Welle 15 wird der Himmel rot, und die Häuser fangen Feuer. Bis Welle 18 brennt fast alles. Das Feuer schadet niemandem.
+- Die Ödnis dauert die Wellen 1 bis 6, die Stadt die Wellen 7 bis 12. Ab Welle 13 brennt die Stadt.
+- Mit jeder Welle wird es dunkler. In der Stadt ist tiefe Nacht.
+- In der brennenden Stadt wird der Himmel rot, und die Häuser fangen Feuer. Bis Welle 16 brennt fast alles. Das Feuer schadet niemandem.
+- In der Stadt und in der brennenden Stadt gibt es zur Abwechslung Kurven und Brücken. Darauf stehen Hindernisse, die sich wegschießen lassen.
+
+## Flucht
+
+- Eine Dornenhecke versperrt die Straße, von hinten kommt die Horde. Die Figur schießt nicht, sondern schneidet sich mit dem Buschmesser durch, nach vorn oder zur Seite.
+- Die erste Flucht kommt in Welle 8, 9 oder 10, danach alle 4 bis 6 Wellen. Wann genau, ist jedes Mal anders.
+- Wer entkommt, lässt alle Verfolger explodieren. Dafür gibt es keine Punkte und keine Kristalle.
+- Waffen, Level und Figur spielen dabei keine Rolle. Jede weitere Flucht ist etwas länger und die Horde etwas schneller.
 
 ## Kreuzungen
 
-- In der Stadt teilt sich die Straße in ein Y, das erste Mal vor Welle 5, danach alle 3 bis 5 Wellen. Nie zwischen einer Welle und ihrem Boss.
+- In jedem Abschnitt kann sich die Straße in ein Y teilen, das erste Mal vor Welle 5, danach alle 3 bis 5 Wellen. Nie zwischen einer Welle und ihrem Boss.
 - Du wählst, indem du auf einer Seite des Bildschirms bleibst. Die Kamera dreht sich in diese Richtung, dann ist der neue Weg wieder die normale Straße.
 - Ein Weg ist schwerer, zufällig links oder rechts: 20 % an der ersten Kreuzung, 30 % an der zweiten und so weiter. Um so viel mehr Zombies kommen dort, und um so viel mehr halten sie aus. Das gilt bis zur nächsten Kreuzung.
 - Welcher Weg schwerer ist, sieht man vorher: mehr Zombies mit glühenden Augen im Nebel, rote statt helle Pfeile und eine Meldung.

@@ -13,6 +13,7 @@ import type { Renderer } from './render.ts';
 type Side = Crossing['side'];
 const A = CROSSING.angle * Math.PI / 180;
 const ROAD = (ROAD_R - ROAD_L) / 2 + 6, KERB = ROAD + 14; // halbe Breite ohne und mit Gehweg
+const TRACK = 50; // halbe Breite der schmalen Landstraße in der Ödnis, ohne ihren ausgefransten Rand
 const STEM = 160; // so viel der alten Straße dreht sich mit
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
@@ -76,9 +77,11 @@ export class Junction {
     g.save();
     g.translate(x, y);
     g.rotate(turned);
-    g.fillStyle = '#23272a';
+    g.fillStyle = street.place === 'waste' ? g.createPattern(street.dirt, 'repeat')! : '#23272a';
     g.fillRect(-long * 1.5, -long * 1.5, long * 3, stem ? long * 3 : long * 1.5);
-    for (const wide of [half + 20, KERB, ROAD - 1]) {
+    // In der Ödnis liegt neben dem schmalen Asphalt nur Staub, deshalb kommt er dort als letzte Schicht.
+    const waste = street.place === 'waste';
+    for (const wide of waste ? [half + 20, TRACK] : [half + 20, KERB, ROAD - 1]) {
       const [a, b] = src(wide);
       if (stem)
         g.drawImage(stem, a, 0, b - a, STEM, a - cx, 0, b - a, STEM);
@@ -96,7 +99,7 @@ export class Junction {
       }
     }
     // Wo sich die Fahrbahnen überlappen, wäre sonst ein Gewirr aus Seitenlinien.
-    const r = ROAD, u = r * Math.cos(A), v = r * Math.sin(A), elbow = r * (1 - Math.cos(A)) / Math.sin(A);
+    const r = waste ? TRACK : ROAD, u = r * Math.cos(A), v = r * Math.sin(A), elbow = r * (1 - Math.cos(A)) / Math.sin(A);
     g.fillStyle = g.createPattern(street.asphalt[0]!, 'repeat')!;
     g.beginPath();
     for (const [px, py] of [[0, -r / Math.sin(A)], [u, -v], [r, elbow], [u, v], [-u, v], [-r, elbow], [-u, -v]] as const)
