@@ -18,6 +18,6 @@
     "verbatimModuleSyntax": true,
     "noEmit": true
   },
-  "include": ["src", "proto/*.ts"],
+  "include": ["src", "vorschau/*.ts"],
   "exclude": ["src/sw.ts"]
 }

@@ -6,4 +6,4 @@ dist/
 .vscode/
 .idea/
 .wrangler/
-dist-proto/
+dist-vorschau/

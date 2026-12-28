@@ -10,7 +10,7 @@
     "dev": "vite --host",
     "check": "tsc && tsc -p tsconfig.js.json && tsc -p tsconfig.sw.json && tsc -p server && tsc -p test",
     "build": "npm run check && vite build",
-    "proto": "vite build --config proto/vite.config.js",
+    "vorschau": "vite build --config vorschau/vite.config.js",
     "preview": "vite preview --host",
     "server": "wrangler dev",
     "test": "node --test \"test/*.test.ts\"",
