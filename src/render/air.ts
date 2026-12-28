@@ -19,7 +19,7 @@ export class Air {
   k = 1; // 0: noch ganz der alte Anblick, 1: ganz der neue
   constructor(scene: Renderer) {
     this.scene = scene;
-    this.now = this.before = this.make(lookAt(5));
+    this.now = this.before = this.make(lookAt(TITLE));
   }
   make(look: Look): Scene {
     let s = this.made.get(look);

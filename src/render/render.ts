@@ -15,9 +15,8 @@ import { Junction, arrows, lurk, lurkEyes } from './junction.ts';
 import type { Chunk } from './street.ts';
 import { cutting } from '../game/flight.ts';
 import { CHOP, machete } from './machete.ts';
-import { FEATURES } from '../config/features.ts';
 import { block, glints, shatter } from './blocks.ts';
-import { Road } from './road.ts';
+import { Sections } from './sections.ts';
 import type { Pen } from './sprites.js';
 import type { Game } from '../game/game.ts';
 import type { GameEvent } from '../game/types.ts';
@@ -47,7 +46,8 @@ export class Renderer {
     shine!: HTMLCanvasElement;
     sg!: CanvasRenderingContext2D;
     street!: Street;
-    road: Road | null = null; // zufällige Straße, ersetzt street
+    sections!: Sections; // Kurven, Brücken und Hecken, liegen über street
+    rolled = 0; // bis hierhin ist die Straße im Bild schon gelaufen
     junction: Junction | null = null; // solange eine Kreuzung im Bild ist
     air!: Air;
     edge!: HTMLCanvasElement;
@@ -90,7 +90,7 @@ export class Renderer {
         [this.light, this.lg] = canvas(W, H);
         [this.shine, this.sg] = canvas(W, H);
         this.street = new Street(W, H, this.ox);
-        this.road = FEATURES.course ? new Road(W, H, this.ox) : null;
+        this.sections = new Sections(W, H, this.ox);
         this.junction = null;
         const hz = Math.round(H * SKY), py = Math.round(H * FOOT), len = py - hz + 26;
         this.cone = glow(170, len + 30, [255, 232, 188], (x, y) => {
@@ -159,6 +159,16 @@ export class Renderer {
         shatter(this, e);
         if (e.t === 'chop')
             this.chop = { side: e.side, turn: e.turn, life: CHOP };
+        if (e.t === 'burst') {
+            splash(this, e.x, e.y - 9, 13, 105);
+            pool(this, e.x, e.y, 7 + R() * 5, e.kind);
+            for (let i = 0; i < 5 && this.bits.length < 700; i++) {
+                const a = R() * 6.283, s = 40 + R() * 80;
+                this.bits.push({ x: e.x, y: e.y, z: 9, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, vz: 50 + R() * 80, life: 0.8, col: ['#fff0c4', '#ffb040', '#e8601f'][Math.floor(R() * 3)]!, size: 1 + Math.floor(R() * 2), dry: true });
+            }
+            if (this.rings.length < 26)
+                this.rings.push({ x: e.x, y: e.y - 8, r: 13 + R() * 6, life: 0.22 });
+        }
         if (e.t === 'boom') {
             this.rings.push({ x: e.x, y: e.y, r: e.r, life: 0.22 }, { x: e.x, y: e.y, r: e.r * 0.55, life: 0.22 });
             this.kick(6);
@@ -175,18 +185,18 @@ export class Renderer {
     kick(n: number) { if (!this.calm)
         this.shake = Math.max(this.shake, n); }
     // Bleibende Spuren auf dem Boden
-    stain(y: number, draw: (p: Pen, d: number) => void) { (this.road ?? this.street).stain(y, draw); }
+    stain(y: number, draw: (p: Pen, d: number) => void) {
+        this.street.stain(y, draw);
+        this.sections.stain(y, draw);
+    }
     // Gerade Straße oder Kreuzung. Ist die Drehung vorbei, wird der neue Weg zur geraden Straße.
     roads(game: Game, hz: number) {
         const { g } = this;
-        if (this.road) {
-            this.road.draw(g);
-            return;
-        }
         if (!game.crossing) {
             this.junction?.finish();
             this.junction = null;
             this.street.draw(g);
+            this.sections.draw(g);
             return;
         }
         this.junction ??= new Junction(this.street, this.H);
@@ -195,7 +205,8 @@ export class Renderer {
     }
     // Laternen oder Brandstellen an ihrem Platz auf dem Bildschirm, auch auf den schrägen Wegen einer Kreuzung
     things<T extends { x: number; y: number }>(of: (c: Chunk) => T[]): T[] {
-        return this.junction?.things(of) ?? (this.road ?? this.street).chunks.flatMap(c => of(c).map(l => ({ ...l, y: c.y + l.y })));
+        const on = (chunks: Chunk[]) => chunks.flatMap(c => of(c).map(l => ({ ...l, y: c.y + l.y })));
+        return this.junction?.things(of) ?? [...on(this.street.chunks).filter(l => !this.sections.covers(l.y)), ...on(this.sections.chunks)];
     }
     // ---- Ein Bild ----
     draw(game: Game, dt: number, mode: 'play' | 'title') {
@@ -208,6 +219,7 @@ export class Renderer {
         }
         this.street.approach(place, hz);
         this.air.follow(game, dt, this.seen !== game, mode === 'title');
+        const cut = this.seen !== game;
         this.seen = game;
         const turn = game.crossing?.turn ?? -1;
         // Schritte passen zum Tempo der Straße, beim Abbiegen geht die Figur weiter.
@@ -216,16 +228,15 @@ export class Renderer {
         this.chop.life -= dt;
         this.flash = Math.max(0, this.flash - dt * 1.3);
         this.shake = Math.max(0, this.shake - dt * 22);
-        const move = game.over ? 0 : game.road * dt;
-        if (this.road) {
-            // Was in der Luft ist, fährt mit der Kamera mit.
-            for (const o of [...this.bits, ...this.pops, ...this.rings])
-                o.y += game.shifted;
-            game.shifted = 0;
-            this.road.follow(game.segments);
-        }
-        else
-            this.street.scroll(move, H);
+        // Hinter dem Titel läuft kein Spiel, dort wandert die Straße von allein.
+        const move = mode === 'title' ? game.road * dt : cut ? 0 : game.rolled - this.rolled;
+        this.rolled = game.rolled;
+        // Was in der Luft ist, fährt mit der Kamera mit.
+        for (const o of [...this.bits, ...this.pops, ...this.rings])
+            o.y += game.shifted;
+        this.street.scroll(move + game.shifted, H);
+        game.shifted = 0;
+        this.sections.follow(game.segments);
         moveBits(this, dt, move);
         const sx = Math.round((Math.random() - 0.5) * this.shake), sy = Math.round((Math.random() - 0.5) * this.shake);
         g.setTransform(1, 0, 0, 1, sx, sy);
