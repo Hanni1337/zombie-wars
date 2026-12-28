@@ -148,6 +148,15 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
 .hero[aria-checked=true] b{color:#fff4dc}
 .hero[aria-checked=false]{border-color:#3a4347}
 .hero[aria-checked=false]>img{opacity:.6}
+#consent{width:100%;max-width:400px;margin:auto 0;padding:9px 12px;background:#0e1113e6;border:3px solid #4c5a5c;display:flex;flex-direction:column;gap:9px}
+#consent [data-stats]{flex:1}
+#consent .plain{display:inline;padding:0;font-size:inherit}
+/* Solange die Frage offen ist, rückt der Rest zusammen, damit auf kleinen Handys alles sichtbar bleibt. */
+#title:has(#consent:not([hidden])){gap:8px}
+#title:has(#consent:not([hidden])) h1{margin-top:0}
+#title:has(#consent:not([hidden])) #t-best,#title:has(#consent:not([hidden])) #t-privacy{display:none}
+#title:has(#consent:not([hidden])) .foot{padding-bottom:0}
+.plain{min-height:0;padding:6px 10px;background:none;border:0;font-size:18px;color:#b9c4bf;text-decoration:underline;text-underline-offset:3px}
 #name,#board{justify-content:center;gap:14px;padding:16px 14px;background:#0e1113e6}
 #name{justify-content:flex-start;padding-top:9vh}
 #name h2,#board h2{font-size:min(15vw,9.5vh,72px)}
@@ -171,7 +180,8 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
 <section id="title" class="sheet">
   <h1>Nebelstadt</h1>
   <p id="t-best"></p>
-  <div class="foot"><button id="go" class="main">Spielen</button><div class="row"><button data-board>Bestenliste</button><button data-base>Unterschlupf <img data-gem="green" class="gem" alt="Grüne Kristalle"> <span id="t-green">0</span></button><button data-mute>Ton ist an</button><button data-full hidden>Vollbild</button><button id="install" hidden>Als App installieren</button></div></div>
+  <div id="consent" hidden><p>Darf Google Analytics mitzählen, wie weit du kommst? Das hilft, das Spiel zu verbessern, und legt Cookies an. <button class="plain" data-privacy>Was genau?</button></p><div class="row"><button data-stats="no">Ablehnen</button><button data-stats="yes">Erlauben</button></div></div>
+  <div class="foot"><button id="go" class="main">Spielen</button><div class="row"><button data-board>Bestenliste</button><button data-base>Unterschlupf <img data-gem="green" class="gem" alt="Grüne Kristalle"> <span id="t-green">0</span></button><button data-mute>Ton ist an</button><button data-full hidden>Vollbild</button><button id="install" hidden>Als App installieren</button></div><button id="t-privacy" class="plain" data-privacy hidden>Datenschutz</button></div>
 </section>
 <section id="pause" class="sheet" hidden>
   <h2>Pause</h2>
@@ -228,6 +238,39 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
   <div class="row"><button id="o-back" class="main">Zurück</button><button id="o-name">Name ändern</button></div>
 </section>
 </main>
+
+<style>
+#privacy{width:min(100vw,460px);max-width:none;height:100%;max-height:none;margin:0 auto;padding:0;border:0;color:var(--bone);background:#12171a}
+#privacy[open]{display:flex;flex-direction:column}
+#privacy::backdrop{background:#0e1113d8}
+#d-text{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 18px}
+#privacy h2{margin:0 0 12px;font:400 46px/1 'Jacquard 24','Jersey 15',serif;color:#f3ead0}
+#privacy h3{margin:20px 0 4px;font-weight:400;font-size:24px;line-height:1.1;color:#fff4dc}
+#privacy p{margin:0 0 8px;overflow-wrap:break-word}
+#privacy a{color:#fff4dc}
+#d-contact{white-space:pre-line}
+#d-foot{padding:12px 14px;border-top:3px solid #2a3034;text-align:center}
+</style>
+<dialog id="privacy" aria-labelledby="d-title">
+  <div id="d-text" tabindex="0">
+    <h2 id="d-title">Datenschutz</h2>
+    <h3>Verantwortlich</h3>
+    <p id="d-contact"></p>
+    <h3>Das Spiel selbst</h3>
+    <p>Spielstand und Einstellungen liegen nur in deinem Browser. Löschst du dort die Websitedaten, sind sie weg.</p>
+    <p>Die Seite liegt bei GitHub Pages (GitHub, Inc., USA). GitHub speichert beim Aufruf deine IP-Adresse, um den Dienst sicher zu betreiben. Rechtsgrundlage ist unser berechtigtes Interesse, das Spiel bereitzustellen (Art. 6 Abs. 1 f DSGVO). <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutz bei GitHub</a></p>
+    <h3>Statistik mit Google Analytics</h3>
+    <p>Nur wenn du zustimmst. Vorher wird nichts von Google geladen. Ohne Zustimmung spielst du genauso, ohne Nachteil.</p>
+    <p><b>Wozu:</b> um zu sehen, wie viele spielen, wie weit sie kommen und wo das Spiel zu schwer ist.</p>
+    <p><b>Was:</b> Besuche, Gerät, Browser, Sprache, ungefährer Ort, dazu gewählte Figur, erreichte Welle, Level, Punkte, Abschüsse, Bosse, Waffen, Dauer, Käufe im Unterschlupf und die Installation als App. Eine zufällige Kennung im Cookie erkennt deinen Browser wieder. Deine IP-Adresse nutzt Google für den ungefähren Ort und speichert sie laut eigener Angabe nicht. Werbefunktionen sind aus.</p>
+    <p><b>Wie lange:</b> Die Cookies _ga und _ga_… laufen nach <span id="d-days"></span> Tagen ab. Google löscht die einzelnen Ereignisse nach <span id="d-months"></span> Monaten, zusammengefasste Zahlen bleiben.</p>
+    <p><b>Wer:</b> Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland, verarbeitet die Daten für uns. Sie können auch an Google LLC in den USA gehen, auf Grundlage des EU-US Data Privacy Framework. <a href="https://policies.google.com/privacy?hl=de" target="_blank" rel="noopener">Datenschutz bei Google</a></p>
+    <p><b>Rechtsgrundlage:</b> deine Einwilligung (§ 25 Abs. 1 TDDDG, Art. 6 Abs. 1 a DSGVO). Du kannst sie jederzeit hier unten für die Zukunft widerrufen. Dann werden auch die Cookies gelöscht.</p>
+    <h3>Deine Rechte</h3>
+    <p>Du kannst Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung deiner Daten verlangen und der Verarbeitung widersprechen. Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>
+  </div>
+  <div id="d-foot"><p id="d-state" aria-live="polite"></p><div class="row"><button data-stats="no">Ablehnen</button><button data-stats="yes">Erlauben</button><button id="d-close">Schließen</button></div></div>
+</dialog>
 <noscript>Das Spiel braucht JavaScript.</noscript>
 <script type="module" src="/src/main.ts"></script>
 </body>

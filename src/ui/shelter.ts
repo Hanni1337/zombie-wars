@@ -3,6 +3,7 @@ import { PERKS } from '../config/shelter.ts';
 import type { Screen } from './app.ts';
 import { $, opened, show, spr, state } from './app.ts';
 import { drawOver, titleScreen } from './screens.ts';
+import { count } from './stats.ts';
 import { persist, store } from './storage.ts';
 import { refocus, ware } from './wares.ts';
 
@@ -18,6 +19,7 @@ function drawBase(): void {
       store.green -= price;
       store.perks[p.id] = have + 1;
       persist();
+      count('shelter_buy', { perk: p.id, step: have + 1 });
       drawBase();
       refocus(box, p.id);
     });

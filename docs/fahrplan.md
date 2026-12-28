@@ -58,3 +58,6 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 - [x] Gemeinsame Bestenliste auf einem kleinen Server (Cloudflare Worker mit D1-Datenbank)
 - [ ] Datenschutzhinweis und, falls nötig, Impressum
 - [ ] Spielstand über mehrere Geräte hinweg
+- [x] Google Analytics mit Einwilligung eingebaut
+- [ ] Vor dem Einschalten der Statistik: Datenschutzhinweis um Bestenliste (Name, Punkte, geheime Kennung) und Cloudflare ergänzen
+- [ ] Mess-ID und Kontakt in `src/config/analytics.ts` eintragen, erst dann wird gezählt

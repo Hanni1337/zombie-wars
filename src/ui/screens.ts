@@ -10,6 +10,7 @@ import { nameFrom } from './name.ts';
 import { deliver } from './online.ts';
 import { pickFrom } from './pick.ts';
 import { baseFrom, canImprove } from './shelter.ts';
+import { runEnded, runStarted } from './stats.ts';
 import { persist, settle, store } from './storage.ts';
 import { trialPerks, trialWave } from './trial.ts';
 
@@ -21,6 +22,7 @@ export function begin(save?: Parameters<Game['load']>[0]): void {
     game.load(save);
   else if (trialWave)
     game.skipTo(trialWave);
+  runStarted(game);
   resetHud();
   $('toast').className = '';
   sound.setMood('off');
@@ -72,6 +74,7 @@ export function drawOver(): void {
 export function finish(): void {
   sound.setMood('off');
   sound.over();
+  runEnded('died');
   const record = game.score > store.best;
   store.best = Math.max(store.best, game.score);
   store.bestWave = Math.max(store.bestWave, game.wave);

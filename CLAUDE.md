@@ -11,6 +11,7 @@ Mobiler Pixel-Art-Shooter im Browser. Anforderungen: `docs/anforderungen.md`, Re
 - Zahlen in Beschreibungen aus der Config berechnen, nicht von Hand schreiben.
 - Features auf eigenen Branches bauen und per Pull Request nach `main` bringen. Kleine Commits: ein Gedanke pro Commit, Verschieben und Ändern getrennt, das Warum in die Beschreibung. Die Historie soll zum Lernen taugen.
 - Spiellogik läuft im festen Zeitschritt in `Game.step`, Zeichnen verändert keinen Zustand.
+- Statistik nur über `count()` in `src/ui/stats.ts`, nie ohne Zustimmung. Ereignisse in `src/stats/run.ts` beschreiben, dazu README und Datenschutzhinweis (`#privacy` in `index.html`) anpassen.
 - Das Spiel muss ohne Server und ohne Netz spielbar bleiben. Neue Figuren, Punktequellen oder ein anderes Wellentempo auch in `src/online/fair.ts` bedenken, sonst lehnt der Server ehrliche Runden ab.
 - Unfertiges kommt hinter einen Schalter in `src/config/features.ts`. Ausgeschaltet muss sich das Spiel genau wie vorher verhalten. Ist es fertig, fliegt der Schalter wieder raus.
 - `npm run vorschau` baut das ganze Spiel als eine Datei zum Ausprobieren vor dem Mergen.
