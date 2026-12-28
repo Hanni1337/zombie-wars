@@ -1,5 +1,6 @@
 // Kugeln und Explosionen. Wann welche Waffe feuert, steht in weapons.ts.
 import { WORLD_W } from '../config/world.ts';
+import { shapeOf } from '../config/course.ts';
 import { SHOTS } from '../config/weapons.ts';
 import { hurtEnemy } from './enemies.ts';
 import { ignite } from './weapons.ts';
@@ -37,6 +38,11 @@ export function moveBullets(g: Game, dt: number) {
         return false;
       b.hit.push(e);
     }
+    if (wall && shapeOf(wall.kind).vine) {
+      // Durch Ranken kommt nur das Buschmesser. Kugeln reißen ein paar Blätter ab.
+      g.events.push({ t: 'chip', kind: wall.kind, x: b.x, y: wall.y - 6 });
+      return false;
+    }
     if (wall) {
       const k = Math.min(1, b.gone / b.reach), dmg = b.dmg + (b.far - b.dmg) * k;
       hurtBlock(g, wall, dmg * bite(g, wall), b.x, wall.y - 3);
@@ -57,7 +63,7 @@ export function explode(g: Game, x: number, y: number, r: number, skip: Enemy | 
   // Explosionen reißen auch die Umgebung auf. Fässer und Autos schlagen dabei große Löcher.
   for (const b of g.blocks) {
     const dx = Math.max(0, Math.abs(b.x - x) - b.half), dy = Math.max(0, y < b.y - b.deep ? b.y - b.deep - y : y - b.y);
-    if (b !== source && b.hp > 0 && Math.hypot(dx, dy) < r * 0.75)
+    if (b !== source && b.hp > 0 && (source || !shapeOf(b.kind).vine) && Math.hypot(dx, dy) < r * 0.75)
       hurtBlock(g, b, source ? b.max * (b.half > 10 ? 0.55 : 1) : amount * (whole ? 1 : SHOTS.blastDamage), b.x, b.y - 4);
   }
   for (const e of g.enemies) {

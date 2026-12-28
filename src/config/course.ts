@@ -23,18 +23,27 @@ export const NAMES: Record<Kind, string> = {
   street: 'Hauptstraße', jam: 'Stau', alley: 'Enge Gasse', plaza: 'Marktplatz', bridge: 'Brücke',
   collapse: 'Eingestürztes Haus', bend: 'Kurven', slalom: 'Straßensperre', escape: 'Flucht',
 };
-// secs: Sekunden Dauerfeuer, half/deep: halbe Breite und Tiefe am Boden
+// secs: Sekunden Dauerfeuer, bis es zerbricht. half/deep: halbe Breite und Tiefe am Boden.
+// hits: Hiebe mit dem Buschmesser. vine: Ranken, an ihnen prallen Schüsse ab.
+interface Shape { secs?: number; hits: number; half: number; deep: number; vine?: boolean; gem?: 'red' | 'green' }
 export const BLOCKS = {
-  rubble: { secs: 0.38, half: 7.5, deep: 13 },
-  hard: { secs: 0.76, half: 7.5, deep: 13 }, // Stahlbeton, dunkel und mit Nieten: hält doppelt so viel aus wie rubble
-  green: { secs: 0.8, half: 7.5, deep: 13 },
-  red: { secs: 0.6, half: 7.5, deep: 13 },
-  crate: { secs: 0.3, half: 7, deep: 11 },
-  planks: { secs: 0.6, half: 15, deep: 8 },
-  concrete: { secs: 1, half: 13, deep: 9 },
-  barrel: { secs: 0.1, half: 5, deep: 8 },
-  wreck: { secs: 1.3, half: 11, deep: 38 },
-  across: { secs: 1.1, half: 20, deep: 18 },
-  alarm: { secs: 1.3, half: 11, deep: 38 },
-};
+  // Dornenhecke der Flucht: hell und dünn oder dunkel und dornig, dazu Kristalle in hellen Ranken
+  vine: { hits: 2, half: 7.5, deep: 13, vine: true },
+  thorn: { hits: 4, half: 7.5, deep: 13, vine: true },
+  vineRed: { hits: 2, half: 7.5, deep: 13, vine: true, gem: 'red' },
+  vineGreen: { hits: 2, half: 7.5, deep: 13, vine: true, gem: 'green' },
+  // Hindernisse auf der Straße
+  rubble: { secs: 0.38, hits: 3, half: 7.5, deep: 13 },
+  hard: { secs: 0.76, hits: 3, half: 7.5, deep: 13 }, // Stahlbeton, dunkel und mit Nieten: hält doppelt so viel aus wie rubble
+  green: { secs: 0.8, hits: 3, half: 7.5, deep: 13, gem: 'green' },
+  red: { secs: 0.6, hits: 3, half: 7.5, deep: 13, gem: 'red' },
+  crate: { secs: 0.3, hits: 1, half: 7, deep: 11 },
+  planks: { secs: 0.6, hits: 3, half: 15, deep: 8 },
+  concrete: { secs: 1, hits: 3, half: 13, deep: 9 },
+  barrel: { secs: 0.1, hits: 1, half: 5, deep: 8 },
+  wreck: { secs: 1.3, hits: 3, half: 11, deep: 38 },
+  across: { secs: 1.1, hits: 3, half: 20, deep: 18 },
+  alarm: { secs: 1.3, hits: 3, half: 11, deep: 38 },
+} satisfies Record<string, Shape>;
+export const shapeOf = (kind: BlockKind): Shape => BLOCKS[kind];
 export type BlockKind = keyof typeof BLOCKS;

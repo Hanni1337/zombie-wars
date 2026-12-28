@@ -1,13 +1,12 @@
-// Ablauf der Flucht (FEATURES.course): Kamera, Verfolger, Seitenschuss und das Finale. Die Mauer entsteht in course.ts.
+// Ablauf der Flucht (FEATURES.course): Kamera, Verfolger, Buschmesser und das Finale. Die Hecke entsteht in course.ts.
 import { FLIGHT } from '../config/flight.ts';
 import { PLAYER } from '../config/player.ts';
 import { ROAD_L, ROAD_R, WORLD_W } from '../config/world.ts';
-import { WEAPONS } from '../config/weapons.ts';
+import { shapeOf } from '../config/course.ts';
 import { clamp } from './math.ts';
-import { hurtBlock } from './course.ts';
+import { NOSE, hurtBlock } from './course.ts';
 import type { Block } from './course.ts';
 import { gem } from './loot.ts';
-import { damageOf, everyOf, focusOf } from './weapons.ts';
 import type { Game } from './game.ts';
 import type { Enemy } from './types.ts';
 
@@ -15,22 +14,24 @@ export interface Flight {
   phase: 'approach' | 'pan' | 'run' | 'boom' | 'back';
   t: number; // Sekunden in dieser Phase
   cam: number; // 0: Figur unten, 1: Figur in der Mitte
-  wall: number; // Unterkante der Mauer
+  wall: number; // Unterkante der Hecke
   end: number; // Oberkante, dahinter ist man in Sicherheit
   front: number; // vorderste Reihe der Horde
   mob: Enemy[]; // Die Verfolger. Sie laufen als geschlossene Welle, ihre Plätze stehen in slot.
   slot: { dx: number; dy: number }[];
   bites: number;
-  long: number; // Länge der Mauer in Pixeln
+  long: number; // Länge der Hecke in Pixeln
   sprints: number[]; // Anteile des Wegs, bei denen die Horde losrennt
   sprint: number; // so viele Sekunden rennt sie noch
   step: number;
   thrown: boolean; // schon einmal zurückgeworfen, die Meldung kommt nur beim ersten Mal
   press: number;
+  chop: number; // Sekunden bis zum nächsten Hieb
+  hand: number; // Richtung des Hiebs, wechselt jedes Mal
 }
 
 export function newFlight(wall: number, end: number): Flight {
-  return { phase: 'approach', t: 0, cam: 0, wall, end, front: Infinity, mob: [], slot: [], bites: 0, long: wall - end, sprints: sprintsFor(wall - end), sprint: 0, step: 0, thrown: false, press: 0 };
+  return { phase: 'approach', t: 0, cam: 0, wall, end, front: Infinity, mob: [], slot: [], bites: 0, long: wall - end, sprints: sprintsFor(wall - end), sprint: 0, step: 0, thrown: false, press: 0, chop: 0, hand: 1 };
 }
 
 // Gleichmäßig über den Weg verteilt, der letzte kurz vor dem Ausgang
@@ -38,29 +39,6 @@ function sprintsFor(long: number): number[] {
   const n = FLIGHT.sprints + (long > FLIGHT.rows * 13 * 1.2 ? 1 : 0);
   return Array.from({ length: n }, (_, i) => FLIGHT.sprintLast * (i + 1) / n - (i < n - 1 ? 0.08 : 0));
 }
-
-// Wie schnell sich die Figur wirklich durch Stein gräbt, verglichen mit dem nackten Schaden der Waffe.
-// Streuung, Splitter und Sprengmunition treffen mehrere Steine oder denselben noch einmal.
-export function digPower(g: Game): number {
-  const arm = g.arms[0]!, blast = g.level('blast') + (arm.perk === 'burst' ? 2 : 0), spread = g.level('spread');
-  let k = 1;
-  if (arm.id === 'smg') {
-    const shots = (1 + g.level('multi')) * (arm.perk === 'twin' ? 2 : 1);
-    k *= (shots + 2 * spread) / shots;
-  }
-  if (arm.id === 'shotgun')
-    k *= 1 + DIG.pellet * spread;
-  if (arm.id === 'axe')
-    k *= (1 + DIG.swing * (arm.special + spread)) * (arm.perk === 'whirl' ? DIG.whirl : arm.perk === 'rage' ? DIG.rage : 1);
-  if (blast && arm.id !== 'axe') // Der Splitter der Axt braucht einen Zombie.
-    k *= 1 + (DIG.blast + DIG.blastMore * (blast - 1)) * (arm.perk === 'burst' ? DIG.burst : 1);
-  return focusOf(g) * k * DIG[arm.id as 'smg'];
-}
-// Gemessen mit test/flight.test.ts: So viel schneller gräbt man damit. smg, axe, shotgun gleichen die Figuren einander an.
-const DIG = { smg: 1, axe: 1.45, shotgun: 1.05, pellet: 0.15, swing: 0, whirl: 1.05, rage: 1, blast: 0.4, blastMore: 0.1, burst: 1.45 };
-const START = 100; // Grabkraft der Maschinenpistole ohne Ausbau
-// Leben eines Steins je Sekunde Dauerfeuer. Es wächst fast so schnell wie die Grabkraft.
-export const digPace = (g: Game): number => START * Math.pow(digPower(g) / START, FLIGHT.keep);
 
 export const progress = (g: Game): number => clamp(1 - (g.py - g.flight!.end) / g.flight!.long, 0, 1);
 
@@ -105,12 +83,12 @@ function gather(g: Game) {
     }
 }
 
-// Seitlich im Weg: Steine auf Höhe der Figur, direkt neben ihr
+// Seitlich im Weg: Ranken auf Höhe der Figur, direkt neben ihr
 export function beside(g: Game, side: number): Block[] {
   return g.blocks.filter(b => b.hp > 0 && b.y > g.py - 7.4 && b.y - b.deep < g.py && (b.x - g.x) * side > 0 && Math.abs(b.x - g.x) < b.half + PLAYER.body + 3);
 }
 
-// Drückt der Finger zur Seite gegen einen Stein, dreht sich die Figur dorthin.
+// Drückt der Finger zur Seite gegen eine Ranke, dreht sich die Figur dorthin.
 export function aimAside(g: Game, dt: number) {
   const f = g.flight;
   g.aim = 0;
@@ -126,29 +104,30 @@ export function aimAside(g: Game, dt: number) {
     g.aim = side as -1 | 1;
 }
 
-// Die Startwaffe feuert zur Seite. Der Berserker trifft dabei auch den Stein vor sich, der Streuner reißt ein breites Loch.
-export function fireAside(g: Game, dt: number) {
-  const a = g.arms[0]!, side = g.aim;
-  a.cool -= dt;
-  for (let i = 0; i < 3 && a.cool <= 0; i++) {
-    a.cool += everyOf(g, a);
-    a.count++;
-    const next = beside(g, side), dmg = damageOf(g, a);
-    if (a.id === 'axe') {
-      for (const b of [...next, ...(g.held ? [g.held] : [])])
-        hurtBlock(g, b, dmg, b.x - side * b.half, b.y - 5);
-      g.events.push({ t: 'swing', side: a.count % 2 ? 1 : -1, reach: 26, half: 20, spin: false, hits: next.length, turn: side });
-      continue;
-    }
-    const n = a.id === 'smg' ? (1 + g.level('multi')) * (a.perk === 'twin' ? 2 : 1) : WEAPONS.shotgun.pellets * 0.6;
-    for (const b of next)
-      hurtBlock(g, b, dmg * n / (a.id === 'shotgun' ? 1 : next.length > 1 ? 1.4 : 1), b.x - side * b.half, b.y - 5);
-    if (a.id === 'shotgun' && next[0])
-      for (const b of g.blocks)
-        if (b.hp > 0 && !next.includes(b) && (b.x - g.x) * side > 0 && Math.abs(b.x - g.x) < 26 && Math.abs(b.y - next[0].y) < 15)
-          hurtBlock(g, b, dmg * n * 0.5, b.x, b.y - 5);
-    g.events.push({ t: 'shot', gun: a.id === 'shotgun' ? 'shotgun' : 'smg', x: g.x + side * 9, y: g.py - 9 });
-  }
+// Was die Klinge trifft: beim Drehen alles daneben, sonst alles, was der Figur den Weg versperrt
+function inReach(g: Game): Block[] {
+  if (g.aim)
+    return beside(g, g.aim);
+  const tip = g.py - NOSE - FLIGHT.reach;
+  return g.blocks.filter(b => b.hp > 0 && b.y >= tip && b.y <= g.py - NOSE + 0.6 && Math.abs(b.x - g.x) < b.half + PLAYER.body + 1);
+}
+
+export const cutting = (g: Game): boolean => g.flight?.phase === 'run' || g.flight?.phase === 'pan';
+
+// Das Buschmesser schlägt von selbst zu, nach vorn und zur Seite gleich stark und bei allen Figuren gleich schnell.
+export function chop(g: Game, dt: number) {
+  const f = g.flight!;
+  f.chop = Math.max(0, f.chop - dt);
+  if (f.chop > 0)
+    return;
+  const hit = inReach(g);
+  if (!hit.length)
+    return;
+  f.chop = FLIGHT.chop;
+  f.hand = -f.hand;
+  g.events.push({ t: 'chop', side: f.hand, turn: g.aim });
+  for (const b of hit)
+    hurtBlock(g, b, b.max / shapeOf(b.kind).hits * 1.0001, g.aim ? b.x - g.aim * b.half : clamp(g.x, b.x - b.half, b.x + b.half), b.y - 5);
 }
 
 export function moveFlight(g: Game, dt: number) {
@@ -179,17 +158,17 @@ export function moveFlight(g: Game, dt: number) {
       g.events.push({ t: 'sprint', last: !f.sprints.length });
     }
     f.sprint = Math.max(0, f.sprint - dt);
-    const gap = Math.max(0, f.front - g.py), level = Math.min(FLIGHT.chaseMax, FLIGHT.chaseLevel * (g.rank - 1));
+    const gap = Math.max(0, f.front - g.py), more = Math.min(FLIGHT.chaseMax, FLIGHT.chaseGrow * g.flights);
     // Der Sprint jagt einem Angst ein, beißt aber nicht von allein: Ganz nah dran lässt er nach.
     const rush = f.sprint > 0 ? FLIGHT.sprintSpeed * clamp((gap - 16) / 40, 0, 1) : 0;
-    f.front += (g.road - FLIGHT.chase - level - FLIGHT.hunger * gap - rush) * dt;
+    f.front += (g.road - FLIGHT.chase - more - FLIGHT.hunger * gap - rush) * dt;
     const near = clamp(1 - gap / FLIGHT.gap, 0, 1);
     f.step -= dt * (1 + near + (f.sprint > 0 ? 1.2 : 0));
     if (f.step <= 0) {
       f.step = 0.62;
       g.events.push({ t: 'steps', near });
     }
-    // Die Horde überrollt, was von der Mauer noch steht. Fässer gehen dabei hoch und halten sie auf.
+    // Die Horde überrollt, was von der Hecke noch steht. Fässer gehen dabei hoch und halten sie auf.
     for (const b of g.blocks)
       if (b.hp > 0 && b.y - b.deep > f.front + 4) {
         if (b.kind === 'barrel') hurtBlock(g, b, b.max, b.x, b.y, true);

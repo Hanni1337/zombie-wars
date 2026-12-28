@@ -14,7 +14,7 @@ import { moveCrossing, ceasefire } from './crossing.ts';
 import { FEATURES } from '../config/features.ts';
 import { FLIGHT } from '../config/flight.ts';
 import { bounds, moveCourse, newCourse, sidestep, sweep } from './course.ts';
-import { aimAside, fireAside, moveFlight } from './flight.ts';
+import { aimAside, chop, cutting, moveFlight } from './flight.ts';
 import type { Block, Segment } from './course.ts';
 import type { Kind } from '../config/course.ts';
 import type { Flight } from './flight.ts';
@@ -75,7 +75,7 @@ export class Game {
     nextFlight = FLIGHT.first; // vor dieser Welle kommt die nächste
     view = 0; // Kamera: 0 Figur unten, 1 Figur in der Mitte
     shifted = 0; // so weit hat die Kamera die Welt seit dem letzten Bild verschoben
-    aim: -1 | 0 | 1 = 0; // Schussrichtung bei der Flucht, 0 ist nach vorn
+    aim: -1 | 0 | 1 = 0; // Richtung des Buschmessers bei der Flucht, 0 ist nach vorn
     gateCount = 0;
     dropCount = 0;
     nextDrop = LOOT.firstDrop;
@@ -191,8 +191,8 @@ export class Game {
         }
         else
             moveCrossing(this, dt);
-        if (this.aim)
-            fireAside(this, dt);
+        if (cutting(this))
+            chop(this, dt);
         else if (!ceasefire(this))
             fireArms(this, dt);
         moveBullets(this, dt);
@@ -206,7 +206,7 @@ export class Game {
         if (!this.flight)
             levelUp(this);
     }
-    // Finger weg: Bei der Flucht bleibt die Figur stehen und schießt wieder nach vorn.
+    // Finger weg: Bei der Flucht bleibt die Figur stehen und schneidet wieder nach vorn.
     release() {
         if (this.flight)
             this.target = this.x;

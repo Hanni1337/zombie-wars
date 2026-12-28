@@ -96,7 +96,7 @@ export interface Gate { y: number; options: string[]; chosen: number; fade: numb
 export type GameEvent =
   // Waffen
   | { t: 'shot'; gun: WeaponId; x: number; y: number }
-  | { t: 'swing'; side: number; reach: number; half: number; spin: boolean; hits: number; turn?: number }
+  | { t: 'swing'; side: number; reach: number; half: number; spin: boolean; hits: number }
   | { t: 'arc'; pts: [number, number][] }
   | { t: 'beam'; x: number; y: number; x1: number; y1: number }
   | { t: 'lob' | 'throw' | 'rage' }
@@ -112,6 +112,7 @@ export type GameEvent =
   | { t: 'part'; kind: Kind }
   | { t: 'sprint'; last: boolean } // die Horde legt zu
   | { t: 'steps'; near: number }
+  | { t: 'chop'; side: number; turn: number } // Hieb mit dem Buschmesser, turn: -1 links, 0 vorn, 1 rechts
   | { t: 'held' | 'alarm' | 'honk' | 'flight' | 'caught' | 'escaped' | 'thrown' }
   | { t: 'chip'; kind: BlockKind; x: number; y: number }
   | { t: 'smash'; kind: BlockKind; x: number; y: number; half: number; deep: number }

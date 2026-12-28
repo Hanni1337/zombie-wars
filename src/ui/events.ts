@@ -144,18 +144,21 @@ export function handle(e: GameEvent): void {
       sound.setMood('boss');
       sound.roar();
       buzz([80, 60, 120]);
-      toast('Flucht', 'Helle Steine sind weich. Drück zur Seite, um dorthin zu schießen.', true, 3000);
+      toast('Flucht', 'Helle Ranken brechen schnell. Drück zur Seite, um dort zu schneiden.', true, 3000);
       break;
     case 'sprint':
       sound.roar();
       buzz([50, 40, 50, 40, 90]);
       toast('', e.last ? 'Gleich geschafft, sie rennen!' : 'Sie rennen!', true, 1300);
       break;
+    case 'chop':
+      sound.chop();
+      break;
     case 'steps':
       sound.steps(e.near);
       break;
     case 'caught':
-      toast('Erwischt', 'Weiter graben', true, 1000);
+      toast('Erwischt', 'Weiter hacken', true, 1000);
       break;
     case 'thrown':
       toast('', 'Horde zurückgeworfen', false, 1000);
