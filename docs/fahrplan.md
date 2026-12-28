@@ -48,7 +48,8 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 - [x] Kreuzungen mit Kamerafahrt, ein Weg ist schwerer
 - [x] Roter Himmel und brennende Häuser ab Welle 15
 - [ ] Belohnung für den schwereren Weg, falls er zu selten gewählt wird
-- [ ] Zufällige Straße mit Hindernissen und Flucht: fertig hinter dem Schalter `FEATURES.course`, siehe `strasse-und-flucht.md`
+- [ ] Zufällige Straße mit Hindernissen und Flucht mit dem Buschmesser: im Prototyp spielbar, im Code hinter dem Schalter `FEATURES.course`, siehe `strasse-und-flucht.md`
+- [ ] Buschmesser im Unterschlupf mit grünen Kristallen verbessern, zum Beispiel schneller zuschlagen oder zwei Ranken auf einmal treffen. Die grünen Kristalle hängen in der Hecke abseits des Wegs: Wer sie riskiert, kommt beim nächsten Mal besser durch.
 - [ ] Weitere Schauplätze, etwa Friedhof oder Wald
 
 ## Version 4: Online
