@@ -1,35 +1,36 @@
-# Zufällige Straße und Flucht
+# Kurven, Brücken und Flucht
 
-Die Straße setzt sich aus zufälligen Bausteinen zusammen, Hindernisse darauf lassen sich wegschießen. Alle zwei bis drei Wellen kommt die Flucht: eine geschlossene Dornenhecke vor der Figur, die Horde im Rücken. Dann steckt die Figur die Waffe weg und schlägt sich mit dem Buschmesser durch.
-
-Alles liegt hinter dem Schalter `FEATURES.course` in `src/config/features.ts`. Ausgeschaltet verhält sich das Spiel wie vorher.
+In der Stadt und in der brennenden Stadt wechselt die gerade Straße mit Kurven und Brücken ab. Alle paar Wellen kommt die Flucht: eine geschlossene Dornenhecke vor der Figur, die Horde im Rücken. Dann steckt die Figur die Waffe weg und schlägt sich mit dem Buschmesser durch.
 
 ## Ausprobieren
 
-`npm run proto` baut den Prototyp als eine einzige Datei nach `dist-proto/index.html`. Er nutzt denselben Code wie das Hauptspiel. Abweichendes Balancing steht nur in `proto/setup.ts`.
+`npm run vorschau` baut das ganze Spiel als eine einzige Datei nach `dist-vorschau/index.html`, ohne Bestenliste und mit eigenem Spielstand. Im Titelbild springt man direkt zu Kreuzung, Stadt, Flucht oder Feuer. Es ist derselbe Code wie im Hauptspiel, nur `vorschau/setup.ts` stellt etwas um.
 
 ## Wo was steht
 
 | Thema | Datei |
 | --- | --- |
-| Bausteine, Hindernisse, wie viel sie aushalten | `src/config/course.ts`, `src/game/course.ts` |
-| Länge, Horde, Sprints, Kamera | `src/config/flight.ts`, `src/game/flight.ts` |
-| Straße, Hindernisse und Buschmesser zeichnen | `src/render/road.ts`, `src/render/blocks.ts`, `src/render/machete.ts` |
-| Regeln als Tests | `test/flight.test.ts` |
+| Ab welcher Welle welcher Abschnitt kommt | `AREAS` in `src/config/world.ts` |
+| Kurven, Brücken, Hindernisse und was sie aushalten | `src/config/course.ts`, `src/game/course.ts` |
+| Wann die Flucht kommt, Länge, Horde, Kamera | `src/config/flight.ts`, `src/game/flight.ts` |
+| Zeichnen | `src/render/sections.ts`, `src/render/blocks.ts`, `src/render/machete.ts` |
+| Regeln als Tests | `test/flight.test.ts`, `test/journey.test.ts` |
+
+## Wann was kommt
+
+- Die Flucht eröffnet eine Welle: erst die Hecke, dann die Zombies dieser Welle.
+- Flucht und Kreuzung eröffnen nie dieselbe Welle.
+- Bosse, Kristallzombies, Kreuzungen und die Flucht warten, bis eine Kurve oder Brücke vorbei ist.
+- Kurven und Brücken wechseln sich ab. Auf ihnen stehen Kisten, Fässer, Betonsperren und Wracks, die sich wegschießen lassen.
 
 ## Regeln der Flucht
 
 - Helle Ranken brauchen 2 Hiebe, dornige 4 (`hits` bei `BLOCKS`). Nach vorn und zur Seite schneidet man gleich gut.
 - Waffen, Upgrades, Level und Figur ändern nichts. Neue Waffen brauchen deshalb hier keine Abstimmung.
 - Schwerer wird es nur mit der Nummer der Flucht: längere Hecke, schnellere Horde.
-- Schüsse prallen an Ranken ab, Fässer sprengen sie weg.
-- Steine gibt es nur auf der normalen Straße, dort wird geschossen. Ranken gibt es nur bei der Flucht, dort wird geschnitten.
+- Fässer sprengen Ranken weg.
+- Wer entkommt, lässt alle Verfolger explodieren. Dafür gibt es keine Punkte, keine Kristalle und keine Abschüsse. Kristalle hängen nur in der Hecke.
 
-## Vor dem Einschalten im Hauptspiel
+## Wenn etwas nicht ankommt
 
-- [ ] **Kreuzungen:** Mit der neuen Straße gibt es keine. Entscheiden, ob sie wegfallen oder ein Baustein werden.
-- [ ] **Ödnis:** Die neue Straße kennt nur die Stadt. Für die ersten drei Wellen fehlt ein passender Untergrund in `road.ts`.
-- [ ] **Bestenliste:** Eine Flucht bringt bis zu 180 Abschüsse auf einmal. `src/online/fair.ts` anpassen, sonst lehnt der Server ehrliche Runden ab.
-- [ ] **Kristallzombie:** Er steht still, während Hindernisse vorbeiziehen. Platz freihalten oder ihn in die Hecke einbauen.
-- [ ] **Balancing:** Grüne Kristalle aus Hecken gegen die Preise im Unterschlupf rechnen, `npm run sim` ansehen.
-- [ ] **Erste Flucht:** `FLIGHT.first` festlegen, im Prototyp kommt sie sofort.
+Kreuzung und Flucht warten, bis alle Zombies der Welle davor durch sind. Blitze können einen Zombie aber endlos lähmen. Deshalb hat das Warten eine Grenze: `CROSSING.wait` und `FLIGHT.wait`. Danach laufen die Nachzügler einfach aus dem Bild.

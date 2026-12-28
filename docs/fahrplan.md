@@ -44,11 +44,11 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 - [x] Erfahrung, Level und Power-ups mit Perks
 - [x] Fünf weitere Waffen auf Level 6, 9 und 18
 - [ ] Waffen und Upgrades, die sich gegenseitig verstärken
-- [x] Spielwelt: Ödnis in der Dämmerung, Stadt nach dem ersten Boss, tiefe Nacht ab Welle 7
+- [x] Spielwelt: Ödnis in der Dämmerung bis Welle 6, danach die Stadt bei Nacht
 - [x] Kreuzungen mit Kamerafahrt, ein Weg ist schwerer
-- [x] Roter Himmel und brennende Häuser ab Welle 15
+- [x] Roter Himmel und brennende Häuser ab Welle 13
 - [ ] Belohnung für den schwereren Weg, falls er zu selten gewählt wird
-- [ ] Zufällige Straße mit Hindernissen und Flucht mit dem Buschmesser: im Prototyp spielbar, im Code hinter dem Schalter `FEATURES.course`, siehe `strasse-und-flucht.md`
+- [x] Kurven und Brücken in der Stadt, Flucht mit dem Buschmesser alle 4 bis 6 Wellen, siehe `strasse-und-flucht.md`
 - [ ] Buschmesser im Unterschlupf mit grünen Kristallen verbessern, zum Beispiel schneller zuschlagen oder zwei Ranken auf einmal treffen. Die grünen Kristalle hängen in der Hecke abseits des Wegs: Wer sie riskiert, kommt beim nächsten Mal besser durch.
 - [ ] Weitere Schauplätze, etwa Friedhof oder Wald
 
