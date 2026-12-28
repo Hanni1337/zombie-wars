@@ -258,7 +258,7 @@ export class Sound {
         if (t < 0 || t - (this.lastChip ?? -1) < 0.045)
             return;
         this.lastChip = t;
-        const metal = kind === 'wreck' || kind === 'across' || kind === 'alarm' || kind === 'barrel' || kind === 'hard', wood = kind === 'crate' || kind === 'planks';
+        const metal = kind === 'wreck' || kind === 'across' || kind === 'barrel', wood = kind === 'crate';
         if (kind.startsWith('vine') || kind === 'thorn') {
             // Blätter rascheln, dicke Ranken knacken
             this.hiss(t, 0.07, 0.13, 3400 + Math.random() * 900, 'bandpass', this.fx, 1500, 1.4);
@@ -277,7 +277,7 @@ export class Sound {
         if (vine)
             this.hiss(t, 0.16, 0.22, 2600, 'bandpass', this.fx, 900, 0.9);
         else
-            this.hiss(t, 0.2, 0.3, kind === 'crate' || kind === 'planks' ? 1500 : 800, 'lowpass', this.fx, 120);
+            this.hiss(t, 0.2, 0.3, kind === 'crate' ? 1500 : 800, 'lowpass', this.fx, 120);
         this.hiss(t + 0.05, 0.14, 0.1, 2400, 'bandpass', this.fx, 700, 1.5);
         if (gem)
             [76, 83].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.05, 0.25, 0.14, 4000, 1, this.fx));
@@ -298,8 +298,6 @@ export class Sound {
         this.synth('sine', 62, t, 0.16, 0.12 + near * 0.4, 400, 1, this.fx, 34);
         this.hiss(t, 0.09, 0.04 + near * 0.1, 260, 'lowpass', this.fx, 90);
     } }
-    honk() { const t = this.ready; if (t >= 0)
-        [0, 0.22].forEach((d, i) => this.synth('square', i ? 560 : 740, t + d, 0.18, 0.1, 2200, 1, this.fx)); }
     hurt() {
         const t = this.ready;
         if (t < 0)

@@ -3,8 +3,7 @@ import { BOSS_NAMES } from '../config/bosses.ts';
 import { percent } from '../config/text.ts';
 import type { GameEvent } from '../game/types.ts';
 import { lookAt } from '../game/scenery.ts';
-import { NAMES } from '../config/course.ts';
-import { $, buzz, game, render, sound } from './app.ts';
+import { buzz, game, render, sound } from './app.ts';
 import { hint, toast } from './hud.ts';
 import { openLevel } from './levelup.ts';
 import { finish } from './screens.ts';
@@ -136,15 +135,14 @@ export function handle(e: GameEvent): void {
       sound.roar();
       buzz(120);
       break;
-    case 'part':
-      if (!$('toast').className.includes('show'))
-        toast('', NAMES[e.kind], false, 1500);
-      break;
     case 'flight':
       sound.setMood('boss');
       sound.roar();
       buzz([80, 60, 120]);
-      toast('Flucht', 'Helle Ranken brechen schnell. Drück zur Seite, um dort zu schneiden.', true, 3000);
+      // Die Erklärung kommt nur beim ersten Mal.
+      toast('Flucht', store.hints.flight ? '' : 'Helle Ranken brechen schnell. Drück zur Seite, um dort zu schneiden.', true, store.hints.flight ? 1500 : 3000);
+      store.hints.flight = true;
+      persist();
       break;
     case 'sprint':
       sound.roar();
@@ -169,20 +167,16 @@ export function handle(e: GameEvent): void {
       toast('Entkommen', '', false, 1900);
       break;
     case 'held':
-      toast('Weg versperrt', 'Schieß dich durch oder such eine Lücke', false, 2400);
-      break;
-    case 'alarm':
-      toast('Autoalarm', 'Das lockt die Horde an', true, 1800);
-      buzz(60);
-      break;
-    case 'honk':
-      sound.honk();
+      hint('held', 'Weg versperrt', 'Schieß dich durch oder such eine Lücke');
       break;
     case 'chip':
       sound.chip(e.kind);
       break;
     case 'smash':
       sound.smash(e.kind);
+      break;
+    case 'burst':
+      sound.kill(e.kind);
       break;
     case 'boom':
       sound.boom();

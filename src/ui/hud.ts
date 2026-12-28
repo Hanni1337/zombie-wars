@@ -4,7 +4,6 @@ import { BOSS_NAMES } from '../config/bosses.ts';
 import { LEVELS } from '../config/weapons.ts';
 import type { Arm } from '../game/weapons.ts';
 import { upsOf } from '../game/weapons.ts';
-import { FEATURES } from '../config/features.ts';
 import { $, game, render, spr, stage } from './app.ts';
 import { scale } from './layout.ts';
 import { persist, store } from './storage.ts';
@@ -16,7 +15,7 @@ const gateEls = [0, 1, 2].map(() => {
   $('gates').append(d);
   return d;
 });
-const fresh = () => ({ score: -1, hearts: -1, gate: '-', wave: -1, bar: -1, rank: -1, way: -1, arms: '', boss: -2, red: -1, safe: -1, risk: -1 });
+const fresh = () => ({ score: -1, hearts: -1, gate: '-', wave: -1, bar: -1, rank: -1, arms: '', boss: -2, red: -1, safe: -1, risk: -1 });
 export let shown = fresh(); // was gerade dasteht. Nur was sich ändert, wird neu geschrieben.
 export const resetHud = (): void => { shown = fresh(); };
 
@@ -39,11 +38,9 @@ export function hud(): void {
     shown.score = game.score;
     $('score').textContent = game.score.toLocaleString('de-DE');
   }
-  const way = Math.floor(game.meters);
-  if (shown.wave !== game.wave || shown.way !== way) {
+  if (shown.wave !== game.wave) {
     shown.wave = game.wave;
-    shown.way = way;
-    $('wave').textContent = 'Welle ' + Math.max(1, game.wave) + (FEATURES.course ? `, ${way} m` : '');
+    $('wave').textContent = 'Welle ' + Math.max(1, game.wave);
   }
   if (shown.hearts !== game.hearts) {
     shown.hearts = game.hearts;
