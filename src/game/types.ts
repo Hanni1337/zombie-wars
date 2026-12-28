@@ -88,6 +88,7 @@ export interface Crossing {
   more: number; // ... um diesen Anteil
   side: -1 | 1; // Seite, auf der die Figur gerade ist
   turn: number; // -1: noch auf dem Weg dorthin, danach 0 bis 1 während der Drehung
+  waited: number; // so viele Sekunden steht sie schon vor der Figur, weil noch jemand kommt
 }
 
 export interface Gate { y: number; options: string[]; chosen: number; fade: number }

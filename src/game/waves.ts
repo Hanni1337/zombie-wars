@@ -1,5 +1,6 @@
 // Regie einer Runde: Wellen, Horden und wann Boss, Laden und Kristallzombie dran sind.
 import { ROAD_L, ROAD_R } from '../config/world.ts';
+import { FLIGHT } from '../config/flight.ts';
 import { WAVES } from '../config/waves.ts';
 import { ZOMBIES } from '../config/zombies.ts';
 import { BOSSES } from '../config/bosses.ts';
@@ -83,6 +84,10 @@ export function direct(g: Game, dt: number) {
   }
   // Die Flucht beginnt erst, wenn niemand mehr von vorn kommt. Sie gehört schon zur nächsten Welle.
   if (!boss && flightDue(g)) {
+    // Nachzügler, die nicht vom Fleck kommen, etwa weil Blitze sie immer wieder lähmen, halten sie nicht ewig auf.
+    if (g.lull < -FLIGHT.wait)
+      for (const e of g.enemies)
+        e.past = true;
     if (g.lull <= 0 && g.enemies.every(e => e.past) && !g.gate && !g.crystal && g.crystalIn < 0 && !winding(g)) {
       nextWave(g);
       beginFlight(g);

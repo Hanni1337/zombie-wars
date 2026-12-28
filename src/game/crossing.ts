@@ -30,7 +30,7 @@ export function openCrossing(g: Game): void {
   // Der Kristallzombie muss weg sein, bevor die Kreuzung bei der Figur ankommt.
   if (g.crystal && !(g.crystal.here && g.crystal.stay! < CROSSING.crystal))
     return;
-  g.crossing = { y: g.horizon, hard: g.rnd() < 0.5 ? -1 : 1, more: harderBy(g), side: g.x < WORLD_W / 2 ? -1 : 1, turn: -1 };
+  g.crossing = { y: g.horizon, hard: g.rnd() < 0.5 ? -1 : 1, more: harderBy(g), side: g.x < WORLD_W / 2 ? -1 : 1, turn: -1, waited: 0 };
   g.events.push({ t: 'crossing', side: g.crossing.hard, more: g.crossing.more });
 }
 
@@ -49,9 +49,13 @@ export function moveCrossing(g: Game, dt: number): void {
     c.side = g.x < WORLD_W / 2 ? -1 : 1;
   // Wer noch kämpft, bleibt kurz vor der Kreuzung stehen. Abgebogen wird erst, wenn das Bild leer ist.
   const stop = clear(g) ? g.enemies.length ? g.py - 1 : Infinity : g.py - CROSSING.hold;
-  if (c.y + g.road * dt > stop)
+  if (c.y + g.road * dt > stop) {
     g.road = clamp((stop - c.y) / dt, 0, g.road);
-
+    c.waited += dt;
+    if (c.waited > CROSSING.wait)
+      for (const e of g.enemies)
+        e.past = true;
+  }
   c.y += g.road * dt;
   g.rolled += g.road * dt;
   if (c.y >= g.py)

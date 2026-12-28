@@ -4,6 +4,8 @@ export const FLIGHT = {
   first: [8, 10], // die erste eröffnet eine dieser Wellen, ausgewürfelt. Früher als in der zweiten Welle der Stadt kommt keine.
   every: [4, 6], // danach alle so viele Wellen
 
+  wait: 12, // so viele Sekunden wartet sie höchstens auf die letzten Zombies der Welle davor
+
   // ---- Länge: Die erste dauert rund 30 Sekunden, die längste rund 45 ----
   rows: 39, // Reihen der ersten Hecke ...
   rowsGrow: 5, // ... plus so viele bei jeder weiteren ...

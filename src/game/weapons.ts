@@ -171,7 +171,7 @@ const FIRE: Record<WeaponId, (g: Host, a: Arm, dmg: number) => boolean> = {
       hit.add(e);
       last = e;
       pts.push([e.x, mid(e)]);
-      if (a.perk === 'stun' && e.kind !== 'boss') e.freeze = Math.max(e.freeze ?? 0, 0.5);
+      if (a.perk === 'stun' && e.kind !== 'boss' && !e.past) e.freeze = Math.max(e.freeze ?? 0, 0.5);
       g.hurtEnemy(e, dmg, e.x, mid(e));
       at = nearest(e.x, mid(e), W.jump);
     }

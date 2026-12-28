@@ -26,5 +26,6 @@ export const CROSSING = {
   angle: 35, // so stark knicken die beiden Wege ab, in Grad
   turn: 1.2, // Sekunden, in denen sich die Kamera in den neuen Weg dreht
   crystal: 5, // ein Kristallzombie darf höchstens noch so viele Sekunden bleiben, wenn sie auftaucht
+  wait: 25, // so viele Sekunden wartet sie dort höchstens. Sonst hielte ein Zombie, den Blitze immer wieder lähmen, alles auf.
   hold: 34, // so weit vor der Figur bleibt die Kreuzung stehen, bis die Straße frei ist
 };

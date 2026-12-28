@@ -153,3 +153,15 @@ test('Nach dem letzten Boss der Ödnis rennt die Figur in die Stadt, bevor Welle
   assert.deepEqual(Object.keys(ran), [String(AREAS.city - 1)]);
   assert.ok(ran[AREAS.city - 1]! > 1.5, `nur ${ran[AREAS.city - 1]} Sekunden gerannt`);
 });
+
+test('Ein Zombie, den Blitze immer wieder lähmen, hält die Kreuzung nicht ewig auf', () => {
+  const g = atCrossing(LEFT);
+  g.arms = [];
+  spawn(g, 'walker', RIGHT);
+  let turned = false;
+  run(g, CROSSING.wait + 20, () => {
+    for (const e of g.enemies) if (!e.past && e.y > 100) e.freeze = 0.5;
+    turned ||= (g.crossing?.turn ?? -1) >= 0;
+  });
+  assert.ok(turned);
+});
