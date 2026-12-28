@@ -32,7 +32,7 @@ export class Pen {
     }
 }
 // Zeichnet mit einem Pixel Rand, schattiert rechts/unten und zieht einen dunklen Umriss.
-function sprite(w, h, draw, outline = '#0b0c10') {
+export function sprite(w, h, draw, outline = '#0b0c10') {
     const [c, g] = canvas(w + 2, h + 2);
     g.translate(1, 1);
     draw(new Pen(g));
@@ -58,7 +58,7 @@ function sprite(w, h, draw, outline = '#0b0c10') {
     g.putImageData(img, 0, 0);
     return c;
 }
-function whiten(s) {
+export function whiten(s) {
     const [c, g] = canvas(s.width, s.height);
     g.drawImage(s, 0, 0);
     g.globalCompositeOperation = 'source-in';
@@ -69,7 +69,7 @@ function whiten(s) {
 const look = (frames, eyes, eye) => ({ frames, white: frames.map(whiten), eyes, eye });
 const BLOOD = '#8e1019', BLOOD_D = '#5c0a12', BONE = '#d9cfb4';
 // ---- Zombies, von vorn ----
-function walker(i) {
+function walker(i, back = false) {
     const skin = ['#97a58c', '#a89f90', '#8597a0', '#9fa57f'][i], dark = ['#66735f', '#776c62', '#596a74', '#6d7354'][i];
     const shirt = ['#6d4a3f', '#4a5a72', '#8a8478', '#5a4668'][i], pants = ['#343b4a', '#4a4237', '#2f3640', '#3b3a36'][i];
     const hair = ['#2c2522', '#6b5a44', '#1f2226', '#7d3b2a'][i];
@@ -105,6 +105,11 @@ function walker(i) {
             p.r(6, 0 + y, 3, 1, hair).r(10, 1 + y, 2, 2, BLOOD);
         if (i === 3)
             p.r(5, 0 + y, 8, 2, '#7a2f2a').r(5, 2 + y, 8, 1, '#561f1d');
+        if (back) {
+            // Hinterkopf
+            p.r(5, 1 + y, 8, 5, i === 2 ? dark : i === 3 ? '#7a2f2a' : hair).r(6, 0 + y, 6, 1, i === 2 ? dark : hair).r(7, 6 + y, 4, 1, dark);
+            return;
+        }
         p.r(6, 3 + y, 2, 2, '#1c1d1a').r(10, 3 + y, 2, 2, '#1c1d1a');
         p.r(7, 6 + y, 4, 2, '#2a0b0d').r(8, 6 + y, 1, 1, BONE).r(10, 7 + y, 1, 2, BLOOD);
     }));
@@ -228,13 +233,15 @@ function boss(i) {
     return look(frames, [[-4, 40], [4, 40]], '#ff3a2a');
 }
 // ---- Figuren, von hinten ----
-function guard() {
+// bare: ohne Waffe in der Hand, bei der Flucht zeichnet machete() das Buschmesser dazu
+function guard(bare = false) {
     return [0, 1, 2, 3].map(f => sprite(18, 25, p => {
         const a = [1, 0, -1, 0][f], y = f % 2;
         p.r(5, 18, 3, 6 - Math.max(0, a) * 2, '#3a4048').r(10, 18, 3, 6 - Math.max(0, -a) * 2, '#3a4048');
         p.r(5, 23 - Math.max(0, a) * 2, 3, 1, '#17181b').r(10, 23 - Math.max(0, -a) * 2, 3, 1, '#17181b');
         // Gewehr
-        p.r(11, 0 + y, 2, 9, '#8a9197').r(11, 6 + y, 2, 5, '#6b4a30').r(11, 0 + y, 1, 2, '#c9d0d2');
+        if (!bare)
+            p.r(11, 0 + y, 2, 9, '#8a9197').r(11, 6 + y, 2, 5, '#6b4a30').r(11, 0 + y, 1, 2, '#c9d0d2');
         // Mantel
         p.r(4, 10 + y, 10, 9, '#5f5a4c').r(3, 11 + y, 12, 5, '#5f5a4c').r(5, 18 + y, 8, 2, '#4b473c');
         // Arme am Gewehr
@@ -269,13 +276,14 @@ function berserker(swing) {
     }));
 }
 // Langer Staubmantel, breiter Hut, kurze doppelläufige Flinte
-function drifter() {
+function drifter(bare = false) {
     const coat = '#4a3d33', dark = '#33291f';
     return [0, 1, 2, 3].map(f => sprite(20, 25, p => {
         const a = [1, 0, -1, 0][f], y = f % 2;
         p.r(6, 20, 3, 4 - Math.max(0, a), '#23201d').r(11, 20, 3, 4 - Math.max(0, -a), '#23201d');
         // Flinte
-        p.r(11, 2 + y, 4, 6, '#7e868b').r(12, 2 + y, 1, 6, '#3a4044').r(14, 2 + y, 1, 6, '#c9d0d2').r(11, 7 + y, 4, 4, '#6b4a30');
+        if (!bare)
+            p.r(11, 2 + y, 4, 6, '#7e868b').r(12, 2 + y, 1, 6, '#3a4044').r(14, 2 + y, 1, 6, '#c9d0d2').r(11, 7 + y, 4, 4, '#6b4a30');
         // Mantel, unten offen und wehend
         p.r(5, 9 + y, 10, 9, coat).r(4, 10 + y, 12, 5, coat).r(4 - (a > 0 ? 1 : 0), 17 + y, 6, 5, coat).r(10 + (a < 0 ? 1 : 0), 17 + y, 6, 5, coat).r(9, 14 + y, 2, 8, dark);
         p.line(5, 9 + y, 14, 16 + y, '#8a6428', 2);
@@ -374,7 +382,7 @@ export function buildSprites() {
     const heroes = { guard: guard(), berserker: berserker(false), drifter: drifter() };
     return {
         gems, gemIcon,
-        walker: [0, 1, 2, 3].map(walker), runner: [0, 1, 2, 3].map(runner), boss: [0, 1, 2].map(boss), carrier: [carrier()], crystal: [0, 1, 2, 3].map(crystalZombie), heroes, swing: berserker(true), saw: sawFrames(), drone: droneFrames(), shell: sprite(5, 6, p => p.r(0, 1, 5, 4, '#5b6b4a').r(1, 0, 3, 1, '#c9d0d2')), portraits: Object.fromEntries(Object.entries(heroes).map(([id, f]) => [id, f[1].toDataURL()])), icons, crates,
+        walker: [0, 1, 2, 3].map(i => walker(i)), behind: [0, 1, 2, 3].map(i => walker(i, true)), runner: [0, 1, 2, 3].map(runner), boss: [0, 1, 2].map(boss), carrier: [carrier()], crystal: [0, 1, 2, 3].map(crystalZombie), heroes, bare: { guard: guard(true), berserker: berserker(true), drifter: drifter(true) }, swing: berserker(true), saw: sawFrames(), drone: droneFrames(), shell: sprite(5, 6, p => p.r(0, 1, 5, 4, '#5b6b4a').r(1, 0, 3, 1, '#c9d0d2')), portraits: Object.fromEntries(Object.entries(heroes).map(([id, f]) => [id, f[1].toDataURL()])), icons, crates,
         heart: sprite(11, 10, p => HEART(p, true)).toDataURL(), heartOff: sprite(11, 10, p => HEART(p, false)).toDataURL(),
     };
 }

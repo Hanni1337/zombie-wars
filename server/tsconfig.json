@@ -1,0 +1,7 @@
+{
+  // Der Server läuft bei Cloudflare, ohne Seite und ohne Node.
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023"], "types": ["@cloudflare/workers-types"] },
+  "include": ["."],
+  "exclude": []
+}

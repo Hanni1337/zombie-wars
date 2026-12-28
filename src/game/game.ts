@@ -1,6 +1,6 @@
 // Der Spielstand und sein Takt. Spiellogik ohne Grafik und Ton: Was man sehen oder hören
 // soll, wird als Ereignis gemeldet. So lässt sich das Spiel auch ohne Browser testen.
-import { WORLD_W, ROAD_L, ROAD_R, SKY, FOOT, SCROLL, CROSSING } from '../config/world.ts';
+import { WORLD_W, SKY, FOOT, SCROLL, CROSSING } from '../config/world.ts';
 import { PLAYER, CHARACTERS } from '../config/player.ts';
 import { ZOMBIES } from '../config/zombies.ts';
 import { BOSSES } from '../config/bosses.ts';
@@ -11,6 +11,12 @@ import { direct } from './waves.ts';
 import { moveEnemies, hurtEnemy } from './enemies.ts';
 import { moveBullets, explode } from './bullets.ts';
 import { moveCrossing, ceasefire } from './crossing.ts';
+import { COURSE } from '../config/course.ts';
+import { FLIGHT } from '../config/flight.ts';
+import { bounds, moveRoad, sidestep, sweep } from './course.ts';
+import { aimAside, chop, cutting, moveFlight } from './flight.ts';
+import type { Block, Segment } from './course.ts';
+import type { Flight } from './flight.ts';
 import { moveItems, moveGems } from './loot.ts';
 import { price, canBuy, buy, slotAt, moveGate } from './shop.ts';
 import { fireArms, moveArms, newArm } from './weapons.ts';
@@ -53,6 +59,22 @@ export class Game {
     crystalCount = 0;
     levels: Record<string, number> = {};
     events: GameEvent[] = [];
+    // ---- Kurven, Brücken und Flucht ----
+    segments: Segment[] = []; // besondere Abschnitte der Straße, von unten nach oben. Leer: gerade Straße
+    blocks: Block[] = []; // was im Weg steht
+    straight = COURSE.first; // so viele Pixel gerade Straße noch bis zum nächsten Abschnitt
+    bridged = true; // der letzte Abschnitt war eine Brücke
+    rolled = 0; // so viele Pixel ist die Straße schon gelaufen
+    held: Block | null = null; // daran kommt die Figur gerade nicht vorbei
+    stuck = 0; // seit so vielen Sekunden
+    surge = 0; // Vorstoß nach einem Durchbruch
+    told = false; // Hinweis zum versperrten Weg schon gezeigt
+    flight: Flight | null = null; // die Flucht, solange sie läuft
+    flights = 0; // so viele liegen schon hinter uns
+    nextFlight = 0; // diese Welle eröffnet die nächste, 0: noch nicht ausgewürfelt
+    view = 0; // Kamera: 0 Figur unten, 1 Figur in der Mitte
+    shifted = 0; // so weit hat die Kamera die Welt seit dem letzten Bild verschoben
+    aim: -1 | 0 | 1 = 0; // Richtung des Buschmessers bei der Flucht, 0 ist nach vorn
     gateCount = 0;
     dropCount = 0;
     nextDrop = LOOT.firstDrop;
@@ -94,12 +116,14 @@ export class Game {
     get xpProgress() { return clamp(this.xp / xpFor(this.rank), 0, 1); }
     choose(i: number) { choose(this, i); }
     perk(id: string) { return this.perks[id] ?? 0; }
-    // Figur steht fest auf dieser Höhe, knapp über dem unteren Rand.
-    get py() { return Math.round(this.h * FOOT); }
+    // Figur steht fest auf dieser Höhe, knapp über dem unteren Rand. Nur bei der Flucht rückt die Kamera sie in die Mitte.
+    get py() { return Math.round(this.h * (FOOT + (FLIGHT.middle - FOOT) * this.view)); }
+    // Weg vom Nebel bis zur Figur in der normalen Ansicht. Danach richten sich Reichweiten und Tempo.
+    get span() { return Math.round(this.h * FOOT) - this.horizon; }
     // Ab hier tauchen Zombies aus dem Nebel auf.
     get horizon() { return Math.round(this.h * SKY); }
     // Hohe und flache Bildschirme sollen gleich schwer sein.
-    get stretch() { return (this.py - this.horizon) / 235; }
+    get stretch() { return this.span / 235; }
     level(id: string) { return this.levels[id] ?? 0; }
     // Laden und Unterschlupf wirken auf alle Waffen gleich.
     get power() { return (1 + LOOT.damageStep * this.level('damage')) * Math.pow(1 + SHELTER.perkDamage, this.perk('damage')); }
@@ -109,8 +133,8 @@ export class Game {
     get risk() { return this.green - this.safe; }
     get kept() { return this.safe + rescued(this.risk); }
     save() {
-        const { score, kills, wave, bossCount, hearts, levels, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra } = this;
-        return { score, kills, wave, bossCount, hearts, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
+        const { flights, nextFlight, bridged, told, score, kills, wave, bossCount, hearts, levels, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra } = this;
+        return { flights, nextFlight, bridged, told, score, kills, wave, bossCount, hearts, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
     }
     load(s: ReturnType<Game['save']> & { nextGate?: number; lastGate?: number }) {
         const { nextGate, lastGate, who, ...rest } = s;
@@ -133,11 +157,15 @@ export class Game {
         this.nextCrossing = Math.max(CROSSING.first, wave + 1);
         const gap = (CROSSING.gapMin + CROSSING.gapMax) / 2;
         this.crossings = Math.max(0, Math.floor((this.wave - CROSSING.first) / gap) + 1);
+        // Wer weit genug springt, erlebt die Flucht sofort.
+        if (wave >= FLIGHT.first[0]!)
+            this.nextFlight = wave;
     }
     // Der Finger schiebt die Figur relativ: Auftippen allein bewegt sie nicht.
     drag(dx: number) {
         const t = clamp(this.target + dx * PLAYER.drag, this.x - PLAYER.lead, this.x + PLAYER.lead);
-        this.target = clamp(t, ROAD_L + 6, ROAD_R - 6);
+        const [l, r] = bounds(this, this.py);
+        this.target = clamp(t, l + 6, r - 6);
     }
     step(dt: number) {
         if (this.over || this.shop || this.choice)
@@ -146,12 +174,21 @@ export class Game {
         this.invuln = Math.max(0, this.invuln - dt);
         // Weich anlaufen und abbremsen, nie schneller als das Höchsttempo.
         const reach = PLAYER.playerSpeed * dt;
-        const way = clamp(this.target, ROAD_L + 6, ROAD_R - 6) - this.x;
-        this.x += clamp(way * Math.min(1, PLAYER.playerEase * dt), -reach, reach);
+        const [l, r] = bounds(this, this.py), way = clamp(this.target, l + 6, r - 6) - this.x;
+        this.x = sidestep(this, this.x + clamp(way * Math.min(1, PLAYER.playerEase * dt), -reach, reach));
         // Die Reihenfolge ist wichtig: erst neue Zombies, dann Waffen und Kugeln, dann laufen und sammeln.
         direct(this, dt);
-        moveCrossing(this, dt);
-        if (!ceasefire(this))
+        aimAside(this, dt);
+        if (this.crossing)
+            moveCrossing(this, dt);
+        else
+            moveRoad(this, dt);
+        moveFlight(this, dt);
+        if (this.over)
+            return;
+        if (cutting(this))
+            chop(this, dt);
+        else if (!ceasefire(this))
             fireArms(this, dt);
         moveBullets(this, dt);
         moveArms(this, dt);
@@ -160,7 +197,14 @@ export class Game {
         moveItems(this, dt);
         moveGems(this, dt);
         moveGate(this, dt);
-        levelUp(this);
+        // Mitten in der Flucht geht kein Menü auf.
+        if (!this.flight)
+            levelUp(this);
+    }
+    // Finger weg: Bei der Flucht bleibt die Figur stehen und schneidet wieder nach vorn.
+    release() {
+        if (this.flight)
+            this.target = this.x;
     }
     // ---- Was Menüs und Waffen aufrufen. Die Regeln dahinter stehen in den Dateien daneben. ----
     price(id: string) { return price(this, id); }
@@ -168,6 +212,7 @@ export class Game {
     buy(id: string) { return buy(this, id); }
     closeShop() { this.shop = null; }
     slotAt(x: number) { return slotAt(x); }
+    strike(x: number, half: number, y0: number, y1: number, amount: number, quiet = false) { return sweep(this, x, half, y0, y1, amount, quiet); }
     explode(x: number, y: number, r: number, skip: Enemy | null, amount: number, whole = false) { return explode(this, x, y, r, skip, amount, whole); }
     hurtEnemy(e: Enemy, amount: number, x: number, y: number, quiet = false) { return hurtEnemy(this, e, amount, x, y, quiet); }
 }

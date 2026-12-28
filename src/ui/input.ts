@@ -1,7 +1,9 @@
 // Bedienung: Knöpfe, Finger, Maus und Tastatur.
 import { $, $$, game, render, sound, stage, state } from './app.ts';
+import { leaveBoard, openBoard } from './board.ts';
 import { setupFullscreen, toggleFullscreen } from './fullscreen.ts';
 import { scale } from './layout.ts';
+import { changeName, leaveName, saveName, withName } from './name.ts';
 import { openPick, leavePick } from './pick.ts';
 import { begin, pause, resume, titleScreen } from './screens.ts';
 import { leaveBase, openBase } from './shelter.ts';
@@ -38,17 +40,23 @@ stage.addEventListener('pointermove', e => {
 });
 for (const n of ['pointerup', 'pointercancel'] as const)
   stage.addEventListener(n, e => {
-    if (e.pointerId === grip)
+    if (e.pointerId === grip) {
       grip = null;
+      if (e.pointerType !== 'mouse')
+        game.release();
+    }
   });
 stage.addEventListener('contextmenu', e => e.preventDefault());
 stage.addEventListener('touchmove', e => {
-  if (!inside(e, '.wares, #heroes'))
+  if (!inside(e, '.wares, #heroes, #ranks'))
     e.preventDefault();
 }, { passive: false });
 
 export const keys = new Set<string>(); // gerade gedrückte Pfeiltasten
 addEventListener('keydown', e => {
+  // Beim Tippen des Namens ist ein M ein M und kein Tonschalter.
+  if (inside(e, 'input'))
+    return;
   if (e.key === 'Escape' || e.key === 'p') {
     if (state === 'play')
       pause();
@@ -80,7 +88,7 @@ export function setMute(on: boolean): void {
 
 // ---- Knöpfe ----
 for (const id of ['go', 'again', 'restart'])
-  $(id).onclick = openPick;
+  $(id).onclick = () => withName(openPick);
 $('resume').onclick = () => resume();
 $('stop').onclick = () => pause();
 $('p-go').onclick = () => begin();
@@ -89,7 +97,13 @@ $('leave').onclick = leaveShop;
 for (const b of $$('[data-base]'))
   b.onclick = openBase;
 $('back').onclick = leaveBase;
-$('b-go').onclick = openPick;
+$('b-go').onclick = () => withName(openPick);
+for (const b of $$('[data-board]'))
+  b.onclick = () => withName(openBoard);
+$('o-back').onclick = leaveBoard;
+$('o-name').onclick = () => changeName(openBoard);
+$('n-form').onsubmit = e => { e.preventDefault(); saveName(); };
+$('n-back').onclick = leaveName;
 $('home').onclick = () => { titleScreen(); sound.setMood('title'); };
 for (const b of $$('[data-mute]'))
   b.onclick = () => { sound.start(); setMute(!store.muted); };

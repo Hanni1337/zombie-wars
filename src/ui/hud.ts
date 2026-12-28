@@ -4,7 +4,7 @@ import { BOSS_NAMES } from '../config/bosses.ts';
 import { LEVELS } from '../config/weapons.ts';
 import type { Arm } from '../game/weapons.ts';
 import { upsOf } from '../game/weapons.ts';
-import { $, game, render, spr } from './app.ts';
+import { $, game, render, spr, stage } from './app.ts';
 import { scale } from './layout.ts';
 import { persist, store } from './storage.ts';
 import { byId, effectOf } from './wares.ts';
@@ -26,6 +26,7 @@ export function pips(arm: Arm, ahead = false): string {
 }
 
 export function hud(): void {
+  stage.toggleAttribute('data-flight', game.view > 0);
   for (const k of ['red', 'safe', 'risk'] as const)
     if (shown[k] !== game[k]) {
       shown[k] = game[k];

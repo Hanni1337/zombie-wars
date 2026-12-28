@@ -23,7 +23,7 @@ export function splash(scene: Renderer, x: number, y: number, n: number, v: numb
 export function pool(scene: Renderer, x: number, y: number, r: number, kind: EnemyKind) {
   const X = x + scene.ox, R = Math.random, blobs = Array.from({ length: 7 }, (): [number, number, number] => [(R() - 0.5) * r * 1.9, (R() - 0.5) * r * 0.9, r * (0.2 + R() * 0.35)]);
   const bones = Array.from({ length: kind === 'boss' ? 14 : 4 }, (): [number, number, boolean] => [(R() - 0.5) * r * 1.6, (R() - 0.5) * r * 0.8, R() < 0.5]);
-  scene.street.stain(y, (p: Pen, d: number) => {
+  scene.stain(y, (p: Pen, d: number) => {
     p.e(X, y + d, r, r * 0.5, '#5a0d14');
     for (const [bx, by, br] of blobs)
       p.e(X + bx, y + d + by, br, br * 0.7, '#6d1018');
@@ -42,7 +42,9 @@ export function moveBits(scene: Renderer, dt: number, scroll: number) {
     if (b.z <= 0) {
       b.life = 0;
       const X = b.x + scene.ox, r = Math.random();
-      scene.street.stain(b.y, (p: Pen, d: number) => { p.r(X, b.y + d, b.size + (r < 0.4 ? 1 : 0), b.size, r < 0.5 ? '#6d1018' : '#5a0d14'); });
+      if (b.dry && r < 0.6)
+        continue;
+      scene.stain(b.y, (p: Pen, d: number) => { p.r(X, b.y + d, b.size + (r < 0.4 ? 1 : 0), b.size, b.dry ? b.col : r < 0.5 ? '#6d1018' : '#5a0d14'); });
     }
   }
   scene.bits = scene.bits.filter(b => b.life > 0);

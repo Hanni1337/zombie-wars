@@ -3,8 +3,11 @@ import { ROAD_L, ROAD_R } from '../config/world.ts';
 import type { Screen } from './app.ts';
 import { Game } from '../game/game.ts';
 import { $, game, render, setGame, show, sound, state } from './app.ts';
+import { boardFrom } from './board.ts';
 import { resetHud } from './hud.ts';
 import { openLevel } from './levelup.ts';
+import { nameFrom } from './name.ts';
+import { deliver } from './online.ts';
 import { pickFrom } from './pick.ts';
 import { baseFrom, canImprove } from './shelter.ts';
 import { runEnded, runStarted } from './stats.ts';
@@ -51,12 +54,12 @@ export function resume(): void {
 
 // Steht das Bild hinter dem offenen Menü still?
 export function frozen(): boolean {
+  // Menüs können übereinander liegen. Entscheidend ist, was ganz unten liegt.
+  const from: Partial<Record<Screen, Screen>> = { name: nameFrom, board: boardFrom, pick: pickFrom, base: baseFrom };
   let s: Screen = state;
-  if (s === 'pick')
-    s = pickFrom === 'over' ? 'pause' : pickFrom;
-  if (s === 'base')
-    s = baseFrom === 'over' ? 'pause' : 'title';
-  return s === 'pause' || s === 'shop' || s === 'level';
+  while (from[s])
+    s = from[s]!;
+  return s === 'pause' || s === 'shop' || s === 'level' || (s === 'over' && s !== state);
 }
 
 // Dann führt der große Knopf nach dem Scheitern in den Unterschlupf, sonst gleich in die nächste Runde.
@@ -83,6 +86,7 @@ export function finish(): void {
   $('r-green').textContent = '+' + game.kept;
   $('r-lost').textContent = game.green > game.kept ? `, ${game.green - game.kept} verloren` : '';
   drawOver();
+  void deliver({ score: game.score, wave: game.wave, kills: game.kills, bosses: game.bossCount - (game.boss ? 1 : 0), seconds: Math.round(game.time), who: game.character.id }, text => { $('r-rank').textContent = text; });
   $('r-best').textContent = record ? 'Neuer Rekord' : 'Dein Rekord: ' + store.best.toLocaleString('de-DE');
   setTimeout(() => {
     if (state === 'play') {

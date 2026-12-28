@@ -10,6 +10,8 @@ export function seeded(seed: number): () => number {
 
 export interface Run {
   wave: number;
+  score: number;
+  kills: number;
   bosses: number; // besiegte Bosse
   level: number;
   seconds: number;
@@ -52,6 +54,8 @@ export function play(who: string, perks: Record<string, number>, seed: number, {
   let bosses = 0, red = 0, bites = 0;
   for (let i = 0; !g.over && g.wave <= maxWave && g.time < maxSeconds; i++) {
     if (i % reaction === 0) g.target = steer(g, crystals);
+    // Bei der Flucht hackt er stur geradeaus.
+    if (g.flight) g.target = g.x;
     // Zur Kreuzung hin nur wechseln, wenn niemand mehr im Weg steht.
     if (path && g.crossing && g.enemies.every(e => e.past)) g.target = WORLD_W / 2 + g.crossing.hard * (path === 'hard' ? 35 : -35);
     g.step(1 / 60);
@@ -66,7 +70,7 @@ export function play(who: string, perks: Record<string, number>, seed: number, {
     }
     while (g.choice) g.choose(Math.floor(pick() * g.choice.options.length));
   }
-  return { wave: g.wave, bosses, level: g.rank, seconds: Math.round(g.time), red, bites, green: g.kept, over: g.over };
+  return { wave: g.wave, score: g.score, kills: g.kills, bosses, level: g.rank, seconds: Math.round(g.time), red, bites, green: g.kept, over: g.over };
 }
 
 export const median = (list: number[]): number => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;

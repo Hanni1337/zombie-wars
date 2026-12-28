@@ -34,13 +34,21 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 ## Spielwelt
 
 - Jede Runde beginnt in der Dämmerung in einer kargen Ödnis vor der Stadt, mit etwas Sonne am Horizont.
-- Nach dem ersten Boss beginnt die Stadt.
-- Mit jeder Welle wird es dunkler. Nach dem zweiten Boss, ab Welle 7, ist tiefe Nacht.
-- Ab Welle 15 wird der Himmel rot, und die Häuser fangen Feuer. Bis Welle 18 brennt fast alles. Das Feuer schadet niemandem.
+- Die Ödnis dauert die Wellen 1 bis 6, die Stadt die Wellen 7 bis 12. Ab Welle 13 brennt die Stadt.
+- Mit jeder Welle wird es dunkler. In der Stadt ist tiefe Nacht.
+- In der brennenden Stadt wird der Himmel rot, und die Häuser fangen Feuer. Bis Welle 16 brennt fast alles. Das Feuer schadet niemandem.
+- In der Stadt und in der brennenden Stadt gibt es zur Abwechslung Kurven und Brücken. Darauf stehen Hindernisse, die sich wegschießen lassen.
+
+## Flucht
+
+- Eine Dornenhecke versperrt die Straße, von hinten kommt die Horde. Die Figur schießt nicht, sondern schneidet sich mit dem Buschmesser durch, nach vorn oder zur Seite.
+- Die erste Flucht kommt in Welle 8, 9 oder 10, danach alle 4 bis 6 Wellen. Wann genau, ist jedes Mal anders.
+- Wer entkommt, lässt alle Verfolger explodieren. Dafür gibt es keine Punkte und keine Kristalle.
+- Waffen, Level und Figur spielen dabei keine Rolle. Jede weitere Flucht ist etwas länger und die Horde etwas schneller.
 
 ## Kreuzungen
 
-- In der Stadt teilt sich die Straße in ein Y, das erste Mal vor Welle 5, danach alle 3 bis 5 Wellen. Nie zwischen einer Welle und ihrem Boss.
+- In jedem Abschnitt kann sich die Straße in ein Y teilen, das erste Mal vor Welle 5, danach alle 3 bis 5 Wellen. Nie zwischen einer Welle und ihrem Boss.
 - Du wählst, indem du auf einer Seite des Bildschirms bleibst. Die Kamera dreht sich in diese Richtung, dann ist der neue Weg wieder die normale Straße.
 - Ein Weg ist schwerer, zufällig links oder rechts: 20 % an der ersten Kreuzung, 30 % an der zweiten und so weiter. Um so viel mehr Zombies kommen dort, und um so viel mehr halten sie aus. Das gilt bis zur nächsten Kreuzung.
 - Welcher Weg schwerer ist, sieht man vorher: mehr Zombies mit glühenden Augen im Nebel, rote statt helle Pfeile und eine Meldung.
@@ -61,6 +69,15 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 - Weiter kommst du erst mit dauerhaften Verbesserungen für grüne Kristalle.
 - Umgesetzt über `hpSteps` und `hpGrow` in `src/config/waves.ts` und `bossHpWall` in `src/config/bosses.ts`: sanft bis zum ersten Boss (Welle 3), danach eine Wand in den Wellen 4 bis 6.
 
+## Bestenliste
+
+- Vor der ersten Runde gibt man einen Namen ein, 2 bis 14 Zeichen. Er lässt sich in der Bestenliste ändern.
+- Die Bestenliste gilt für alle Spieler und zeigt die 100 besten, jeden mit seinem besten Ergebnis. Den eigenen Platz sieht man immer.
+- Zwei Spieler dürfen gleich heißen. Auseinandergehalten werden sie über eine geheime Kennung auf dem Gerät.
+- Ohne Netz bleibt alles spielbar. Das beste Ergebnis wird später nachgereicht.
+- Der Server lehnt Ergebnisse ab, die nicht möglich sind, und Namen mit Schimpfwörtern.
+- Der Fortschritt aus dem Unterschlupf bleibt auf dem Gerät.
+
 ## Look und Sound
 
 - Pixel Art, richtig düster.
@@ -73,7 +90,7 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 - Läuft im Browser und ist zuerst fürs Handy gebaut.
 - HTML, CSS und TypeScript, gezeichnet auf einem Canvas, ohne Spiele-Engine.
 - Google Analytics zählt Besuche und Runden, aber nur mit Zustimmung. Wer ablehnt, spielt genauso.
-- Gespeichert wird nur lokal auf dem Gerät. Python wird erst interessant, falls ein Server dazukommt.
+- Der Fortschritt wird nur auf dem Gerät gespeichert, die Bestenliste auf einem Server bei Cloudflare. Der ist auch in TypeScript geschrieben, damit Spiel und Server dieselben Regeln benutzen.
 
 ## Offene Fragen
 

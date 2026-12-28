@@ -1,5 +1,4 @@
 // Startet das Spiel und gibt den Takt vor. Menüs und Bedienung stehen in ui/, die Regeln in game/.
-import { ROAD_L, ROAD_R } from './config/world.ts';
 import { Game, rescued } from './game/game.ts';
 import { $, $$, game, render, setGame, show, sound, spr, stage, state } from './ui/app.ts';
 import { handle } from './ui/events.ts';
@@ -8,6 +7,7 @@ import { keys, setMute } from './ui/input.ts';
 import { setupInstall } from './ui/install.ts';
 import { layout } from './ui/layout.ts';
 import { keepOffline } from './ui/offline.ts';
+import { catchUp } from './ui/online.ts';
 import { begin, frozen, idle, titleScreen } from './ui/screens.ts';
 import { setupStats } from './ui/stats.ts';
 import { persist, settle, store } from './ui/storage.ts';
@@ -27,7 +27,7 @@ function frame(now: number): void {
 }
 
 function advance(dt: number): void {
-  if (state === 'title' || state === 'base' || state === 'pick') {
+  if (['title', 'base', 'pick', 'name', 'board'].includes(state)) {
     idle(dt);
     render.draw(game, dt, 'title');
     return;
@@ -37,7 +37,7 @@ function advance(dt: number): void {
     debt -= STEP;
     const dir = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
     if (dir)
-      game.target = Math.max(ROAD_L, Math.min(ROAD_R, game.x + dir * 16));
+      game.target = game.x + dir * 16; // Am Straßenrand hält step() die Figur auf.
     else if (steered)
       game.target = game.x + steered * 3;
     steered = dir;
@@ -65,6 +65,7 @@ keepOffline();
 setupStats();
 const refunded = settle();
 titleScreen();
+catchUp();
 
 // Im Claude-Artifact überlebt eine laufende Runde, wenn die Seite aktualisiert wird.
 const hot = (window as any).claude?.hot;

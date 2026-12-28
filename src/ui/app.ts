@@ -11,7 +11,7 @@ export const stage = $('stage'), view = $<HTMLCanvasElement>('view');
 export const spr = buildSprites(), render = new Renderer(view, spr), sound = new Sound();
 
 // Jeder Bildschirm ist ein <section> in index.html mit derselben id. 'play' ist das Spiel selbst.
-const SHEETS = ['title', 'pause', 'over', 'shop', 'level', 'pick', 'base'] as const;
+const SHEETS = ['title', 'pause', 'over', 'shop', 'level', 'pick', 'base', 'name', 'board'] as const;
 export type Screen = 'play' | (typeof SHEETS)[number];
 
 // Andere Dateien lesen diese beiden direkt, ändern können sie sie nur über show() und setGame().
@@ -24,7 +24,7 @@ export function show(next: Screen): void {
   stage.dataset.state = next;
   for (const id of SHEETS)
     $(id).hidden = id !== next;
-  $('hud').hidden = next === 'title' || next === 'base' || next === 'pick';
+  $('hud').hidden = ['title', 'base', 'pick', 'name', 'board'].includes(next);
   view.style.cursor = next === 'play' ? 'none' : 'default';
 }
 

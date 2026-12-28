@@ -1,4 +1,5 @@
 // Woraus der Spielstand besteht. Wer etwas Neues ins Spiel bringt, beschreibt es zuerst hier.
+import type { BlockKind } from '../config/course.ts';
 import type { WeaponId } from './weapons.ts';
 
 export type EnemyKind = 'walker' | 'runner' | 'carrier' | 'crystal' | 'boss';
@@ -18,6 +19,9 @@ export interface Enemy {
   flash: number; // blitzt nach einem Treffer
   push: number; // Rückstoß durch Treffer
   shove: number; // kräftiger Stoß zurück in die Horde
+  l?: number; // Ränder der Straße dort, wo er läuft
+  r?: number;
+  chase?: boolean; // Verfolger bei der Flucht, man sieht ihn von hinten
   past: boolean; // an der Figur vorbei, kann nicht mehr beißen
   here?: boolean; // Kristallzombie: steht an seinem Platz ...
   stay?: number; // ... und bleibt noch so viele Sekunden
@@ -84,6 +88,7 @@ export interface Crossing {
   more: number; // ... um diesen Anteil
   side: -1 | 1; // Seite, auf der die Figur gerade ist
   turn: number; // -1: noch auf dem Weg dorthin, danach 0 bis 1 während der Drehung
+  waited: number; // so viele Sekunden steht sie schon vor der Figur, weil noch jemand kommt
 }
 
 export interface Gate { y: number; options: string[]; chosen: number; fade: number }
@@ -105,6 +110,14 @@ export type GameEvent =
   | { t: 'wave' | 'warn' | 'boss' | 'crystal' | 'level'; n: number }
   | { t: 'crossing'; side: -1 | 1; more: number } // Kreuzung voraus, side ist der schwerere Weg
   | { t: 'turn'; side: -1 | 1; more: number } // abgebogen, more ist 0 auf dem leichteren Weg
+  | { t: 'sprint'; last: boolean } // die Horde legt zu
+  | { t: 'steps'; near: number }
+  | { t: 'burst'; x: number; y: number; kind: Enemy['kind'] } // ein Verfolger explodiert
+  | { t: 'chop'; side: number; turn: number } // Hieb mit dem Buschmesser, turn: -1 links, 0 vorn, 1 rechts
+  | { t: 'held' | 'flight' | 'caught' | 'escaped' | 'thrown' }
+  | { t: 'chip'; kind: BlockKind; x: number; y: number }
+  | { t: 'smash'; kind: BlockKind; x: number; y: number; half: number; deep: number }
+  | { t: 'boom'; x: number; y: number; r: number }
   | { t: 'carrier' | 'gate' | 'shop' | 'levelheal' | 'over' }
   // Beute
   | { t: 'drop'; x: number; y: number }
