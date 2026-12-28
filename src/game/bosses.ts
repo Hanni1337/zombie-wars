@@ -1,4 +1,5 @@
 // Die Bosse: wie sie auftauchen, laufen und was sie hinterlassen. Angriffsmuster gehören hierher.
+import { CITY_BOSS } from './scenery.ts';
 import { ROAD_L, ROAD_R, WORLD_W, CITY } from '../config/world.ts';
 import { BOSSES } from '../config/bosses.ts';
 import { LOOT } from '../config/loot.ts';
@@ -61,6 +62,7 @@ export function bossDown(g: Game, points: number) {
     g.owed++;
   g.shopIn = LOOT.shopDelay;
   g.lull = 2;
-  if (g.bossCount === 1)
+  // Der letzte Boss der Ödnis: Dahinter liegt die Stadt.
+  if (g.bossCount === CITY_BOSS)
     g.hurry = CITY.run;
 }

@@ -5,8 +5,9 @@ import { ZOMBIES } from '../config/zombies.ts';
 import { BOSSES } from '../config/bosses.ts';
 import { LOOT } from '../config/loot.ts';
 import { crossingDue, openCrossing } from './crossing.ts';
-import { FEATURES } from '../config/features.ts';
-import { beginFlight, bounds } from './course.ts';
+import { AREAS } from '../config/world.ts';
+import { beginFlight, bounds, winding } from './course.ts';
+import { flightDue, planFlight } from './flight.ts';
 import { clamp } from './math.ts';
 import { spawnBoss } from './bosses.ts';
 import { spawnCrystal } from './crystal.ts';
@@ -24,6 +25,9 @@ export function direct(g: Game, dt: number) {
   }
   if (g.crystalIn >= 0) {
     g.crystalIn -= dt;
+    // Er steht still. In einer Kurve oder auf einer Brücke stünde er bald neben der Straße.
+    if (g.crystalIn < 0 && winding(g))
+      g.crystalIn = 0;
     if (g.crystalIn < 0)
       spawnCrystal(g);
   }
@@ -73,14 +77,16 @@ export function direct(g: Game, dt: number) {
   g.lull -= dt;
   const boss = g.wave > 0 && g.wave % BOSSES.bossEvery === 0 && g.bossCount < g.wave / BOSSES.bossEvery;
   // Die Kreuzung folgt den letzten Zombies aus dem Nebel, deshalb muss sie nicht warten, bis alle weg sind.
-  if (!FEATURES.course && !boss && crossingDue(g)) {
+  if (!boss && crossingDue(g)) {
     openCrossing(g);
     return;
   }
-  // Die Flucht beginnt erst, wenn niemand mehr von vorn kommt.
-  if (FEATURES.course && !boss && g.wave + 1 >= g.nextFlight) {
-    if (g.enemies.every(e => e.past) && !g.crystal)
+  // Die Flucht beginnt erst, wenn niemand mehr von vorn kommt. Sie gehört schon zur nächsten Welle.
+  if (!boss && flightDue(g)) {
+    if (g.lull <= 0 && g.enemies.every(e => e.past) && !g.gate && !g.crystal && g.crystalIn < 0 && !winding(g)) {
+      nextWave(g);
       beginFlight(g);
+    }
     return;
   }
   if (g.enemies.length > 2 && g.lull > -5)
@@ -88,19 +94,29 @@ export function direct(g: Game, dt: number) {
   if (g.lull > 0)
     return;
   if (boss) {
-    if (g.gate || g.crystal || g.crystalIn >= 0)
+    if (g.gate || g.crystal || g.crystalIn >= 0 || winding(g))
       return;
     g.warnIn = 2.2;
     g.events.push({ t: 'warn', n: g.bossCount + 1 });
     return;
   }
+  nextWave(g);
+  startWave(g);
+}
+
+function nextWave(g: Game) {
   g.wave++;
+  if (g.wave >= AREAS.city && !g.nextFlight)
+    planFlight(g);
+  g.events.push({ t: 'wave', n: g.wave });
+}
+
+export function startWave(g: Game) {
   g.left = Math.round(waveSize(g.wave) * (1 + g.extra));
   g.lull = 1.2;
   g.spawnIn = 0.6;
   if (g.wave % ZOMBIES.crystalEvery === 0 && !g.crystal)
     g.crystalIn = ZOMBIES.crystalAt;
-  g.events.push({ t: 'wave', n: g.wave });
 }
 
 // Wie viel ein Zombie in dieser Welle aushält, verglichen mit der ersten.

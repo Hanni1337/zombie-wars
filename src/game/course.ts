@@ -1,6 +1,7 @@
-// Die zufällige Straße (FEATURES.course) besteht aus zufälligen Bausteinen mit eigener Breite und zerstörbaren Hindernissen.
+// Besondere Abschnitte der Straße: Kurven, Brücken und die Dornenhecke der Flucht, mit eigener Breite und Hindernissen.
+// Ohne sie ist segments leer und die Straße überall gleich breit.
 // Alles hier zählt in Bildschirmkoordinaten und wandert mit der Straße nach unten.
-import { ROAD_L, ROAD_R, SCROLL, RUSH } from '../config/world.ts';
+import { AREAS, ROAD_L, ROAD_R, SCROLL, RUSH } from '../config/world.ts';
 import { PLAYER } from '../config/player.ts';
 import { COURSE, shapeOf } from '../config/course.ts';
 import type { BlockKind, Kind } from '../config/course.ts';
@@ -10,14 +11,14 @@ import { clamp } from './math.ts';
 import { explode } from './bullets.ts';
 import { drop, gem } from './loot.ts';
 import { focusOf } from './weapons.ts';
-import { horde, toughness } from './waves.ts';
+import { toughness } from './waves.ts';
 import type { Game } from './game.ts';
 import type { Enemy } from './types.ts';
 
 export const PART = 128; // Höhe eines Stücks
 // l, r: Ränder, l0, r0: Ränder des Stücks davor. Unten im Stück geht das eine ins andere über.
-export interface Segment { id: number; kind: Kind; first: boolean; seen: boolean; y: number; l: number; r: number; l0: number; r0: number; blocks: Block[] }
-export interface Block { kind: BlockKind; x: number; y: number; half: number; deep: number; hp: number; max: number; flash: number; look: number; fuse: number; ring: number }
+export interface Segment { id: number; kind: Kind; first: boolean; y: number; l: number; r: number; l0: number; r0: number }
+export interface Block { kind: BlockKind; x: number; y: number; half: number; deep: number; hp: number; max: number; flash: number; look: number; fuse: number }
 type Put = (kind: BlockKind, x: number, up: number) => void; // up: Abstand der Unterkante vom unteren Rand des Bausteins
 
 // Ränder an einer Stelle des Stücks, v von 0 (oben) bis PART (unten)
@@ -33,59 +34,7 @@ export function bounds(g: Game, y: number): [number, number] {
 }
 
 interface Plan { sides: [number, number][]; fill(put: Put, g: Game): void }
-const MODULES: Record<Kind, (g: Game) => Plan> = {
-  street(g) {
-    const R = g.rnd;
-    return { sides: [[ROAD_L, ROAD_R]], fill(put) {
-      const s = R() < 0.5 ? 1 : -1;
-      put(R() < 0.35 ? 'alarm' : 'wreck', 95 + s * (50 + R() * 8), 20 + R() * 20);
-      put('crate', 95 - s * (20 + R() * 30), 30 + R() * 20);
-      put('barrel', 95 - s * (56 + R() * 8), 34);
-      if (R() < 0.6) put('across', 95 - s * 38, 92);
-      else for (const d of [-8, 7]) put('crate', 95 + s * 8 + d, 96);
-      put('barrel', 95 + s * 24, 88);
-    } };
-  },
-  jam(g) {
-    const R = g.rnd, alarm = Math.floor(R() * 9);
-    return { sides: [[ROAD_L, ROAD_R], [ROAD_L, ROAD_R]], fill(put) {
-      let n = 0;
-      [40, 95, 150].forEach((x, c) => {
-        for (let up = 12 + c % 2 * 22 + R() * 8; up < 205; up += 46 + R() * 16)
-          if (n++ === alarm) put('alarm', x + (R() - 0.5) * 8, up);
-          else if (R() < 0.84) put('wreck', x + (R() - 0.5) * 10, up);
-          else put('barrel', x, up + 10);
-      });
-      // Zwischen den Reihen kommt man nicht überall durch.
-      for (const x of [67, 122]) { put(R() < 0.5 ? 'crate' : 'barrel', x + 1, 40 + R() * 50); put('crate', x, 140 + R() * 40); }
-    } };
-  },
-  alley(g) {
-    const R = g.rnd, m = 58 + R() * 74, w = 34;
-    return { sides: [[m - w, m + w], [m - w, m + w]], fill(put) {
-      put('crate', m - 24, 62); put('crate', m - 10, 62); put('barrel', m + 24, 76);
-      put('planks', m + (R() < 0.5 ? -17 : 17), 116);
-      put('barrel', m - 8 + R() * 16, 130);
-      put('crate', m + 24, 168); put('crate', m + 24, 181); put('crate', m + 10, 170);
-      put(R() < 0.5 ? 'red' : 'green', m - 25, 206); put('rubble', m - 10, 206);
-    } };
-  },
-  plaza(g) {
-    const R = g.rnd;
-    return { sides: [[8, 182], [8, 182]], fill(put) {
-      // Zerbrochenes Denkmal: außen Schutt, innen der Schatz
-      for (let row = 0; row < 6; row++)
-        for (let c = -3; c <= 3; c++) {
-          const d = Math.hypot(c * 15, (row - 2.5) * 13);
-          if (d < 44 && !(d > 34 && R() < 0.3))
-            put(d < 9 ? 'green' : d < 22 && R() < 0.5 ? 'red' : 'rubble', 95 + c * 15, 74 + row * 13);
-        }
-      for (const s of [-1, 1]) {
-        put('barrel', 95 + s * 62, 60 + R() * 20); put('crate', 95 + s * 76, 96 + R() * 20); put('crate', 95 + s * 62, 100 + R() * 20);
-        put(R() < 0.5 ? 'across' : 'crate', 95 + s * 64, 172 + R() * 20);
-      }
-    } };
-  },
+const MODULES: Record<Exclude<Kind, 'street'>, (g: Game) => Plan> = {
   bridge(g) {
     const R = g.rnd, m = 80 + R() * 30, w = 46;
     return { sides: [[m - w, m + w], [m - w, m + w]], fill(put) {
@@ -94,20 +43,6 @@ const MODULES: Record<Kind, (g: Game) => Plan> = {
       // Sperre mit Lücke an einer Seite
       put('concrete', m - s * 32, 122); put('concrete', m - s * 5, 122); put('barrel', m - s * 18, 136);
       put('across', m - s * 22, 170); put('crate', m + s * 12, 172); put('barrel', m + s * 36, 200);
-    } };
-  },
-  // Auf der normalen Straße bleibt immer eine breite Lücke, ganz zu ist es nur bei der Flucht.
-  collapse(g) {
-    const R = g.rnd, gap = 2 + Math.floor(R() * 4);
-    return { sides: [[ROAD_L, ROAD_R]], fill(put) {
-      for (let c = 0; c < 10; c++) {
-        if (c >= gap && c < gap + 4) continue;
-        const tall = 2 + Math.floor(R() * 4);
-        for (let row = 0; row < tall; row++) {
-          const roll = R();
-          put(roll < 0.03 ? 'green' : roll < 0.16 ? 'red' : roll < 0.2 ? 'barrel' : roll < 0.4 ? 'hard' : 'rubble', ROAD_L + 7.5 + c * 15, 28 + row * 13);
-        }
-      }
     } };
   },
   // Die Dornenhecke der Flucht: geschlossen, mit einem gewundenen Weg aus hellen Ranken. Grüne Kristalle liegen abseits davon.
@@ -168,16 +103,6 @@ const MODULES: Record<Kind, (g: Game) => Plan> = {
       });
     } };
   },
-  slalom(g) {
-    const R = g.rnd, s = R() < 0.5 ? 1 : -1;
-    return { sides: [[ROAD_L, ROAD_R], [ROAD_L, ROAD_R]], fill(put) {
-      [0, 1, 2].forEach(i => {
-        const k = i % 2 ? -s : s;
-        for (let c = 0; c < 4; c++) put('concrete', 95 + k * (62 - c * 27), 34 + i * 62);
-        put('barrel', 95 + k * 30, 50 + i * 62); put('crate', 95 + k * 58, 52 + i * 62);
-      });
-    } };
-  },
 };
 
 let serial = 0;
@@ -188,87 +113,60 @@ export function lengthOf(g: Pick<Game, 'flights'>): { rows: number; rests: numbe
 }
 
 const ESCAPE_FOOT = 62; // so weit über dem unteren Rand des Bausteins beginnt die Hecke
-export function newCourse(g: Game) {
-  g.segments = [];
-  g.blocks = [];
-  g.bag = [];
-  g.flight = null;
-  // Ganz unten freie Straße, damit man ankommt.
-  const bottom = g.h + 6;
-  add(g, 'street', bottom, true);
-  if (g.wave === 0 && FLIGHT.first === 1)
-    escape(g);
-  else
-    add(g, 'street', bottom - PART, false);
-  extend(g);
+// Baut einen Abschnitt hinter dem Horizont auf. Danach wird die Straße wieder normal breit.
+function add(g: Game, kind: Exclude<Kind, 'street'>) {
+  const plan = MODULES[kind](g), from = g.horizon - 14, straight: [number, number] = [ROAD_L, ROAD_R];
+  let bottom = from, before = straight;
+  const lay = (k: Kind, now: [number, number]) => {
+    g.segments.push({ id: ++serial, kind: k, first: bottom === from, y: bottom - PART, l: now[0], r: now[1], l0: before[0], r0: before[1] });
+    bottom -= PART;
+    before = now;
+  };
+  for (const side of plan.sides) lay(kind, side);
+  if (before[0] !== ROAD_L || before[1] !== ROAD_R) lay('street', straight);
+  // Mit besseren Waffen geht es schneller, aber nie sofort.
+  const pace = 75 + 0.2 * Math.min(400, focusOf(g));
+  plan.fill((k, x, up) => {
+    const b = shapeOf(k), hp = b.secs ? b.secs * pace : b.hits;
+    g.blocks.push({ kind: k, x, y: from - up, half: b.half, deep: b.deep, hp, max: hp, flash: 0, look: Math.floor(g.rnd() * 4), fuse: -1 });
+  }, g);
+  return from;
 }
 
-function escape(g: Game) {
-  const from = g.segments.at(-1)!.y;
-  add(g, 'escape', from, false);
+export function beginFlight(g: Game) {
+  const from = add(g, 'escape');
   g.flight = newFlight(from - ESCAPE_FOOT, from - ESCAPE_FOOT - lengthOf(g).rows * 13);
 }
 
-// Was noch hinter dem Nebel liegt, weicht der Hecke.
-export function beginFlight(g: Game) {
-  while (g.segments.length > 1 && g.segments.at(-1)!.y + PART < g.horizon)
-    g.segments.pop();
-  const edge = g.segments.at(-1)!.y;
-  g.blocks = g.blocks.filter(b => b.y > edge);
-  escape(g);
-  extend(g);
-}
+// Liegt vor oder neben der Figur noch eine Kurve, eine Brücke oder eine Hecke?
+export const winding = (g: Game): boolean => g.segments.some(s => s.y < g.py + 10);
 
-function add(g: Game, kind: Kind, bottom: number, bare: boolean): number {
-  const plan = MODULES[kind](g), from = bottom;
-  let last = g.segments.at(-1);
-  const made = plan.sides.map(([l, r], i): Segment => {
-    const s: Segment = { id: ++serial, kind, first: i === 0, seen: bare, y: bottom - PART, l, r, l0: last?.l ?? l, r0: last?.r ?? r, blocks: [] };
-    bottom -= PART;
-    last = s;
-    return s;
-  });
-  g.segments.push(...made);
-  // Mit besseren Waffen geht es schneller, aber nie sofort.
-  const pace = 75 + 0.2 * Math.min(400, focusOf(g));
-  if (!bare)
-    plan.fill((k, x, up) => {
-      const b = shapeOf(k), hp = b.secs ? b.secs * pace : b.hits;
-      g.blocks.push({ kind: k, x, y: from - up, half: b.half, deep: b.deep, hp, max: hp, flash: 0, look: Math.floor(g.rnd() * 4), fuse: -1, ring: -1 });
-    }, g);
-  return bottom;
-}
-
-function extend(g: Game) {
-  while (g.segments.at(-1)!.y > -PART * 0.5) {
-    if (!g.bag.length) {
-      const last = g.segments.at(-1)!.kind, all = (Object.keys(MODULES) as Kind[]).filter(k => k !== 'escape');
-      all.push('collapse');
-      do for (let i = all.length - 1; i > 0; i--) {
-        const j = Math.floor(g.rnd() * (i + 1));
-        [all[i], all[j]] = [all[j]!, all[i]!];
-      }
-      while (all.at(-1) === last || all.some((k, i) => k === all[i + 1]));
-      g.bag = all;
-    }
-    add(g, g.bag.pop()!, g.segments.at(-1)!.y, false);
-  }
+// Kurven und Brücken kommen nur in der Stadt und nur, solange sonst nichts Besonderes passiert.
+function wander(g: Game) {
+  if (g.wave < AREAS.city || g.left <= 0 || g.straight > 0 || winding(g) || g.flight || g.boss || g.crystal || g.crystalIn >= 0 || g.gate || g.shopIn >= 0)
+    return;
+  const [a, b] = COURSE.gap as [number, number];
+  g.straight = a + g.rnd() * (b - a);
+  // Abwechselnd, damit nie zweimal dasselbe kommt
+  g.bridged = !g.bridged;
+  add(g, g.bridged ? 'bridge' : 'bend');
 }
 
 // Ein Schritt: Straße bewegen, Figur am Hindernis anhalten, brennende Lunten.
 export const NOSE = 8; // so weit vor den Füßen der Figur ist Schluss
-export function moveCourse(g: Game, dt: number) {
-  const calm = g.enemies.every(e => e.past) && !g.blocks.some(b => b.y < g.py && g.py - b.y < 95);
+export function moveRoad(g: Game, dt: number) {
+  wander(g);
+  // Rennen: auf die Stadt zu, oder wenn nach der Welle nur noch ein leerer Abschnitt zwischen ihr und dem Nächsten liegt
+  const rush = g.shopIn < 0 && (g.hurry > 0 || (winding(g) && g.left === 0 && !g.boss && g.enemies.every(e => e.past)));
   g.surge = Math.max(0, g.surge - dt);
   // Barrikade voraus: langsam. Ist die eigene Spur schon freigeschossen, geht es wieder zügiger.
   const lane = g.blocks.some(b => b.hp > 0 && Math.abs(b.x - g.x) < b.half + 3 && b.y < g.py && g.py - b.y < COURSE.lane);
   const brake = 1 - (1 - (lane ? COURSE.slow : COURSE.dug)) * clamp((density(g) - 0.25) / 0.45, 0, 1);
-  const want = SCROLL * (g.shopIn >= 0 || g.boss ? 1 : g.hurry > 0 ? RUSH : calm ? COURSE.idleRush : 1) * brake;
-  g.road += (want - g.road) * Math.min(1, 4 * dt);
+  g.road += (SCROLL * (rush ? RUSH : 1) * brake - g.road) * Math.min(1, 6 * dt);
   const f = g.flight;
   if (f) {
     // Bis zur Hecke rennen, dann so schnell, wie man sich durchschneidet. Beim Schneiden zur Seite steht alles still.
-    const pace = f.phase === 'approach' ? (g.enemies.every(e => e.past) ? 72 : SCROLL) : f.phase === 'run' ? FLIGHT.walk : f.phase === 'pan' ? 14 : SCROLL;
+    const pace = f.phase === 'approach' ? SCROLL * RUSH : f.phase === 'run' ? FLIGHT.walk : f.phase === 'pan' ? 14 : SCROLL;
     g.road += (pace - g.road) * Math.min(1, 9 * dt);
     g.surge = 0;
     if (g.aim)
@@ -302,34 +200,24 @@ export function moveCourse(g: Game, dt: number) {
     g.told = true;
     g.events.push({ t: 'held' });
   }
-  g.meters += dy / COURSE.meter;
+  g.rolled += dy;
+  if (!winding(g))
+    g.straight -= dy;
   if (f) {
     f.wall += dy;
     f.end += dy;
   }
-  for (const s of g.segments) {
+  for (const s of g.segments)
     s.y += dy;
-    if (!s.seen && s.first && s.kind !== 'escape' && s.y + PART > g.py - 40) {
-      s.seen = true;
-      g.events.push({ t: 'part', kind: s.kind });
-    }
-  }
   for (const b of g.blocks) {
     b.y += dy;
     b.flash = Math.max(0, b.flash - dt);
     if (b.fuse >= 0 && (b.fuse -= dt) < 0)
       smash(g, b);
-    if (b.ring > 0) {
-      const was = b.ring;
-      b.ring = Math.max(0, b.ring - dt);
-      if (Math.floor(was / 0.5) !== Math.floor(b.ring / 0.5)) g.events.push({ t: 'honk' });
-      if (Math.floor(was / 1.6) !== Math.floor(b.ring / 1.6)) horde(g, 9 + g.wave * 2);
-    }
   }
   g.blocks = g.blocks.filter(b => (b.hp > 0 || b.fuse >= 0) && b.y - b.deep < g.h * 1.45);
   // Etwas mehr aufheben, als man sieht: Bei der Flucht fährt die Kamera zurück.
-  while (g.segments[0]!.y > g.h * 1.45) g.segments.shift();
-  extend(g);
+  g.segments = g.segments.filter(s => s.y < g.h * 1.45);
   // Wird die Straße enger, schiebt ihr Rand die Figur mit.
   const [l, r] = bounds(g, g.py);
   g.x = clamp(g.x, l + 6, r - 6);
@@ -374,11 +262,6 @@ export function hurtBlock(g: Game, b: Block, amount: number, x: number, y: numbe
   if (!quiet) {
     b.flash = 0.06;
     g.events.push({ t: 'chip', kind: b.kind, x, y });
-    if (b.kind === 'alarm' && b.ring < 0) {
-      b.ring = COURSE.alarm;
-      g.events.push({ t: 'alarm' });
-      horde(g, 12 + g.wave * 2);
-    }
   }
   if (b.hp <= 0) {
     if (b.kind === 'barrel') b.fuse = COURSE.fuse;
@@ -392,17 +275,15 @@ export function smash(g: Game, b: Block) {
   b.hp = 0;
   b.fuse = -9;
   const x = b.x, y = b.y - b.deep / 2;
-  g.smashed++;
   // Durchbruch: Wer davor stand, macht einen Satz nach vorn.
   if (b === g.held && g.stuck > 0.12)
     g.surge = COURSE.surge;
-  g.score += 5;
   g.events.push({ t: 'smash', kind: b.kind, x, y, half: b.half, deep: b.deep });
-  const n = { crate: 4, wreck: 5, across: 4, alarm: 16 }[b.kind as string] ?? 0;
+  const n = { crate: 4, wreck: 5, across: 4 }[b.kind as string] ?? 0;
   for (let i = 0; i < n; i++) gem(g, 'red', x + (g.rnd() - 0.5) * b.half * 2, b.y - g.rnd() * b.deep);
   if (shapeOf(b.kind).gem === 'green') gem(g, 'green', x, y + 4);
-  if (b.kind === 'alarm' || (b.kind === 'crate' && g.rnd() < 0.07)) drop(g, x, y);
-  const r = b.kind === 'barrel' ? COURSE.blast.barrel : b.half > 10 && b.kind !== 'planks' && b.kind !== 'concrete' ? COURSE.blast.wreck : 0;
+  if (b.kind === 'crate' && g.rnd() < 0.07) drop(g, x, y);
+  const r = b.kind === 'barrel' ? COURSE.blast.barrel : b.half > 10 && b.kind !== 'concrete' ? COURSE.blast.wreck : 0;
   if (!r)
     return;
   explode(g, x, y, r, null, 10 * toughness(g) * (b.kind === 'barrel' ? 5 : 2.5), true, b);

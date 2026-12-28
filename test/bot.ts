@@ -54,6 +54,8 @@ export function play(who: string, perks: Record<string, number>, seed: number, {
   let bosses = 0, red = 0, bites = 0;
   for (let i = 0; !g.over && g.wave <= maxWave && g.time < maxSeconds; i++) {
     if (i % reaction === 0) g.target = steer(g, crystals);
+    // Bei der Flucht hackt er stur geradeaus.
+    if (g.flight) g.target = g.x;
     // Zur Kreuzung hin nur wechseln, wenn niemand mehr im Weg steht.
     if (path && g.crossing && g.enemies.every(e => e.past)) g.target = WORLD_W / 2 + g.crossing.hard * (path === 'hard' ? 35 : -35);
     g.step(1 / 60);

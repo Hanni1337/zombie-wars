@@ -7,12 +7,16 @@ export const FOOT = 0.9; // Anteil der Bildschirmhöhe, auf dem die Figur steht
 export const SCROLL = 26; // Tempo der Straße
 export const RUSH = 3.5; // so viel mal schneller geht es weiter, wenn die Straße leer ist
 
-// ---- Weg in die Stadt: Nach dem ersten Boss rennt die Figur auf sie zu ----
+// ---- Abschnitte: Ödnis, Stadt, brennende Stadt. Jeder dauert zwei Bosse lang ----
+export const AREAS = {
+  city: 7, // ab dieser Welle ist man in der Stadt. Davor muss ein Boss kommen, nach ihm rennt die Figur auf sie zu.
+  fire: 13, // ab dieser Welle brennt sie
+};
 export const CITY = {
   run: 3.2, // Sekunden bis zur nächsten Welle
 };
 
-// ---- Kreuzungen in der Stadt ----
+// ---- Kreuzungen, in allen Abschnitten ----
 export const CROSSING = {
   first: 5, // die erste kommt vor dieser Welle, die meisten ersten Runden erleben sie also noch
   gapMin: 3, // danach alle 3 bis 5 Wellen, ausgewürfelt

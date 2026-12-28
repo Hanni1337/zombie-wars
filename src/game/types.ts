@@ -1,5 +1,5 @@
 // Woraus der Spielstand besteht. Wer etwas Neues ins Spiel bringt, beschreibt es zuerst hier.
-import type { BlockKind, Kind } from '../config/course.ts';
+import type { BlockKind } from '../config/course.ts';
 import type { WeaponId } from './weapons.ts';
 
 export type EnemyKind = 'walker' | 'runner' | 'carrier' | 'crystal' | 'boss';
@@ -109,11 +109,11 @@ export type GameEvent =
   | { t: 'wave' | 'warn' | 'boss' | 'crystal' | 'level'; n: number }
   | { t: 'crossing'; side: -1 | 1; more: number } // Kreuzung voraus, side ist der schwerere Weg
   | { t: 'turn'; side: -1 | 1; more: number } // abgebogen, more ist 0 auf dem leichteren Weg
-  | { t: 'part'; kind: Kind }
   | { t: 'sprint'; last: boolean } // die Horde legt zu
   | { t: 'steps'; near: number }
+  | { t: 'burst'; x: number; y: number; kind: Enemy['kind'] } // ein Verfolger explodiert
   | { t: 'chop'; side: number; turn: number } // Hieb mit dem Buschmesser, turn: -1 links, 0 vorn, 1 rechts
-  | { t: 'held' | 'alarm' | 'honk' | 'flight' | 'caught' | 'escaped' | 'thrown' }
+  | { t: 'held' | 'flight' | 'caught' | 'escaped' | 'thrown' }
   | { t: 'chip'; kind: BlockKind; x: number; y: number }
   | { t: 'smash'; kind: BlockKind; x: number; y: number; half: number; deep: number }
   | { t: 'boom'; x: number; y: number; r: number }

@@ -1,4 +1,4 @@
-// Ablauf der Flucht (FEATURES.course): Kamera, Verfolger, Buschmesser und das Finale. Die Hecke entsteht in course.ts.
+// Ablauf der Flucht: Kamera, Verfolger, Buschmesser und das Finale. Die Hecke entsteht in course.ts.
 import { FLIGHT } from '../config/flight.ts';
 import { PLAYER } from '../config/player.ts';
 import { ROAD_L, ROAD_R, WORLD_W } from '../config/world.ts';
@@ -6,7 +6,8 @@ import { shapeOf } from '../config/course.ts';
 import { clamp } from './math.ts';
 import { NOSE, hurtBlock } from './course.ts';
 import type { Block } from './course.ts';
-import { gem } from './loot.ts';
+import { roll } from './math.ts';
+import { startWave } from './waves.ts';
 import type { Game } from './game.ts';
 import type { Enemy } from './types.ts';
 
@@ -42,9 +43,13 @@ function sprintsFor(long: number): number[] {
 
 export const progress = (g: Game): number => clamp(1 - (g.py - g.flight!.end) / g.flight!.long, 0, 1);
 
-export function planNext(g: Game) {
-  const [a, b] = FLIGHT.every as [number, number];
-  g.nextFlight = g.wave + 1 + a + Math.floor(g.rnd() * (b - a + 1));
+// Die Flucht eröffnet eine Welle: erst die Hecke, dann die Zombies.
+export const flightDue = (g: Game): boolean => g.nextFlight > 0 && g.wave + 1 >= g.nextFlight;
+
+// Nie vor derselben Welle wie eine Kreuzung, sonst käme beides direkt hintereinander.
+export function planFlight(g: Game) {
+  const [a, b] = FLIGHT.every as [number, number], [from, to] = FLIGHT.first as [number, number];
+  g.nextFlight = g.flights ? roll(g.rnd, g.wave + a, g.wave + b, g.nextCrossing) : roll(g.rnd, Math.max(from, g.wave + 1), Math.max(to, g.wave + 1), g.nextCrossing);
 }
 
 // Alles in der Welt um dy verschieben. Damit fährt die Kamera, ohne dass sich jemand bewegt.
@@ -195,24 +200,16 @@ export function moveFlight(g: Game, dt: number) {
   }
   else if (f.phase === 'boom') {
     f.front += g.road * dt;
-    // Explosionen laufen von vorn nach hinten durch die Horde.
-    const reach = f.t * 260, was = (f.t - dt) * 260;
+    // Von vorn nach hinten explodiert jeder einzelne Zombie. Das ist die Rettung, keine Beute: keine Punkte, keine Kristalle.
+    const reach = f.t * 260;
     if (Math.floor(f.t / 0.11) !== Math.floor((f.t - dt) / 0.11) && f.t < 1)
       g.events.push({ t: 'boom', x: ROAD_L + 14 + g.rnd() * (ROAD_R - ROAD_L - 28), y: Math.min(g.h - 6, g.py + 34 + reach * 0.6 + g.rnd() * 30), r: 46 + g.rnd() * 14 });
     f.slot.forEach((s, i) => {
       const e = f.mob[i]!;
-      if (e.hp > 0 && s.dy <= reach && s.dy > was - 30) {
-        e.hp = 0;
-        g.score += 10;
-        g.kills++;
-        g.lastDrop++;
-        g.nextDrop++; // Diese Zombies zählen nicht für den nächsten Träger.
-        if (e.y < g.h + 10) g.events.push({ t: 'kill', x: e.x, y: e.y, kind: e.kind, look: e.look, points: 10 });
-        if (g.rnd() < FLIGHT.loot / 180) {
-          gem(g, 'red', e.x, Math.min(e.y, g.h - 4));
-          g.gems.at(-1)!.fly = 0.001;
-        }
-      }
+      if (e.hp <= 0 || s.dy > reach)
+        return;
+      e.hp = 0;
+      if (e.y < g.h + 10) g.events.push({ t: 'burst', x: e.x, y: e.y, kind: e.kind });
     });
     for (const b of g.blocks)
       if (b.hp > 0 && b.y > g.py + 8) crush(g, b);
@@ -228,8 +225,8 @@ export function moveFlight(g: Game, dt: number) {
       g.view = 0;
       g.flight = null;
       g.flights++;
-      g.lull = 0.6;
-      planNext(g);
+      planFlight(g);
+      startWave(g);
     }
     return;
   }
@@ -242,7 +239,7 @@ export function moveFlight(g: Game, dt: number) {
   });
 }
 
-// Zerstört ohne Beute und ohne Punkte
+// Zerstört ohne Beute
 function crush(g: Game, b: Block) {
   g.events.push({ t: 'smash', kind: b.kind, x: b.x, y: b.y - b.deep / 2, half: b.half, deep: b.deep });
   b.hp = 0;

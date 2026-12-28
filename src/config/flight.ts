@@ -1,8 +1,8 @@
 // Die Flucht: Vor dir eine geschlossene Dornenhecke, hinter dir die Horde. Geschossen wird nicht, nur geschnitten.
 // Waffen, Figur und Level spielen hier keine Rolle. Schwerer wird es allein mit der Nummer der Flucht.
 export const FLIGHT = {
-  first: 2, // vor dieser Welle kommt die erste
-  every: [2, 3], // danach liegen so viele Wellen dazwischen, ausgewürfelt
+  first: [8, 10], // die erste eröffnet eine dieser Wellen, ausgewürfelt. Früher als in der zweiten Welle der Stadt kommt keine.
+  every: [4, 6], // danach alle so viele Wellen
 
   // ---- Länge: Die erste dauert rund 30 Sekunden, die längste rund 45 ----
   rows: 39, // Reihen der ersten Hecke ...
@@ -36,5 +36,4 @@ export const FLIGHT = {
   // ---- Kamera und Finale ----
   middle: 0.54, // Anteil der Bildschirmhöhe, auf dem die Figur dabei steht
   pan: 1.1, // Sekunden für die Kamerafahrt
-  loot: 36, // rote Kristalle, wenn hinter dir alles hochgeht
 };

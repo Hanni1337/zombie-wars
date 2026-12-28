@@ -1,10 +1,11 @@
-// Regeln der zufälligen Straße und der Flucht (FEATURES.course).
+// Regeln der Flucht, der Kurven und der Brücken.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FEATURES } from '../src/config/features.ts';
 import { FLIGHT } from '../src/config/flight.ts';
 import { CHARACTERS } from '../src/config/player.ts';
-import { lengthOf } from '../src/game/course.ts';
+import { beginFlight, lengthOf } from '../src/game/course.ts';
+import { AREAS, FOOT } from '../src/config/world.ts';
+import { CITY_BOSS } from '../src/game/scenery.ts';
 import type { Block } from '../src/game/course.ts';
 import { shapeOf } from '../src/config/course.ts';
 import type { BlockKind } from '../src/config/course.ts';
@@ -13,8 +14,6 @@ import { Game } from '../src/game/game.ts';
 import { seeded } from './bot.ts';
 
 const STEP = 1 / 60;
-FEATURES.course = true;
-FLIGHT.first = 1;
 
 function run(g: Game, seconds: number, each: () => boolean | void) {
   for (let i = 0; i < seconds * 60; i++) {
@@ -24,14 +23,29 @@ function run(g: Game, seconds: number, each: () => boolean | void) {
   }
   return false;
 }
-const start = (who = 'guard', seed = 1) => new Game(345, {}, who, seeded(seed));
+// Kurz vor der ersten Flucht, ohne Zombies
+function start(who = 'guard', seed = 1): Game {
+  const g = new Game(345, {}, who, seeded(seed));
+  g.wave = AREAS.city;
+  g.bossCount = CITY_BOSS;
+  g.nextFlight = AREAS.city + 1;
+  g.nextCrossing = 99;
+  g.lull = 0;
+  g.step(STEP);
+  assert.equal(g.flight?.phase, 'approach');
+  return g;
+}
 const chased = (g: Game) => assert.ok(run(g, 20, () => g.flight?.phase === 'run'), 'keine Flucht');
 
 // Hackt stur geradeaus und meldet, wie lange die Flucht gedauert hat.
 function dig(who: string, seed: number, prepare: (g: Game) => void = () => {}): number {
   const g = start(who, seed);
   prepare(g);
-  g.load(JSON.parse(JSON.stringify({ ...g.save(), wave: 1 })));
+  // Neu aufbauen, die Länge der Hecke hängt an der Nummer der Flucht.
+  g.segments = [];
+  g.blocks = [];
+  g.rnd = seeded(seed);
+  beginFlight(g);
   chased(g);
   const from = g.time;
   assert.ok(run(g, 120, () => { g.hearts = 3; g.target = 87.5; return g.flight?.phase === 'boom'; }), `${who} kommt nicht durch`);
@@ -40,21 +54,12 @@ function dig(who: string, seed: number, prepare: (g: Game) => void = () => {}): 
 const mean = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length;
 const seeds = [1, 2, 3, 4, 5, 6];
 
-test('Ausgeschaltet bleibt alles beim Alten', () => {
-  FEATURES.course = false;
-  const g = start();
-  run(g, 20, () => {});
-  FEATURES.course = true;
-  assert.equal(g.segments.length + g.blocks.length, 0);
-  assert.equal(g.flight, null);
-});
-
 // Eine einzelne frische Ranke, direkt vor der Figur oder direkt daneben. Zählt Hiebe und Sekunden, bis sie bricht.
 function cut(kind: BlockKind, side: -1 | 0 | 1, prepare: (g: Game) => void = () => {}, who = 'guard') {
   const g = start(who);
   prepare(g);
   chased(g);
-  const { half, deep } = shapeOf(kind), make = (k: BlockKind, x: number, y: number): Block => ({ kind: k, x, y, half, deep, hp: 4, max: 4, flash: 0, look: 0, fuse: -1, ring: -1 });
+  const { half, deep } = shapeOf(kind), make = (k: BlockKind, x: number, y: number): Block => ({ kind: k, x, y, half, deep, hp: 4, max: 4, flash: 0, look: 0, fuse: -1 });
   g.x = g.target = 87.5;
   const plant = side ? make(kind, 87.5 + side * 15, g.py + 5) : make(kind, 87.5, g.py - 8);
   g.blocks = side ? [plant, make('thorn', 87.5, g.py - 8)] : [plant];
@@ -148,11 +153,36 @@ test('Gegen eine Ranke drücken dreht die Figur, loslassen dreht sie zurück', (
   assert.equal(g.aim, 0);
 });
 
-test('Danach ist alles wieder normal, die nächste Flucht kommt nach zwei bis drei Wellen', () => {
+test('Beim Entkommen explodiert jeder Zombie, aber ohne Punkte, Abschüsse und Kristalle', () => {
   const g = start();
+  assert.ok(run(g, 140, () => { g.hearts = 3; g.target = 87.5; return g.flight?.phase === 'boom'; }));
+  const mob = g.flight!.mob, before = [g.score, g.kills, g.red + g.gems.length, g.green, g.xp];
+  g.gems = [];
+  before[2] = g.red;
+  let burst = 0;
+  assert.ok(run(g, 10, () => { burst += g.events.filter(e => e.t === 'burst').length; return g.flight?.phase === 'back'; }));
+  assert.ok(mob.length > 100 && mob.every(e => e.hp === 0));
+  assert.ok(burst > 60, `nur ${burst} im Bild explodiert`);
+  assert.deepEqual([g.score, g.kills, g.red, g.green, g.xp], before);
+});
+
+test('Danach ist alles wieder normal, und die Welle der Flucht beginnt', () => {
+  const g = start();
+  assert.equal(g.wave, AREAS.city + 1);
+  assert.equal(g.left, 0);
   assert.ok(run(g, 140, () => { g.hearts = 3; if (g.flight) g.target = 87.5; return !g.flight; }));
   assert.equal(g.view, 0);
   assert.equal(g.flights, 1);
-  assert.equal(g.py, start().py);
-  assert.ok(g.nextFlight - g.wave - 1 >= FLIGHT.every[0]! && g.nextFlight - g.wave - 1 <= FLIGHT.every[1]!);
+  assert.equal(g.py, Math.round(345 * FOOT));
+  assert.equal(g.wave, AREAS.city + 1);
+  assert.ok(g.left > 100);
+});
+
+test('Speichern mitten in der Flucht: Beim Weiterspielen beginnt sie von vorn', () => {
+  const g = start();
+  chased(g);
+  const again = new Game(345);
+  again.load(JSON.parse(JSON.stringify(g.save())));
+  assert.ok(run(again, 5, () => again.flight !== null));
+  assert.equal(again.wave, g.wave);
 });

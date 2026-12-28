@@ -11,12 +11,11 @@ import { direct } from './waves.ts';
 import { moveEnemies, hurtEnemy } from './enemies.ts';
 import { moveBullets, explode } from './bullets.ts';
 import { moveCrossing, ceasefire } from './crossing.ts';
-import { FEATURES } from '../config/features.ts';
+import { COURSE } from '../config/course.ts';
 import { FLIGHT } from '../config/flight.ts';
-import { bounds, moveCourse, newCourse, sidestep, sweep } from './course.ts';
+import { bounds, moveRoad, sidestep, sweep } from './course.ts';
 import { aimAside, chop, cutting, moveFlight } from './flight.ts';
 import type { Block, Segment } from './course.ts';
-import type { Kind } from '../config/course.ts';
 import type { Flight } from './flight.ts';
 import { moveItems, moveGems } from './loot.ts';
 import { price, canBuy, buy, slotAt, moveGate } from './shop.ts';
@@ -60,19 +59,19 @@ export class Game {
     crystalCount = 0;
     levels: Record<string, number> = {};
     events: GameEvent[] = [];
-    // ---- Zufällige Straße und Flucht, nur mit FEATURES.course. Sonst bleiben die Listen leer. ----
-    segments: Segment[] = []; // Stücke der Straße, von unten nach oben
+    // ---- Kurven, Brücken und Flucht ----
+    segments: Segment[] = []; // besondere Abschnitte der Straße, von unten nach oben. Leer: gerade Straße
     blocks: Block[] = []; // was im Weg steht
-    bag: Kind[] = []; // die nächsten Bausteine
+    straight = COURSE.first; // so viele Pixel gerade Straße noch bis zum nächsten Abschnitt
+    bridged = true; // der letzte Abschnitt war eine Brücke
+    rolled = 0; // so viele Pixel ist die Straße schon gelaufen
     held: Block | null = null; // daran kommt die Figur gerade nicht vorbei
     stuck = 0; // seit so vielen Sekunden
     surge = 0; // Vorstoß nach einem Durchbruch
     told = false; // Hinweis zum versperrten Weg schon gezeigt
-    meters = 0;
-    smashed = 0;
     flight: Flight | null = null; // die Flucht, solange sie läuft
     flights = 0; // so viele liegen schon hinter uns
-    nextFlight = FLIGHT.first; // vor dieser Welle kommt die nächste
+    nextFlight = 0; // diese Welle eröffnet die nächste, 0: noch nicht ausgewürfelt
     view = 0; // Kamera: 0 Figur unten, 1 Figur in der Mitte
     shifted = 0; // so weit hat die Kamera die Welt seit dem letzten Bild verschoben
     aim: -1 | 0 | 1 = 0; // Richtung des Buschmessers bei der Flucht, 0 ist nach vorn
@@ -107,8 +106,6 @@ export class Game {
         this.rnd = rnd;
         this.enlist(who);
         this.hearts = Math.min(this.maxHearts, this.baseHearts + this.perk('heart'));
-        if (FEATURES.course)
-            newCourse(this);
     }
     enlist(who: string) {
         this.character = CHARACTERS.find(c => c.id === who) ?? CHARACTERS[0]!;
@@ -136,8 +133,8 @@ export class Game {
     get risk() { return this.green - this.safe; }
     get kept() { return this.safe + rescued(this.risk); }
     save() {
-        const { flights, meters, smashed, told, score, kills, wave, bossCount, hearts, levels, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra } = this;
-        return { flights, meters, smashed, told, score, kills, wave, bossCount, hearts, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
+        const { flights, nextFlight, bridged, told, score, kills, wave, bossCount, hearts, levels, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra } = this;
+        return { flights, nextFlight, bridged, told, score, kills, wave, bossCount, hearts, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
     }
     load(s: ReturnType<Game['save']> & { nextGate?: number; lastGate?: number }) {
         const { nextGate, lastGate, who, ...rest } = s;
@@ -151,10 +148,6 @@ export class Game {
         this.wave = Math.max(0, s.wave - 1);
         // Die Welle beginnt von vorn, ihr Kristallzombie auch.
         this.crystalCount = Math.floor(this.wave / ZOMBIES.crystalEvery);
-        if (FEATURES.course) {
-            this.nextFlight = this.wave ? this.wave + 2 : FLIGHT.first;
-            newCourse(this);
-        }
     }
     // Springt an den Anfang einer Welle. Nur zum Ausprobieren, siehe ui/trial.ts
     skipTo(wave: number) {
@@ -164,6 +157,9 @@ export class Game {
         this.nextCrossing = Math.max(CROSSING.first, wave + 1);
         const gap = (CROSSING.gapMin + CROSSING.gapMax) / 2;
         this.crossings = Math.max(0, Math.floor((this.wave - CROSSING.first) / gap) + 1);
+        // Wer weit genug springt, erlebt die Flucht sofort.
+        if (wave >= FLIGHT.first[0]!)
+            this.nextFlight = wave;
     }
     // Der Finger schiebt die Figur relativ: Auftippen allein bewegt sie nicht.
     drag(dx: number) {
@@ -182,15 +178,14 @@ export class Game {
         this.x = sidestep(this, this.x + clamp(way * Math.min(1, PLAYER.playerEase * dt), -reach, reach));
         // Die Reihenfolge ist wichtig: erst neue Zombies, dann Waffen und Kugeln, dann laufen und sammeln.
         direct(this, dt);
-        if (FEATURES.course) {
-            aimAside(this, dt);
-            moveCourse(this, dt);
-            moveFlight(this, dt);
-            if (this.over)
-                return;
-        }
-        else
+        aimAside(this, dt);
+        if (this.crossing)
             moveCrossing(this, dt);
+        else
+            moveRoad(this, dt);
+        moveFlight(this, dt);
+        if (this.over)
+            return;
         if (cutting(this))
             chop(this, dt);
         else if (!ceasefire(this))
