@@ -131,7 +131,7 @@ export function puddle(scene: Renderer, z: Zone) {
   p.e(x, z.y, z.w / 2, z.h / 2, rim).e(x, z.y, z.w / 2 - 2, z.h / 2 - 2, body);
   g.globalAlpha = k;
   for (let i = 0; i < z.w / 4; i++) {
-    const u = (i * 0.618) % 1, v = (i * 0.377 + 0.2) % 1, b = (t * 1.4 + i * 0.37) % 1, X = (u - 0.5) * z.w * 0.75, Y = (v - 0.5) * z.h * 0.7;
+    const u = (i * 0.618) % 1, v = (i * 0.755 + 0.2) % 1, b = (t * 1.4 + i * 0.37) % 1, X = (u - 0.5) * z.w * 0.75, Y = (v - 0.5) * z.h * 0.7;
     g.fillStyle = light;
     g.fillRect(Math.round(x + X), Math.round(z.y + Y - b * (z.kind === 'holy' ? 10 : 4)), b < 0.5 ? 2 : 1, b < 0.5 ? 2 : 1);
   }

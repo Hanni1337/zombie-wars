@@ -163,7 +163,7 @@ export function land(g: Game, s: Shot): void {
     return;
   }
   if (s.kind === 'acid') {
-    g.zones.push({ kind: 'acid', x: s.x, y: s.y, w: s.r, h: s.r * 0.62, life: s.life, tick: 0, heat: s.dmg, melt: s.extra });
+    g.zones.push({ kind: 'acid', x: clamp(s.x, ROAD_L + s.r * 0.4, ROAD_R - s.r * 0.4), y: s.y, w: s.r, h: s.r * 0.62, life: s.life, tick: 0, heat: s.dmg, melt: s.extra });
     return;
   }
   for (const e of [...g.enemies])

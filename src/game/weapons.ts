@@ -28,6 +28,7 @@ export interface Arm {
 
 export const newArm = (id: WeaponId): Arm => ({ id, dmg: 0, rate: 0, special: 0, perk: null, cool: 0.4, count: 0, kills: 0, rage: 0 });
 export const upsOf = (a: Arm): number => a.dmg + a.rate + a.special;
+export const mostUps = (a: Arm): number => weapon(a.id).evolved ? LEVELS.upMaxEvolved : LEVELS.upMax;
 export const path = (g: Host) => g.span;
 export const reachOf = (g: Host, id: WeaponId): number => path(g) * WEAPONS[id].reach;
 export const damageOf = (g: Host, a: Arm): number => WEAPONS[a.id].dmg * g.power * (1 + LEVELS.upDamage * a.dmg) * (weapon(a.id).machine ? 1 + (g.character.machines ?? 0) : 1) * moodOf(g, a) * specialDamage(g, a);

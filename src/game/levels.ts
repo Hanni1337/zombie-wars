@@ -4,7 +4,7 @@ import { LEVELS, WEAPONS, weapon } from '../config/weapons.ts';
 import { EXTRA_PERKS, evolution } from '../config/evolutions.ts';
 import { SHELTER } from '../config/shelter.ts';
 import { evolve, ripe } from './evolutions.ts';
-import { newArm, upsOf } from './weapons.ts';
+import { mostUps, newArm, upsOf } from './weapons.ts';
 import type { Game as Host } from './game.ts';
 import type { Kind, WeaponId } from './weapons.ts';
 
@@ -27,7 +27,7 @@ function shuffle<T>(list: T[], rnd: () => number): T[] {
 
 // Drei Karten, mit Glück vier. Wer mehrere Waffen hat, sieht immer mindestens zwei davon.
 function cards(g: Host): { arm: number; what: Kind }[] {
-  const all = shuffle(g.arms.flatMap((a, arm) => upsOf(a) < LEVELS.upMax ? (['dmg', 'rate', 'special'] as const).map(what => ({ arm, what })) : []), g.rnd);
+  const all = shuffle(g.arms.flatMap((a, arm) => upsOf(a) < mostUps(a) ? (['dmg', 'rate', 'special'] as const).map(what => ({ arm, what })) : []), g.rnd);
   const more = g.perk('choice') > 0 && g.rnd() < SHELTER.choice[g.perk('choice') - 1]!, pick = all.slice(0, more ? 4 : 3), other = all.find(c => c.arm !== pick[0]?.arm);
   if (other && pick.every(c => c.arm === pick[0]!.arm)) pick[2] = other;
   return pick;

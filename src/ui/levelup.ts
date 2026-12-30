@@ -2,7 +2,7 @@
 import { percent } from '../config/text.ts';
 import { EXTRA_PERKS, evolution } from '../config/evolutions.ts';
 import { LEVELS, WEAPONS, weapon } from '../config/weapons.ts';
-import { upsOf } from '../game/weapons.ts';
+import { mostUps, upsOf } from '../game/weapons.ts';
 import { $, buzz, game, opened, show, sound, spr, tooSoon } from './app.ts';
 import { hud, pips } from './hud.ts';
 
@@ -73,7 +73,7 @@ export function openLevel(): void {
     $('l-text').textContent = `${LEVELS.upsForPerk} Power-ups je Waffe geben einen Perk`;
     c.options.forEach((o, i) => {
       const a = game.arms[o.arm]!, w = WEAPONS[a.id], k = KINDS[o.what] ?? w.special;
-      card(box, i, spr.icons[a.id]!, k.name, `${w.name}: ${k.effect}`, a.perk ? `${upsOf(a)} von ${LEVELS.upMax}` : 'Perk' + pips(a, true));
+      card(box, i, spr.icons[a.id]!, k.name, `${w.name}: ${k.effect}`, a.perk ? `${upsOf(a)} von ${mostUps(a)}` : 'Perk' + pips(a, true));
     });
   }
   const roll = $('l-roll');

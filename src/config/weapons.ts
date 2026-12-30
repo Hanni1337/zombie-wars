@@ -15,7 +15,8 @@ export const LEVELS = {
   upRate: 0.15, // Power-up Tempo, je Stufe
   upsForPerk: 4, // so viele Power-ups auf einer Waffe schalten ihren Perk frei
   might: 0.1, // so viel stärker werden Auren und Fähigkeiten mit jedem Level
-  upMax: 8, // mehr passen auf keine Waffe
+  upMax: 8, // mehr passen auf keine Waffe ...
+  upMaxEvolved: 14, // ... außer auf eine Superwaffe, die beide mitbringt
 };
 
 // Diese Werte kommen auch in den Beschreibungen vor. Die Texte unten rechnen damit, so passen beide immer zusammen.

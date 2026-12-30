@@ -125,6 +125,10 @@ test('Für jede Figur gibt es eine Superwaffe. Sie entsteht, wenn beide Waffen i
     assert.equal(g.choice!.kind, 'evolve');
     g.choose(0);
     assert.deepEqual(g.arms.map(a => [a.id, a.dmg, a.rate, a.special]), [[e.id, 4, 1, 4]]);
+    // Sie lässt sich weiter ausbauen, auch wenn beide Waffen schon viel mitbringen.
+    g.xp = xpFor(1);
+    g.step(STEP);
+    assert.equal(g.choice?.kind, 'power');
     const kept = almost(e, e.lock);
     kept.choose(1);
     assert.deepEqual(kept.arms.map(a => a.id), e.from);
