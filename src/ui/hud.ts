@@ -3,6 +3,7 @@ import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { BOSS_NAMES } from '../config/bosses.ts';
 import { LEVELS } from '../config/weapons.ts';
 import type { Arm } from '../game/weapons.ts';
+import { abilityOf, charged } from '../game/special.ts';
 import { COIN_IDS } from '../game/purse.ts';
 import { upsOf } from '../game/weapons.ts';
 import { $, game, render, spr, stage } from './app.ts';
@@ -17,7 +18,7 @@ const gateEls = [0, 1, 2].map(() => {
   $('gates').append(d);
   return d;
 });
-const fresh = () => ({ score: -1, life: -1, gate: '-', wave: -1, bar: -1, rank: -1, arms: '', boss: -2, red: -1, bag: '' });
+const fresh = () => ({ score: -1, life: -1, gate: '-', wave: -1, bar: -1, rank: -1, arms: '', boss: -2, red: -1, bag: '', special: '' });
 export let shown = fresh(); // was gerade dasteht. Nur was sich ändert, wird neu geschrieben.
 export const resetHud = (): void => { shown = fresh(); };
 
@@ -58,6 +59,17 @@ export function hud(): void {
   if (shown.rank !== game.rank) {
     shown.rank = game.rank;
     $('rank').textContent = 'Level ' + game.rank;
+  }
+  // Knopf der Spezialfähigkeit: füllt sich mit jedem Kill
+  const fill = game.perk('special') ? Math.floor(charged(game) * 20) * 5 : -1, special = `${fill}${game.special.left > 0}${game.character.id}`;
+  if (shown.special !== special) {
+    shown.special = special;
+    const b = $('special');
+    b.hidden = fill < 0;
+    b.classList.toggle('ready', fill >= 100 || game.special.left > 0);
+    b.querySelector('i')!.style.height = Math.max(0, fill) + '%';
+    b.querySelector('img')!.src = spr.icons['special-' + game.character.id]!;
+    b.setAttribute('aria-label', abilityOf(game).name);
   }
   const arms = game.arms.map(a => a.id + upsOf(a) + a.perk).join();
   if (shown.arms !== arms) {

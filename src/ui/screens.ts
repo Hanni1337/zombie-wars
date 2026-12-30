@@ -4,6 +4,7 @@ import type { Screen } from './app.ts';
 import { Game } from '../game/game.ts';
 import { COIN_IDS, total } from '../game/purse.ts';
 import { coin } from './coins.ts';
+import { setAuto } from './auto.ts';
 import { $, game, render, setGame, show, sound, state } from './app.ts';
 import { boardFrom } from './board.ts';
 import { resetHud } from './hud.ts';
@@ -24,6 +25,7 @@ export function begin(save?: Parameters<Game['load']>[0]): void {
     game.load(save);
   else if (trialWave)
     game.skipTo(trialWave);
+  game.autoSpecial = store.auto;
   runStarted(game);
   resetHud();
   $('toast').className = '';
@@ -36,6 +38,7 @@ export function begin(save?: Parameters<Game['load']>[0]): void {
 
 export function pause(): void {
   if (state === 'play') {
+    setAuto(store.auto);
     show('pause');
     sound.sleep();
   }

@@ -22,6 +22,7 @@ import { heal } from './life.ts';
 import { moveItems, moveGems } from './loot.ts';
 import { price, canBuy, buy, slotAt, moveGate } from './shop.ts';
 import { fireArms, moveArms, newArm } from './weapons.ts';
+import { moveSpecial, newSpecial, trigger } from './special.ts';
 import { choose, levelUp, xpFor } from './levels.ts';
 import type { Character } from '../config/player.ts';
 import type { Bullet, Crossing, Enemy, Flare, GameEvent, Gate, Gem, Item, Shot, Zone } from './types.ts';
@@ -90,6 +91,8 @@ export class Game {
     rank = 1;
     refused: string[] = []; // Superwaffen, die man in dieser Runde nicht wollte
     still = 0; // so viele Sekunden steht die Figur schon
+    special = newSpecial(); // Spezialfähigkeit der Figur
+    autoSpecial = true; // löst sie von selbst aus? Einstellung des Spielers
     choice: Choice | null = null; // offene Auswahl nach einem Aufstieg. Solange steht das Spiel still.
     left = 0; // so viele kommen in dieser Welle noch ...
     whole = 0; // ... von so vielen
@@ -137,8 +140,8 @@ export class Game {
     get risk() { return minus(this.bag, this.safe); }
     get kept() { return plus(this.safe, rescued(this.risk)); }
     save() {
-        const { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels, gateCount, dropCount, nextDrop, lastDrop, red, crystalCount, owed, xp, rank, refused, choice, crossings, nextCrossing, extra } = this;
-        return { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, bag: { ...this.bag }, safe: { ...this.safe }, crystalCount, owed, xp, rank, refused: [...refused], choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
+        const { special, flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels, gateCount, dropCount, nextDrop, lastDrop, red, crystalCount, owed, xp, rank, refused, choice, crossings, nextCrossing, extra } = this;
+        return { special: { ...newSpecial(), charge: special.charge }, flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, bag: { ...this.bag }, safe: { ...this.safe }, crystalCount, owed, xp, rank, refused: [...refused], choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
     }
     load(s: ReturnType<Game['save']> & { nextGate?: number; lastGate?: number }) {
         const { nextGate, lastGate, who, ...rest } = s;
@@ -196,6 +199,7 @@ export class Game {
             fireArms(this, dt);
         moveBullets(this, dt);
         moveArms(this, dt);
+        moveSpecial(this, dt);
         this.enemies = this.enemies.filter(e => e.hp > 0);
         moveEnemies(this, dt);
         moveItems(this, dt);
@@ -214,6 +218,7 @@ export class Game {
     price(id: string) { return price(this, id); }
     canBuy(id: string) { return canBuy(this, id); }
     buy(id: string) { return buy(this, id); }
+    useSpecial() { return trigger(this); }
     closeShop() { this.shop = null; }
     slotAt(x: number) { return slotAt(x); }
     strike(x: number, half: number, y0: number, y1: number, amount: number, quiet = false) { return sweep(this, x, half, y0, y1, amount, quiet); }

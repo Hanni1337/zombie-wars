@@ -1,5 +1,6 @@
 // Bedienung: Knöpfe, Finger, Maus und Tastatur.
 import { $, $$, game, render, sound, stage, state } from './app.ts';
+import { setAuto } from './auto.ts';
 import { leaveBoard, openBoard } from './board.ts';
 import { setupFullscreen, toggleFullscreen } from './fullscreen.ts';
 import { scale } from './layout.ts';
@@ -68,6 +69,11 @@ addEventListener('keydown', e => {
     return setMute(!store.muted);
   if (e.key === 'f' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)
     return void toggleFullscreen();
+  if (e.key === ' ' && state === 'play') {
+    e.preventDefault();
+    game.useSpecial();
+    return;
+  }
   if (/^(Arrow(Left|Right)|a|d)$/.test(e.key)) {
     keys.add(e.key);
     if (state === 'play')
@@ -87,6 +93,8 @@ export function setMute(on: boolean): void {
 }
 
 // ---- Knöpfe ----
+$('special').onclick = () => { game.useSpecial(); };
+$('auto').onclick = () => setAuto(!store.auto);
 for (const id of ['go', 'again', 'restart'])
   $(id).onclick = () => withName(openPick);
 $('resume').onclick = () => resume();

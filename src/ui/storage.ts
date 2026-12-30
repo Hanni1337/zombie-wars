@@ -11,6 +11,7 @@ interface Store {
   best: number;
   bestWave: number;
   muted: boolean;
+  auto: boolean; // Spezialfähigkeit löst von selbst aus
   stats?: boolean; // Google Analytics erlaubt? Fehlt, solange niemand geantwortet hat
   played: boolean;
   coins: Purse; // sichere Münzen
@@ -22,7 +23,7 @@ interface Store {
   player: string; // geheime Kennung dieses Geräts, siehe online/types.ts
   pending: Run | null; // bestes Ergebnis, das der Server noch nicht hat
 }
-export const store: Store = { best: 0, bestWave: 0, muted: false, played: false, coins: purse(), risk: purse(), perks: {}, hints: {}, who: CHARACTERS[0]!.id, name: '', player: '', pending: null };
+export const store: Store = { best: 0, bestWave: 0, muted: false, auto: true, played: false, coins: purse(), risk: purse(), perks: {}, hints: {}, who: CHARACTERS[0]!.id, name: '', player: '', pending: null };
 // Früher gab es nur grüne Kristalle.
 function renew(old: Partial<Store> & { green?: number }): Partial<Store> {
   const { green = 0, ...rest } = old;

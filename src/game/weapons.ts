@@ -3,6 +3,7 @@
 import type { Game as Host } from './game.ts';
 import { EXTRA } from '../config/evolutions.ts';
 import { evolvedFire, parts } from './evolutions.ts';
+import { active, specialDamage, specialRate } from './special.ts';
 import { MORE, land, moveFlares } from './newarms.ts';
 import type { Bullet, Enemy, Gem, Shot } from './types.ts';
 import { ROAD_L, ROAD_R } from '../config/world.ts';
@@ -28,7 +29,9 @@ export const newArm = (id: WeaponId): Arm => ({ id, dmg: 0, rate: 0, special: 0,
 export const upsOf = (a: Arm): number => a.dmg + a.rate + a.special;
 export const path = (g: Host) => g.span;
 export const reachOf = (g: Host, id: WeaponId): number => path(g) * WEAPONS[id].reach;
-export const damageOf = (g: Host, a: Arm): number => WEAPONS[a.id].dmg * g.power * (1 + LEVELS.upDamage * a.dmg) * (weapon(a.id).machine ? 1 + (g.character.machines ?? 0) : 1) * moodOf(g, a);
+export const damageOf = (g: Host, a: Arm): number => WEAPONS[a.id].dmg * g.power * (1 + LEVELS.upDamage * a.dmg) * (weapon(a.id).machine ? 1 + (g.character.machines ?? 0) : 1) * moodOf(g, a) * specialDamage(g, a);
+// Grundschaden für alles, was keine Waffe ist, etwa Auren und Fähigkeiten. Wächst mit Level, Laden und Unterschlupf.
+export const might = (g: Host): number => 10 * g.power * (1 + LEVELS.might * (g.rank - 1));
 // Neue Perks, die vom Augenblick abhängen
 function moodOf(g: Host, a: Arm): number {
   if (a.perk === 'x-calm') return g.still >= EXTRA.calmAfter ? 1 + EXTRA.calm : 1;
@@ -36,7 +39,7 @@ function moodOf(g: Host, a: Arm): number {
   if (a.perk === 'x-last') return g.life < g.maxLife * EXTRA.lastBelow ? 1 + EXTRA.last : 1;
   return 1;
 }
-export const everyOf = (g: Host, a: Arm): number => WEAPONS[a.id].every * g.haste / (1 + LEVELS.upRate * a.rate) * (a.rage > 0 || (a.perk === 'x-salvo' && g.time % EXTRA.salvoEvery < EXTRA.salvo) ? 0.5 : 1);
+export const everyOf = (g: Host, a: Arm): number => WEAPONS[a.id].every * g.haste / (1 + LEVELS.upRate * a.rate) * (a.rage > 0 || (a.perk === 'x-salvo' && g.time % EXTRA.salvoEvery < EXTRA.salvo) ? 0.5 : 1) / specialRate(g, a);
 export const mid = (e: Enemy) => e.y - e.tall / 2;
 export const alive = (g: Host, e: Enemy) => e.hp > 0 && e.y > g.horizon + 6;
 // Waffen, die selbst zielen, lassen den Kristallzombie in Ruhe: Ihn anzugreifen soll eine Entscheidung bleiben.
@@ -93,7 +96,7 @@ const FIRE = {
   },
 
   axe(g: Host, a: Arm, dmg: number) {
-    const W = WEAPONS.axe, spin = a.perk === 'whirl' && a.count % W.whirlEvery === W.whirlEvery - 1;
+    const W = WEAPONS.axe, spin = active(g, 'berserker') || (a.perk === 'whirl' && a.count % W.whirlEvery === W.whirlEvery - 1);
     const reach = reachOf(g, 'axe') * (1 + W.longer * g.level('multi')) * (spin ? 2 : 1);
     const half = W.half * (1 + W.wider * a.special + W.wider * g.level('spread')) * (spin ? 1.7 : 1);
     const blast = g.level('blast');

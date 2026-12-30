@@ -10,6 +10,7 @@ import { moveCrystal, crystalPay } from './crystal.ts';
 import { bite } from './life.ts';
 import { drop, loot } from './loot.ts';
 import { lured } from './newarms.ts';
+import { chargeUp } from './special.ts';
 import { spreadFire } from './weapons.ts';
 import type { Game } from './game.ts';
 import type { Enemy } from './types.ts';
@@ -114,6 +115,7 @@ export function hurtEnemy(g: Game, e: Enemy, amount: number, x: number, y: numbe
   const points = ZOMBIES.points[e.kind] * (e.kind === 'boss' ? g.bossCount : 1);
   g.score += points;
   g.kills++;
+  chargeUp(g);
   g.events.push({ t: 'kill', x: e.x, y: e.y, kind: e.kind, look: e.look, points });
   if (e.kind === 'boss')
     bossLoot(g, e);

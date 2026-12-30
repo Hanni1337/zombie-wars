@@ -68,6 +68,16 @@ export function weaponIcons(): Record<string, string> {
   ]);
 }
 
+// ---- Spezialfähigkeiten ----
+const ABILITY: Record<string, Draw> = {
+  guard(p) { for (const [x, y] of [[2, 6], [7, 1], [12, 6]] as const) p.r(x, y + 1, 3, 7, '#c79a4a').r(x, y, 3, 2, '#e8dcb0').r(x + 1, y + 9, 1, 5, '#ff6a5c'); },
+  mechanic(p) { p.r(3, 2, 11, 6, STEEL_D).r(3, 2, 11, 1, STEEL).r(5, 0, 1, 3, STEEL_L).r(8, 0, 1, 3, STEEL_L).r(11, 0, 1, 3, STEEL_L).r(7, 4, 3, 2, '#ff4a3a').line(8, 8, 2, 15, '#7e868b', 2).line(8, 8, 14, 15, '#7e868b', 2); },
+  drifter(p) { for (let i = 0; i < 11; i++) p.r(8 + Math.cos(i * 0.5 - 0.4) * 6, 8 + Math.sin(i * 0.5 - 0.4) * 6, 2, 2, i > 7 ? '#fffbe8' : '#c9a86a'); p.r(11, 1, 5, 2, '#fffbe8').r(14, 1, 2, 6, '#fffbe8').e(8, 8, 2, 2, '#7a5f3e'); },
+  nun(p) { p.r(7, 3, 3, 12, '#ffc24a').r(3, 6, 11, 3, '#ffc24a').r(7, 3, 1, 12, GOLD_L); for (const [x, y] of [[1, 1], [14, 1], [1, 13], [14, 13], [8, 0]] as const) p.r(x, y, 2, 1, GOLD_L); },
+  berserker(p) { p.line(3, 14, 10, 4, WOOD, 2).r(7, 1, 7, 6, STEEL).r(13, 1, 2, 7, STEEL_L).r(9, 5, 4, 2, '#e8283a').r(1, 2, 3, 1, '#ff6a5c').r(0, 6, 3, 1, '#ff6a5c').r(12, 12, 4, 1, '#ff6a5c'); },
+};
+export const abilityIcons = (): Record<string, string> => Object.fromEntries(Object.entries(ABILITY).map(([id, draw]) => ['special-' + id, picture(17, 16, draw)]));
+
 // Klein genug, um zwischen Zombies auf der Straße zu liegen. lit: blitzt kurz auf
 const SMALL: Record<Exclude<Coin, 'green'>, Draw> = {
   gear(p) { for (const [x, y] of [[3, 0], [3, 7], [0, 3], [7, 3], [1, 1], [6, 1], [1, 6], [6, 6]] as const) p.r(x, y, 2, 2, RUST); p.e(4, 4, 3, 3, RUST_L).r(4, 4, 1, 1, '#0b0c10'); },

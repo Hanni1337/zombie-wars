@@ -57,6 +57,13 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
 .pips i{width:5px;height:5px;background:#0e1113;box-shadow:0 0 0 1px #5b6468}
 .pips i.on{background:var(--bone);box-shadow:0 0 0 1px #0e1113}
 .pips.perk i{background:#ffb040;box-shadow:0 0 0 1px #0e1113}
+#special{pointer-events:auto;position:absolute;right:12px;top:58%;width:64px;height:64px;min-height:0;padding:0;background:#0e1113b0;border:3px solid #4c5a5c;display:grid;place-content:center;overflow:hidden}
+#special img{position:relative;z-index:1;width:44px;height:44px;object-fit:contain;opacity:.55}
+#special i{position:absolute;left:0;right:0;bottom:0;height:0;background:#8a6428}
+#special.ready{border-color:#ffd58a;background:#5a1a20}
+#special.ready img{opacity:1}
+#special.ready i{background:#b3202b}
+#stage[data-flight] #special{display:none}
 #under{display:flex;align-items:center;gap:12px;margin:5px 10px 0;height:20px}
 #loot{display:flex;gap:10px;font-size:19px;line-height:20px}
 #loot span{display:flex;align-items:center;gap:4px}
@@ -92,6 +99,7 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
   <div id="boss" hidden><span id="bossname"></span><div><i id="bossfill"></i></div></div></div>
   <div id="arms" aria-hidden="true"></div>
   <div id="bag" aria-hidden="true"></div>
+  <button id="special" aria-label="Spezialfähigkeit" hidden><img alt=""><i></i></button>
   <div id="gates" hidden></div>
   <div id="toast" aria-live="polite"></div>
 </div>
@@ -192,7 +200,7 @@ button.main{font-size:32px;color:#fff4dc;background:var(--blood);border-color:#e
 <section id="pause" class="sheet" hidden>
   <h2>Pause</h2>
   <button id="resume" class="main">Weiter</button>
-  <div class="row"><button id="restart">Neu starten</button><button data-mute>Ton ist an</button><button data-full hidden>Vollbild</button></div>
+  <div class="row"><button id="restart">Neu starten</button><button data-mute>Ton ist an</button><button id="auto" hidden></button><button data-full hidden>Vollbild</button></div>
 </section>
 <section id="over" class="sheet" hidden>
   <h2>Gefressen</h2>

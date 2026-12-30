@@ -14,6 +14,7 @@ export const LEVELS = {
   upDamage: 0.3, // Power-up Schaden, je Stufe
   upRate: 0.15, // Power-up Tempo, je Stufe
   upsForPerk: 4, // so viele Power-ups auf einer Waffe schalten ihren Perk frei
+  might: 0.1, // so viel stärker werden Auren und Fähigkeiten mit jedem Level
   upMax: 8, // mehr passen auf keine Waffe
 };
 

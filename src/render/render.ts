@@ -6,7 +6,8 @@ import { blaze, burning, embers, horizonFire } from './inferno.ts';
 import { enemy, eyes, afflicted, crystalBars, blink } from './figures.ts';
 import { splash, splashDown, pool, moveBits, bits, flames, arsenal, bullets, muzzleFlash, rings, number, SLASH } from './effects.ts';
 import { gems, crates, gatePosts, gateGlow } from './loot.ts';
-import { DIVE, gear, puddle } from './gear.ts';
+import { active } from '../game/special.ts';
+import { DIVE, blessing, gear, puddle, tumble } from './gear.ts';
 import { lights } from './lights.ts';
 import type { Art } from './art.ts';
 import type { Coin } from '../config/coins.ts';
@@ -78,6 +79,7 @@ export class Renderer {
     bolts: Bolt[] = []; // Blitze und Drohnenschüsse
     dives: Dive[] = []; // Krähen im Sturzflug
     trails: Trail[] = []; // Leuchtspuren des Scharfschützen
+    cast = { who: '', life: 0 }; // gerade ausgelöste Fähigkeit
     chop = { side: 1, turn: 0, life: 0 }; // letzter Hieb mit dem Buschmesser
     muzzle = 0;
     walk = 0;
@@ -115,6 +117,8 @@ export class Renderer {
     // ---- Ereignisse ----
     react(e: GameEvent) {
         const R = Math.random;
+        if (e.t === 'special')
+            this.cast = { who: e.who, life: 0.7 };
         if (e.t === 'dive')
             this.dives.push(...e.at.map(([x, y]) => ({ x, y, life: DIVE })));
         if (e.t === 'snipe') {
@@ -288,13 +292,17 @@ export class Renderer {
         let done = false;
         const me = () => {
             done = true;
-            if (game.over || (game.invuln > 0 && Math.floor(this.t * 14) % 2 === 0))
+            const rolling = active(game, 'drifter');
+            if (game.over || (!rolling && game.invuln > 0 && Math.floor(this.t * 14) % 2 === 0))
                 return;
             const knife = cutting(game), id = game.character.id;
             const f = (knife ? spr.bare[id]! : this.slashes.length ? spr.swing : spr.heroes[id]!)[Math.floor(this.walk) % 4]!;
             if (knife && !game.aim)
                 machete(this, game, py);
-            g.drawImage(f, Math.round(game.x + ox) - f.width / 2, py + 2 - f.height + (this.muzzle > 0 ? 1 : 0));
+            if (rolling)
+                tumble(this, f, game.x + ox, py);
+            else
+                g.drawImage(f, Math.round(game.x + ox) - f.width / 2, py + 2 - f.height + (this.muzzle > 0 ? 1 : 0));
             if (knife && game.aim)
                 machete(this, game, py);
         };
@@ -335,6 +343,7 @@ export class Renderer {
         afflicted(this, list);
         arsenal(this, game, py, dt);
         gear(this, game, py, dt);
+        blessing(this, game, py, dt);
         bullets(this, game);
         if (this.muzzle > 0 && !game.over && !cutting(game) && game.character.weapon !== 'holy')
             muzzleFlash(this, game, py);

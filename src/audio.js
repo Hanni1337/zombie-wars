@@ -234,6 +234,15 @@ export class Sound {
         this.lastSaw = t;
         this.synth('sawtooth', 74 + Math.random() * 14, t, 0.32, 0.09, 700, 5, this.crush, 82);
     }
+    // Spezialfähigkeit: Glocke für die Nonne, sonst ein anschwellender Schlag
+    special(who) { const t = this.ready; if (t >= 0) {
+        if (who === 'nun')
+            [62, 69, 74, 81].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.03, 1.6, 0.18, 4200, 1, this.fx));
+        else {
+            this.synth('sawtooth', 110, t, 0.5, 0.26, 1600, 6, this.crush, 260);
+            this.hiss(t, 0.4, 0.2, 700, 'bandpass', this.fx, 3000, 1.2);
+        }
+    } }
     lob() { const t = this.ready; if (t >= 0)
         this.synth('triangle', 210, t, 0.16, 0.3, 900, 1, this.fx, 90); }
     saw() { const t = this.ready; if (t >= 0)

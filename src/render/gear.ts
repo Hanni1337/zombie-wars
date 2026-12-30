@@ -47,6 +47,40 @@ export function gear(scene: Renderer, game: Game, py: number, dt: number) {
   scene.trails = scene.trails.filter(s => s.life > 0);
 }
 
+// Rolle des Streuners: Die Figur dreht sich um sich selbst und zieht Staub hinter sich her.
+export function tumble(scene: Renderer, f: HTMLCanvasElement, x: number, py: number) {
+  const { g, t } = scene;
+  for (let i = 0; i < 9; i++) {
+    g.fillStyle = i % 2 ? 'rgba(200,180,150,.5)' : 'rgba(120,105,90,.5)';
+    g.fillRect(Math.round(x + Math.sin(i * 2.3 + t * 9) * 10), Math.round(py + 2 + i % 3 - (t * 30 + i * 5) % 8), 3, 2);
+  }
+  g.save();
+  g.translate(Math.round(x), py - 10);
+  // In Vierteldrehungen, damit die Pixel scharf bleiben
+  g.rotate(Math.floor(t * 14) % 4 * Math.PI / 2);
+  g.drawImage(f, -f.width / 2, -f.height / 2);
+  g.restore();
+}
+
+// Lichtring beim Auslösen, beim Segen über das ganze Bild. Dazu das Geschütz der Mechanikerin.
+export function blessing(scene: Renderer, game: Game, py: number, dt: number) {
+  const { g, ox, spr } = scene, c = scene.cast, spot = game.special.spot;
+  if (spot) {
+    const x = Math.round(spot[0] + ox), y = Math.round(spot[1]);
+    g.fillStyle = 'rgba(8,10,12,.5)';
+    g.fillRect(x - 11, y, 22, 3);
+    g.drawImage(spr.turret, x - 11, y - 20, 23, 23);
+  }
+  if (c.life <= 0) return;
+  c.life -= dt;
+  const k = 1 - Math.max(0, c.life) / 0.7, wide = c.who === 'nun' ? 260 : 46, r = 8 + k * wide, n = c.who === 'nun' ? 64 : 24;
+  g.fillStyle = c.who === 'nun' ? (k < 0.4 ? '#fffbe8' : '#ffd58a') : c.who === 'berserker' ? '#ff6a5c' : '#ffe2a0';
+  for (let i = 0; i < n; i++) {
+    const w = i / n * 6.283 + k;
+    if (k < 0.9 || i % 2) g.fillRect(Math.round(game.x + ox + Math.cos(w) * r) - 1, Math.round(py - 10 + Math.sin(w) * r * 0.85) - 1, 3, 3);
+  }
+}
+
 // Kreisendes Sägeblatt um die Figur
 function teeth(scene: Renderer, x: number, y: number, r: number) {
   const { g } = scene, n = 18;
@@ -99,6 +133,10 @@ export function airborne(scene: Renderer, kind: string, x: number, y: number) {
 }
 
 export function gearLights(scene: Renderer, game: Game, add: (s: HTMLCanvasElement, x: number, y: number, a: number) => void) {
+  if (scene.cast.life > 0)
+    add(scene.cast.who === 'nun' ? scene.beacon : scene.lamp, game.x + scene.ox, game.py - 14, scene.cast.life);
+  if (game.special.spot)
+    add(scene.spark, game.special.spot[0] + scene.ox, game.special.spot[1] - 18, 0.8);
   // Die Fackel leuchtet die ganze Straße um sich herum aus.
   for (const f of game.flares) {
     add(scene.beacon, f.x + scene.ox, f.y - 8, Math.min(1, f.life) * (scene.calm ? 0.9 : 0.85 + Math.sin(scene.t * 19) * 0.1));

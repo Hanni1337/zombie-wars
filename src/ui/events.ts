@@ -1,5 +1,6 @@
 // Übersetzt Ereignisse aus der Spiellogik in Ton, Meldungen und Menüs. Das Bild dazu macht render.react.
 import { BOSS_NAMES } from '../config/bosses.ts';
+import { ABILITIES } from '../config/abilities.ts';
 import { COINS } from '../config/coins.ts';
 import { PLAYER } from '../config/player.ts';
 import { WEAPONS } from '../config/weapons.ts';
@@ -48,6 +49,11 @@ export function handle(e: GameEvent): void {
     case 'rage':
       sound.rage();
       toast('Blutrausch', '', true, 900);
+      break;
+    case 'special':
+      sound.special(e.who);
+      toast(ABILITIES[e.who]!.name, '', false, 900);
+      buzz(50);
       break;
     case 'evolve':
       toast(WEAPONS[e.id].name, 'Zwei Waffen werden eine', true, 1800);

@@ -115,6 +115,7 @@ export type GameEvent =
   | { t: 'dive'; at: [number, number][] } // Krähen stoßen herab
   | { t: 'land'; kind: 'flask' | 'acid' | 'flare'; x: number; y: number }
   | { t: 'evolve'; id: WeaponId }
+  | { t: 'special'; who: string } // Spezialfähigkeit ausgelöst
   | { t: 'lob' | 'throw' | 'rage' }
   // Treffer
   | { t: 'hit'; x: number; y: number; boss: boolean }
