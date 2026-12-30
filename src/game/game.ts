@@ -88,6 +88,8 @@ export class Game {
     flares: Flare[] = []; // brennende Fackeln der Leuchtpistole
     xp = 0; // Erfahrung seit dem letzten Aufstieg
     rank = 1;
+    refused: string[] = []; // Superwaffen, die man in dieser Runde nicht wollte
+    still = 0; // so viele Sekunden steht die Figur schon
     choice: Choice | null = null; // offene Auswahl nach einem Aufstieg. Solange steht das Spiel still.
     left = 0; // so viele kommen in dieser Welle noch ...
     whole = 0; // ... von so vielen
@@ -135,8 +137,8 @@ export class Game {
     get risk() { return minus(this.bag, this.safe); }
     get kept() { return plus(this.safe, rescued(this.risk)); }
     save() {
-        const { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels, gateCount, dropCount, nextDrop, lastDrop, red, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra } = this;
-        return { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, bag: { ...this.bag }, safe: { ...this.safe }, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
+        const { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels, gateCount, dropCount, nextDrop, lastDrop, red, crystalCount, owed, xp, rank, refused, choice, crossings, nextCrossing, extra } = this;
+        return { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, bag: { ...this.bag }, safe: { ...this.safe }, crystalCount, owed, xp, rank, refused: [...refused], choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
     }
     load(s: ReturnType<Game['save']> & { nextGate?: number; lastGate?: number }) {
         const { nextGate, lastGate, who, ...rest } = s;
@@ -175,7 +177,9 @@ export class Game {
         // Weich anlaufen und abbremsen, nie schneller als das Höchsttempo.
         const reach = PLAYER.playerSpeed * dt;
         const [l, r] = bounds(this, this.py), way = clamp(this.target, l + 6, r - 6) - this.x;
+        const from = this.x;
         this.x = sidestep(this, this.x + clamp(way * Math.min(1, PLAYER.playerEase * dt), -reach, reach));
+        this.still = Math.abs(this.x - from) < 0.1 ? this.still + dt : 0;
         // Die Reihenfolge ist wichtig: erst neue Zombies, dann Waffen und Kugeln, dann laufen und sammeln.
         direct(this, dt);
         aimAside(this, dt);

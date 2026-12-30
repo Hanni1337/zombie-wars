@@ -1,6 +1,7 @@
 // Aufstieg: neue Waffe, Power-up oder Perk.
 import { percent } from '../config/text.ts';
-import { LEVELS, WEAPONS } from '../config/weapons.ts';
+import { EXTRA_PERKS, evolution } from '../config/evolutions.ts';
+import { LEVELS, WEAPONS, weapon } from '../config/weapons.ts';
 import { upsOf } from '../game/weapons.ts';
 import { $, buzz, game, opened, show, sound, spr, tooSoon } from './app.ts';
 import { hud, pips } from './hud.ts';
@@ -39,19 +40,26 @@ export function openLevel(): void {
   opened();
   $('toast').className = '';
   box.replaceChildren();
-  $('level').classList.toggle('perk', c.kind === 'perk');
+  $('level').classList.toggle('perk', c.kind === 'perk' || c.kind === 'evolve');
   $('l-title').textContent = c.kind === 'perk' ? 'Perk' : 'Level ' + game.rank;
   if (c.kind === 'weapon') {
     $('l-text').textContent = 'Nimm eine neue Waffe mit';
     c.options.forEach((o, i) => card(box, i, spr.icons[o.id]!, WEAPONS[o.id].name, WEAPONS[o.id].text, ''));
   }
   else if (c.kind === 'perk') {
-    const a = game.arms[c.options[0]!.arm]!, w = WEAPONS[a.id];
+    const a = game.arms[c.options[0]!.arm]!, w = weapon(a.id);
     $('l-text').textContent = `${w.name}: Such dir einen aus`;
     c.options.forEach((o, i) => {
-      const p = w.perks.find(p => p.id === o.id)!;
+      const p = [...w.perks, ...EXTRA_PERKS].find(p => p.id === o.id)!;
       card(box, i, spr.icons[a.id]!, p.name, p.effect, '');
     });
+  }
+  else if (c.kind === 'evolve') {
+    const id = c.options[0]!.id!, [a, b] = evolution(id)!.from;
+    $('l-title').textContent = 'Evolution';
+    $('l-text').textContent = `${WEAPONS[a].name} und ${WEAPONS[b].name} können verschmelzen`;
+    card(box, 0, spr.icons[id]!, WEAPONS[id].name, WEAPONS[id].text, '');
+    card(box, 1, spr.icons[b]!, 'Getrennt lassen', 'Beide Waffen bleiben, wie sie sind', '');
   }
   else {
     $('l-text').textContent = `${LEVELS.upsForPerk} Power-ups je Waffe geben einen Perk`;
@@ -60,7 +68,7 @@ export function openLevel(): void {
       card(box, i, spr.icons[a.id]!, k.name, `${w.name}: ${k.effect}`, a.perk ? `${upsOf(a)} von ${LEVELS.upMax}` : 'Perk' + pips(a, true));
     });
   }
-  if (c.kind === 'perk')
+  if (c.kind === 'perk' || c.kind === 'evolve')
     sound.rage();
   else
     sound.level();

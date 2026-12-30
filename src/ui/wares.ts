@@ -1,12 +1,13 @@
 // Zeilen zum Antippen, mit Bild, Name, Wirkung und Preis: im Laden mit roten, im Unterschlupf mit grünen Kristallen.
 import type { Upgrade } from '../config/loot.ts';
 import { UPGRADES } from '../config/loot.ts';
+import { rootOf } from '../game/evolutions.ts';
 import type { GemKind } from '../game/types.ts';
 import { buzz, game, sound, spr, tooSoon } from './app.ts';
 
 export const byId = (id: string): Upgrade => UPGRADES.find(u => u.id === id)!;
 // Was ein Upgrade bewirkt, hängt von der Startwaffe ab.
-export const effectOf = (u: Upgrade): string => u.with?.[game.arms[0]!.id] ?? u.effect;
+export const effectOf = (u: Upgrade): string => u.with?.[rootOf(game.arms[0]!.id)] ?? u.effect;
 
 interface Ware {
   id: string;

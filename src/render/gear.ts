@@ -1,4 +1,5 @@
 // Was die jüngeren Waffen zeigen: Türme, Krähen, Kettensäge, Fackeln, Pfützen und Schüsse.
+import { parts } from '../game/evolutions.ts';
 import { birdsOf, chainsawReach, turretsAt } from '../game/newarms.ts';
 import { Pen } from './sprites.js';
 import type { Game } from '../game/game.ts';
@@ -15,7 +16,7 @@ const orbit = (scene: Renderer, game: Game, i: number, n: number): [number, numb
 export function gear(scene: Renderer, game: Game, py: number, dt: number) {
   const { g, ox, spr } = scene, X = game.x + ox;
   if (!game.over)
-    for (const a of game.arms) {
+    for (const a of game.arms.flatMap(parts)) {
       if (a.id === 'turret')
         for (const [x, y] of turretsAt(game, a))
           g.drawImage(spr.turret, Math.round(x + ox) - 7, Math.round(y) - 14);
@@ -103,7 +104,7 @@ export function gearLights(scene: Renderer, game: Game, add: (s: HTMLCanvasEleme
     add(scene.beacon, f.x + scene.ox, f.y - 8, Math.min(1, f.life) * (scene.calm ? 0.9 : 0.85 + Math.sin(scene.t * 19) * 0.1));
     add(scene.beacon, f.x + scene.ox, f.y - 8, Math.min(1, f.life) * 0.5);
   }
-  for (const a of game.arms)
+  for (const a of game.arms.flatMap(parts))
     if (a.id === 'turret' && !game.over)
       for (const [x, y] of turretsAt(game, a)) add(scene.sparkRed, x + scene.ox, y - 8, 0.5);
 }

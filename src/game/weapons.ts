@@ -1,6 +1,8 @@
 // Waffen: wann sie feuern, wen sie treffen, was dabei auf der Straße entsteht. Die jüngeren stehen in newarms.ts.
 // Werte stehen in config/weapons.ts. Gezeichnet wird anderswo, hier entstehen nur Ereignisse und Zustände.
 import type { Game as Host } from './game.ts';
+import { EXTRA } from '../config/evolutions.ts';
+import { evolvedFire, parts } from './evolutions.ts';
 import { MORE, land, moveFlares } from './newarms.ts';
 import type { Bullet, Enemy, Gem, Shot } from './types.ts';
 import { ROAD_L, ROAD_R } from '../config/world.ts';
@@ -26,8 +28,15 @@ export const newArm = (id: WeaponId): Arm => ({ id, dmg: 0, rate: 0, special: 0,
 export const upsOf = (a: Arm): number => a.dmg + a.rate + a.special;
 export const path = (g: Host) => g.span;
 export const reachOf = (g: Host, id: WeaponId): number => path(g) * WEAPONS[id].reach;
-export const damageOf = (g: Host, a: Arm): number => WEAPONS[a.id].dmg * g.power * (1 + LEVELS.upDamage * a.dmg) * (weapon(a.id).machine ? 1 + (g.character.machines ?? 0) : 1);
-export const everyOf = (g: Host, a: Arm): number => WEAPONS[a.id].every * g.haste / (1 + LEVELS.upRate * a.rate) * (a.rage > 0 ? 0.5 : 1);
+export const damageOf = (g: Host, a: Arm): number => WEAPONS[a.id].dmg * g.power * (1 + LEVELS.upDamage * a.dmg) * (weapon(a.id).machine ? 1 + (g.character.machines ?? 0) : 1) * moodOf(g, a);
+// Neue Perks, die vom Augenblick abhängen
+function moodOf(g: Host, a: Arm): number {
+  if (a.perk === 'x-calm') return g.still >= EXTRA.calmAfter ? 1 + EXTRA.calm : 1;
+  if (a.perk === 'x-crowd') return 1 + Math.min(EXTRA.crowdMost, EXTRA.crowd * g.enemies.length);
+  if (a.perk === 'x-last') return g.life < g.maxLife * EXTRA.lastBelow ? 1 + EXTRA.last : 1;
+  return 1;
+}
+export const everyOf = (g: Host, a: Arm): number => WEAPONS[a.id].every * g.haste / (1 + LEVELS.upRate * a.rate) * (a.rage > 0 || (a.perk === 'x-salvo' && g.time % EXTRA.salvoEvery < EXTRA.salvo) ? 0.5 : 1);
 export const mid = (e: Enemy) => e.y - e.tall / 2;
 export const alive = (g: Host, e: Enemy) => e.hp > 0 && e.y > g.horizon + 6;
 // Waffen, die selbst zielen, lassen den Kristallzombie in Ruhe: Ihn anzugreifen soll eine Entscheidung bleiben.
@@ -36,11 +45,12 @@ export const prey = (g: Host, e: Enemy) => alive(g, e) && e.kind !== 'crystal' &
 // Schaden pro Sekunde auf ein einzelnes Ziel, auf das man hält. Danach richtet sich der Kristallzombie.
 export function focusOf(g: Host): number {
   let sum = 0;
-  for (const a of g.arms) {
-    let n = damageOf(g, a) / (WEAPONS[a.id].every * g.haste / (1 + LEVELS.upRate * a.rate)) * WEAPONS[a.id].focus;
-    if (a.id === 'smg') n *= (1 + g.level('multi')) * (a.perk === 'twin' ? 2 : 1);
-    if (a.id === 'nail') n *= 1 + g.level('multi') + (a.perk === 'fan' ? 0.6 : 0);
-    if (a.id === 'holy' && a.perk === 'twin') n *= 1.6;
+  for (const arm of g.arms) {
+    const a = parts(arm)[0]!;
+    let n = damageOf(g, arm) / (WEAPONS[arm.id].every * g.haste / (1 + LEVELS.upRate * a.rate)) * WEAPONS[arm.id].focus;
+    if (a.id === 'smg') n *= (1 + g.level('multi')) * (arm.perk === 'twin' ? 2 : 1);
+    if (a.id === 'nail') n *= 1 + g.level('multi') + (arm.perk === 'fan' ? 0.6 : 0);
+    if (arm.id === 'holy' && arm.perk === 'twin') n *= 1.6;
     if (a.id === 'shotgun') n *= pellets(g, a) / WEAPONS.shotgun.pellets;
     sum += n;
   }
@@ -217,16 +227,21 @@ export function dronesAt(g: Host, a: Arm): [number, number][] {
   return a.perk === 'swarm' ? [at(1), at(-1)] : [at(1)];
 }
 
+const OLD: Partial<Record<WeaponId, Fire>> = FIRE;
+export const shoot = (g: Host, a: Arm, dmg: number): boolean => (OLD[a.id] ?? MORE[a.id] ?? evolvedFire)(g, a, dmg);
+
 export function fireArms(g: Host, dt: number): void {
   for (const a of g.arms) {
     a.rage = Math.max(0, a.rage - dt);
     a.cool -= dt;
     // Sehr schnelle Waffen feuern auch zweimal pro Schritt.
     for (let i = 0; i < 3 && a.cool <= 0; i++) {
-      if (!(FIRE as Partial<Record<WeaponId, Fire>> )[a.id]?.(g, a, damageOf(g, a)) && !MORE[a.id]?.(g, a, damageOf(g, a))) {
+      if (!shoot(g, a, damageOf(g, a))) {
         a.cool = 0.1;
         break;
       }
+      // Doppelschlag: gleich noch einmal
+      if (a.perk === 'x-double' && a.count % EXTRA.double === EXTRA.double - 1) shoot(g, a, damageOf(g, a));
       a.count++;
       a.cool += everyOf(g, a);
     }

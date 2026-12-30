@@ -1,5 +1,6 @@
 // Licht: Alles wird abgedunkelt, nur Lampen, Feuer und Waffen hellen es auf.
 import { dronesAt, reachOf } from '../game/weapons.ts';
+import { parts } from '../game/evolutions.ts';
 import { gearLights } from './gear.ts';
 import { blockLights } from './blocks.ts';
 import { SLASH } from './effects.ts';
@@ -47,7 +48,7 @@ export function lights(scene: Renderer, game: Game, hz: number, py: number, sx: 
     add({ fire: scene.fire, acid: scene.aura, holy: scene.vein }[z.kind], z.x + ox, z.y - 4, Math.min(1, z.life) * 0.7 + flicker);
   gearLights(scene, game, add);
   if (!game.over)
-    for (const a of game.arms) {
+    for (const a of game.arms.flatMap(parts)) {
       if (a.id === 'flame')
         add(scene.fire, game.x + ox, py - 22 - reachOf(game, 'flame') * 0.5, 0.75 + flicker);
       if (a.id === 'drone')

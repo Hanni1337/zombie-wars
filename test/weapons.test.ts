@@ -1,12 +1,15 @@
 // Was die jüngeren Waffen und Figuren besonders macht.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { WEAPONS, weapon } from '../src/config/weapons.ts';
+import { EVOLUTIONS } from '../src/config/evolutions.ts';
+import type { Evolution } from '../src/config/evolutions.ts';
+import { CHARACTERS } from '../src/config/player.ts';
+import { LEVELS, WEAPONS, weapon } from '../src/config/weapons.ts';
 import { Game } from '../src/game/game.ts';
 import { xpFor } from '../src/game/levels.ts';
 import { spawn } from '../src/game/waves.ts';
 import { damageOf, newArm } from '../src/game/weapons.ts';
-import type { WeaponId } from '../src/game/weapons.ts';
+import type { Arm, WeaponId } from '../src/game/weapons.ts';
 import { seeded } from './bot.ts';
 
 const STEP = 1 / 60;
@@ -90,4 +93,57 @@ test('Weihwasser trifft auch den Kristallzombie, sonst käme die Nonne nie an gr
   Object.assign(e, { here: true, stay: 9 });
   steps(g, 2);
   assert.ok(e.hp < e.max - 50);
+});
+
+test('Neue Perks: Ohne Zahnräder stehen zwei zur Wahl, mit ihnen drei', () => {
+  for (const [stage, count] of [[0, 2], [1, 3], [5, 3]] as const) {
+    const g = new Game(400, { perks: stage }, 'guard', seeded(2));
+    g.arms[0]!.dmg = LEVELS.upsForPerk - 1;
+    g.xp = xpFor(1);
+    g.step(STEP);
+    g.choose(0);
+    assert.equal(g.choice!.kind, 'perk');
+    assert.equal(g.choice!.options.length, count);
+  }
+});
+
+// Bringt die zweite Waffe bis kurz vor ihren Perk und wählt ihn.
+function almost(e: Evolution, stage: number): Game {
+  const who = CHARACTERS.find(c => c.weapon === e.from[0])!.id, g = new Game(400, { evo: stage }, who, seeded(3));
+  Object.assign(g.arms[0]!, { dmg: 4, rate: 1, perk: 'x' });
+  g.arms.push({ ...newArm(e.from[1]), special: LEVELS.upsForPerk });
+  g.choice = { kind: 'perk', options: [{ arm: 1, id: 'y' }] };
+  g.choose(0);
+  return g;
+}
+
+test('Für jede Figur gibt es eine Superwaffe. Sie entsteht, wenn beide Waffen ihren Perk haben', () => {
+  assert.deepEqual(EVOLUTIONS.map(e => e.from[0]), CHARACTERS.map(c => c.weapon));
+  for (const e of EVOLUTIONS) {
+    assert.equal(almost(e, e.lock - 1).choice, null, 'nicht freigekauft');
+    const g = almost(e, e.lock);
+    assert.equal(g.choice!.kind, 'evolve');
+    g.choose(0);
+    assert.deepEqual(g.arms.map(a => [a.id, a.dmg, a.rate, a.special]), [[e.id, 4, 1, 4]]);
+    const kept = almost(e, e.lock);
+    kept.choose(1);
+    assert.deepEqual(kept.arms.map(a => a.id), e.from);
+    assert.equal(kept.choice, null);
+  }
+});
+
+test('Eine Superwaffe richtet mehr an als ihre beiden Waffen zusammen', () => {
+  for (const e of EVOLUTIONS) {
+    const harm = (arms: Arm[]) => {
+      const g = range('smg');
+      g.arms = arms;
+      const mob = Array.from({ length: 60 }, (_, i) => put(g, 40 + (i % 12) * 10, 20 + Math.floor(i / 12) * 38, 1e6));
+      for (const o of mob) o.speed = 0;
+      for (let i = 0; i < 600; i++) { g.life = g.maxLife; g.step(STEP); g.events.length = 0; }
+      return mob.reduce((n, o) => n + 1e6 - o.hp, 0);
+    };
+    const ready = (id: WeaponId, perk: string): Arm => ({ ...newArm(id), dmg: 2, rate: 1, special: 1, perk });
+    const apart = harm(e.from.map((id, i) => ready(id, e.perks[i]!))), one = harm([ready(e.id, 'evolved')]);
+    assert.ok(one > apart * 1.05 && one < apart * 2, `${e.id}: ${(one / apart).toFixed(2)}-mal so viel`);
+  }
 });

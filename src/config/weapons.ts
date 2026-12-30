@@ -145,6 +145,13 @@ export const WEAPONS = {
     special: { name: 'Mehr Krähen', effect: 'Eine Krähe mehr' },
     perks: [{ id: 'eyes', name: 'Augen aushacken', effect: 'Getroffene bleiben kurz stehen' }, { id: 'murder', name: 'Riesenschwarm', effect: 'Doppelt so viele Krähen' }],
   },
+
+  // ---- Superwaffen: Was sie tun, steht in evolutions.ts. Tempo und Reichweite sind die der ersten Waffe. ----
+  storm: { name: 'Gewitterfront', text: 'Kugelhagel, aus dem Blitze springen', starter: false, evolved: true, dmg: 10, every: 0.1, reach: 1, focus: 2, special: { name: 'Durchschlag', effect: 'Trifft 1 Zombie mehr' }, perks: [] },
+  ironguard: { name: 'Eiserne Garde', text: 'Nagelfächer und Geschütz im Dauerfeuer', starter: false, evolved: true, machine: true, dmg: 12, every: 0.1, reach: 1, focus: 1.6, special: { name: 'Lange Nägel', effect: 'Trifft 1 Zombie mehr' }, perks: [] },
+  hellmouth: { name: 'Höllenschlund', text: 'Brennender Schrot aus einer Wand aus Feuer', starter: false, evolved: true, dmg: 21, every: 0.5, reach: 0.4, focus: 6, special: { name: 'Mehr Schrot', effect: `+${SHOTGUN.more} Kugeln` }, perks: [] },
+  judgement: { name: 'Jüngstes Gericht', text: 'Weihwasser und heilige Granaten', starter: false, evolved: true, dmg: 35, every: 0.42, reach: 0.62, focus: 2, special: { name: 'Große Flaschen', effect: `${percent(HOLY.bigger)} größere Pfützen` }, perks: [] },
+  bloodmill: { name: 'Blutmühle', text: 'Wirbelt bei jedem Hieb und schleudert Sägeblätter', starter: false, evolved: true, dmg: 24, every: 0.42, reach: 0.15, focus: 1, special: { name: 'Weiter Hieb', effect: `${percent(AXE.wider)} breiter` }, perks: [] },
 };
 
 // Was alle Waffen gemeinsam haben, für Code, der jede gleich behandelt
@@ -154,6 +161,7 @@ export interface Weapon {
   starter: boolean;
   lock?: number;
   machine?: boolean;
+  evolved?: boolean;
   dmg: number;
   every: number;
   reach: number;

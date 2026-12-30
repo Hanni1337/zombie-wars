@@ -48,7 +48,7 @@ function advance(dt: number): void {
     }
     for (const e of game.events.splice(0))
       handle(e);
-    if (state === 'play' && game.arms.some(a => a.id === 'flame'))
+    if (state === 'play' && game.arms.some(a => a.id === 'flame' || a.id === 'hellmouth'))
       sound.flame();
     if (state === 'play' && game.arms.some(a => a.id === 'chainsaw'))
       sound.chainsaw();

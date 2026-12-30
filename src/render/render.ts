@@ -137,7 +137,7 @@ export class Renderer {
             this.bolts.push({ pts: e.pts, life: 0.16, zig: 4, cols: ['#7fd8ff', '#f2fdff'] });
         if (e.t === 'beam')
             this.bolts.push({ pts: [[e.x, e.y], [e.x1, e.y1]], life: 0.07, zig: 0, cols: ['#ff6a4a', '#ffd9c4'] });
-        if (e.t === 'rage')
+        if (e.t === 'rage' || e.t === 'evolve')
             this.flash = Math.max(this.flash, 0.3);
         if (e.t === 'hit')
             splash(this, e.x, e.y, e.boss ? 3 : 4, 46);
@@ -336,7 +336,7 @@ export class Renderer {
         arsenal(this, game, py, dt);
         gear(this, game, py, dt);
         bullets(this, game);
-        if (this.muzzle > 0 && !game.over && !cutting(game) && game.arms[0]!.id !== 'holy')
+        if (this.muzzle > 0 && !game.over && !cutting(game) && game.character.weapon !== 'holy')
             muzzleFlash(this, game, py);
         rings(this, dt);
         // Himmel und Nebel legen sich über die Ferne

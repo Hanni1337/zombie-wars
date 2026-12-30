@@ -1,7 +1,8 @@
 // Symbole für Menüs und Anzeige: die Münzen, groß für den Unterschlupf und klein für die Straße.
 import type { Coin } from '../config/coins.ts';
 import type { WeaponId } from '../game/weapons.ts';
-import { gem, sprite } from './sprites.js';
+import { EVOLUTIONS } from '../config/evolutions.ts';
+import { WEAPON_ICONS, canvas, gem, sprite } from './sprites.js';
 import type { Pen } from './sprites.js';
 
 export type Draw = (p: Pen) => void;
@@ -48,7 +49,24 @@ const ARMS: Partial<Record<WeaponId, Draw>> = {
     p.r(12, 2, 3, 1, '#6b7894').r(13, 3, 1, 1, '#3c4456').r(1, 11, 3, 1, '#6b7894').r(2, 12, 1, 1, '#3c4456');
   },
 };
-export const weaponIcons = (): Record<string, string> => Object.fromEntries(Object.entries(ARMS).map(([id, draw]) => [id, picture(17, 16, draw)]));
+// Superwaffe: die erste Waffe, davor klein die zweite, dazu ein goldenes Funkeln
+function fused(first: Draw, second: Draw): string {
+  const [c, g] = canvas(20, 19);
+  g.drawImage(sprite(17, 16, first), 0, 0);
+  g.drawImage(sprite(17, 16, second), 8, 8, 12, 11);
+  for (const [x, y, w, h] of [[16, 0, 1, 5], [14, 2, 5, 1], [2, 13, 1, 3], [1, 14, 3, 1]] as const) {
+    g.fillStyle = '#ffc24a';
+    g.fillRect(x, y, w, h);
+  }
+  return c.toDataURL();
+}
+export function weaponIcons(): Record<string, string> {
+  const draws = { ...WEAPON_ICONS, ...ARMS } as Record<string, Draw>;
+  return Object.fromEntries([
+    ...Object.entries(ARMS).map(([id, draw]) => [id, picture(17, 16, draw)]),
+    ...EVOLUTIONS.map(e => [e.id, fused(draws[e.from[0]]!, draws[e.from[1]]!)]),
+  ]);
+}
 
 // Klein genug, um zwischen Zombies auf der Straße zu liegen. lit: blitzt kurz auf
 const SMALL: Record<Exclude<Coin, 'green'>, Draw> = {

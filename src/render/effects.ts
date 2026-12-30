@@ -1,6 +1,7 @@
 // Was durch die Luft fliegt oder liegen bleibt: Blut, Flammen, Waffen und Punkte.
 import { WEAPONS } from '../config/weapons.ts';
 import { dronesAt, reachOf } from '../game/weapons.ts';
+import { parts } from '../game/evolutions.ts';
 import { airborne } from './gear.ts';
 import { Pen } from './sprites.js';
 import type { Game } from '../game/game.ts';
@@ -84,7 +85,7 @@ export function flames(scene: Renderer, z: Zone) {
 export function arsenal(scene: Renderer, game: Game, py: number, dt: number) {
   const { g, ox, spr } = scene, X = game.x + ox;
   if (!game.over)
-    for (const a of game.arms) {
+    for (const a of game.arms.flatMap(parts)) {
       if (a.id === 'flame') {
         const reach = reachOf(game, 'flame');
         // Von hinten nach vorn: dunkler Rauch, rote Zungen, heller Kern
@@ -191,7 +192,7 @@ export function muzzleFlash(scene: Renderer, game: Game, py: number) {
   g.fillRect(X, Y - 5, 2, 6);
   g.fillStyle = '#fffbe8';
   g.fillRect(X, Y - 2, 2, 4);
-  if (game.arms[0]!.id === 'shotgun') {
+  if (game.character.weapon === 'shotgun') {
     g.fillStyle = '#ff9a4a';
     g.fillRect(X - 5, Y - 6, 3, 3);
     g.fillRect(X + 5, Y - 6, 3, 3);

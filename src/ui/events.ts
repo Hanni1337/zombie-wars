@@ -2,6 +2,7 @@
 import { BOSS_NAMES } from '../config/bosses.ts';
 import { COINS } from '../config/coins.ts';
 import { PLAYER } from '../config/player.ts';
+import { WEAPONS } from '../config/weapons.ts';
 import { percent } from '../config/text.ts';
 import type { GameEvent } from '../game/types.ts';
 import { plus, purse, total } from '../game/purse.ts';
@@ -47,6 +48,10 @@ export function handle(e: GameEvent): void {
     case 'rage':
       sound.rage();
       toast('Blutrausch', '', true, 900);
+      break;
+    case 'evolve':
+      toast(WEAPONS[e.id].name, 'Zwei Waffen werden eine', true, 1800);
+      buzz([60, 40, 160]);
       break;
     case 'level':
       openLevel();
