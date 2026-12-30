@@ -6,16 +6,16 @@ import { BOSSES } from '../src/config/bosses.ts';
 import { winding } from '../src/game/course.ts';
 import { Game } from '../src/game/game.ts';
 import type { Kind } from '../src/config/course.ts';
-import { seeded } from './bot.ts';
+import { seeded, strong } from './bot.ts';
 
 interface Journey { flights: number[]; crossings: number[]; sections: { kind: Kind; wave: number }[]; wave: number }
 
-// Mit starker Waffe und immer vollen Herzen bis Welle last
+// Mit starker Waffe und immer vollem Leben bis Welle last
 function travel(seed: number, last: number): Journey {
-  const g = new Game(400, { damage: 10, rate: 7 }, 'guard', seeded(seed)), out: Journey = { flights: [], crossings: [], sections: [], wave: 0 };
+  const g = strong(new Game(400, {}, 'guard', seeded(seed))), out: Journey = { flights: [], crossings: [], sections: [], wave: 0 };
   let known = 0, chased = false;
   for (let i = 0; i < 60 * 1500 && g.wave <= last; i++) {
-    g.hearts = 9;
+    g.life = g.maxLife;
     if (g.boss) g.boss.hp = Math.min(g.boss.hp, 1);
     if (g.flight) g.target = g.x;
     g.step(1 / 60);

@@ -6,7 +6,7 @@ import { CHARACTERS } from '../src/config/player.ts';
 import { isFair, isRun } from '../src/online/fair.ts';
 import { nameProblem, tidy } from '../src/online/name.ts';
 import type { Run } from '../src/online/types.ts';
-import { play } from './bot.ts';
+import { PROFILES, play } from './bot.ts';
 
 test('Gewöhnliche Namen gehen', () => {
   for (const name of ['Jo', 'Zoë', 'Max 2', 'Dr. Müller', 'x-ray_9', 'Ignazio', 'Marschall', 'Ashitaka', 'Örsi'])
@@ -24,7 +24,7 @@ test('Zu kurz, zu lang, unsichtbar oder mit Sonderzeichen geht nicht', () => {
   assert.equal(tidy('  Max   Power '), 'Max Power');
 });
 
-const PERKS: Record<string, number>[] = [{}, { damage: 3, rate: 2, heart: 1 }, { damage: 7, rate: 5, heart: 2, magnet: 2, luck: 2, haggle: 1 }];
+const PERKS = Object.values(PROFILES);
 const run = (who: string, perks: Record<string, number>, seed: number): Run => {
   const { wave, score, kills, bosses, seconds } = play(who, perks, seed, { maxWave: 30, crystals: seed % 2 === 0, path: 'hard' });
   return { wave, score, kills, bosses, seconds, who };

@@ -4,10 +4,14 @@ import { makeEdge, fog, glow, round } from './backdrop.ts';
 import { Air } from './air.ts';
 import { blaze, burning, embers, horizonFire } from './inferno.ts';
 import { enemy, eyes, afflicted, crystalBars, blink } from './figures.ts';
-import { splash, pool, moveBits, bits, flames, arsenal, bullets, muzzleFlash, rings, number, SLASH } from './effects.ts';
+import { splash, splashDown, pool, moveBits, bits, flames, arsenal, bullets, muzzleFlash, rings, number, SLASH } from './effects.ts';
 import { gems, crates, gatePosts, gateGlow } from './loot.ts';
+import { active } from '../game/special.ts';
+import { DIVE, auras, blessing, gear, puddle, tumble } from './gear.ts';
 import { lights } from './lights.ts';
-import type { buildSprites } from './sprites.js';
+import type { Art } from './art.ts';
+import type { Coin } from '../config/coins.ts';
+import { COIN_GLOW } from './icons.ts';
 import { canvas } from './sprites.js';
 import { placeOf } from '../game/scenery.ts';
 import { Street } from './street.ts';
@@ -21,18 +25,21 @@ import type { Pen } from './sprites.js';
 import type { Game } from '../game/game.ts';
 import type { GameEvent } from '../game/types.ts';
 
-type Sprites = ReturnType<typeof buildSprites>;
-
 // Kurzlebige Teilchen. life: Sekunden, die sie noch zu sehen sind
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; col: string; size: number; dry?: boolean }
 interface Pop { x: number; y: number; life: number; text: string; col: string }
-interface Ring { x: number; y: number; r: number; life: number; cold?: boolean; green?: boolean }
+interface Ring { x: number; y: number; r: number; life: number; tint?: [string, string] }
 interface Slash { side: number; reach: number; half: number; spin: boolean; life: number }
+interface Dive { x: number; y: number; life: number }
+interface Trail { x: number; y: number; x1: number; y1: number; life: number }
 interface Bolt { pts: [number, number][]; life: number; zig: number; cols: [string, string] }
+
+// Farben der Ringe: außen beginnend, dann verblassend
+const COLD: [string, string] = ['#d6fff4', '#4fc4b0'], GOLD: [string, string] = ['#fffbe8', '#ffd58a'], GREEN: [string, string] = ['#ccff9e', '#4be03c'];
 
 export class Renderer {
     view: HTMLCanvasElement;
-    spr: Sprites;
+    spr: Art;
     W = 200;
     H = 345;
     ox = 5;
@@ -58,23 +65,27 @@ export class Renderer {
     torch = round(22, [255, 130, 50]);
     sparkRed = round(16, [255, 90, 70]);
     charge = round(30, [96, 255, 220]);
-    vein = round(30, [90, 255, 80]);
+    vein = round(30, [90, 170, 255]);
     ember = round(26, [255, 80, 100]);
-    sheen = round(20, [90, 255, 80]);
+    sheen = Object.fromEntries(Object.entries(COIN_GLOW).map(([id, col]) => [id, round(20, col)])) as Record<Coin, HTMLCanvasElement>;
     aura = round(44, [80, 235, 80]);
     belly = round(46, [255, 110, 40]);
+    beacon = round(74, [255, 96, 80]);
     glare = round(42, [255, 104, 44]);
     bits: Bit[] = [];
     pops: Pop[] = [];
     rings: Ring[] = [];
     slashes: Slash[] = []; // Axthiebe
     bolts: Bolt[] = []; // Blitze und Drohnenschüsse
+    dives: Dive[] = []; // Krähen im Sturzflug
+    trails: Trail[] = []; // Leuchtspuren des Scharfschützen
+    cast = { who: '', life: 0 }; // gerade ausgelöste Fähigkeit
     chop = { side: 1, turn: 0, life: 0 }; // letzter Hieb mit dem Buschmesser
     muzzle = 0;
     walk = 0;
     t = 0;
     seen: Game | null = null; // wechselt die Runde, beginnt das Bild von vorn
-    constructor(view: HTMLCanvasElement, spr: Sprites) {
+    constructor(view: HTMLCanvasElement, spr: Art) {
         this.view = view;
         this.spr = spr;
         this.g = view.getContext('2d', { alpha: false })!;
@@ -106,7 +117,23 @@ export class Renderer {
     // ---- Ereignisse ----
     react(e: GameEvent) {
         const R = Math.random;
-        if (e.t === 'shot') {
+        if (e.t === 'shield')
+            this.rings.push({ x: e.x, y: e.y - 10, r: 70, life: 0.22, tint: GOLD }, { x: e.x, y: e.y - 10, r: 38, life: 0.22, tint: GOLD });
+        if (e.t === 'revive') {
+            this.cast = { who: 'nun', life: 0.7 };
+            this.kick(6);
+        }
+        if (e.t === 'special')
+            this.cast = { who: e.who, life: 0.7 };
+        if (e.t === 'dive')
+            this.dives.push(...e.at.map(([x, y]) => ({ x, y, life: DIVE })));
+        if (e.t === 'snipe') {
+            this.trails.push({ x: e.x, y: e.y, x1: e.x1, y1: e.y1, life: 0.16 });
+            this.kick(1.4);
+        }
+        if (e.t === 'land')
+            splashDown(this, e.x, e.y, e.kind);
+        if (e.t === 'shot' && e.gun !== 'turret') {
             this.muzzle = e.gun === 'shotgun' ? 0.09 : 0.05;
             if (e.gun === 'shotgun')
                 this.kick(1.6);
@@ -120,7 +147,7 @@ export class Renderer {
             this.bolts.push({ pts: e.pts, life: 0.16, zig: 4, cols: ['#7fd8ff', '#f2fdff'] });
         if (e.t === 'beam')
             this.bolts.push({ pts: [[e.x, e.y], [e.x1, e.y1]], life: 0.07, zig: 0, cols: ['#ff6a4a', '#ffd9c4'] });
-        if (e.t === 'rage')
+        if (e.t === 'rage' || e.t === 'evolve')
             this.flash = Math.max(this.flash, 0.3);
         if (e.t === 'hit')
             splash(this, e.x, e.y, e.boss ? 3 : 4, 46);
@@ -147,11 +174,13 @@ export class Renderer {
             splash(this, e.x, e.y - 12, 16, 70);
         }
         if (e.t === 'drop' || e.t === 'pickup')
-            this.rings.push({ x: e.x, y: e.y - 8, r: e.t === 'pickup' ? 30 : 20, life: 0.22, cold: true });
-        if (e.t === 'gem' && e.kind === 'green')
-            this.rings.push({ x: e.x, y: e.y, r: 18, life: 0.22, green: true });
+            this.rings.push({ x: e.x, y: e.y - 8, r: e.t === 'pickup' ? 30 : 20, life: 0.22, tint: COLD });
+        if (e.t === 'gem' && e.kind !== 'red') {
+            const [r, g, b] = COIN_GLOW[e.kind];
+            this.rings.push({ x: e.x, y: e.y, r: 18, life: 0.22, tint: ['#fffbe8', `rgb(${r},${g},${b})`] });
+        }
         if (e.t === 'shard') {
-            this.rings.push({ x: e.x, y: e.y - 16, r: e.last ? 44 : 28, life: 0.22, green: true });
+            this.rings.push({ x: e.x, y: e.y - 16, r: e.last ? 44 : 28, life: 0.22, tint: GREEN });
             splash(this, e.x, e.y - 14, 14, 80);
             this.pops.push({ x: e.x, y: e.y - 44, life: 1.1, text: '+' + e.n, col: '#ccff9e' });
             this.kick(e.last ? 5 : 2);
@@ -248,7 +277,10 @@ export class Renderer {
         if (gate)
             gatePosts(this, gate.y, gate.fade);
         for (const z of game.zones)
-            flames(this, z);
+            if (z.kind === 'fire')
+                flames(this, z);
+            else
+                puddle(this, z);
         // Schatten, Zombies, Figur nach Tiefe sortiert
         const list = [...game.enemies, ...(game.flight?.mob.filter(e => e.hp > 0 && e.y < H + 24) ?? [])].sort((a, b) => a.y - b.y);
         g.fillStyle = 'rgba(8,10,12,.42)';
@@ -266,13 +298,17 @@ export class Renderer {
         let done = false;
         const me = () => {
             done = true;
-            if (game.over || (game.invuln > 0 && Math.floor(this.t * 14) % 2 === 0))
+            const rolling = active(game, 'drifter');
+            if (game.over || (!rolling && game.invuln > 0 && Math.floor(this.t * 14) % 2 === 0))
                 return;
             const knife = cutting(game), id = game.character.id;
-            const f = (knife ? (spr.bare as Record<string, HTMLCanvasElement[]>)[id]! : this.slashes.length ? spr.swing : spr.heroes[id]!)[Math.floor(this.walk) % 4]!;
+            const f = (knife ? spr.bare[id]! : this.slashes.length ? spr.swing : spr.heroes[id]!)[Math.floor(this.walk) % 4]!;
             if (knife && !game.aim)
                 machete(this, game, py);
-            g.drawImage(f, Math.round(game.x + ox) - f.width / 2, py + 2 - f.height + (this.muzzle > 0 ? 1 : 0));
+            if (rolling)
+                tumble(this, f, game.x + ox, py);
+            else
+                g.drawImage(f, Math.round(game.x + ox) - f.width / 2, py + 2 - f.height + (this.muzzle > 0 ? 1 : 0));
             if (knife && game.aim)
                 machete(this, game, py);
         };
@@ -312,8 +348,11 @@ export class Renderer {
             crystalBars(this, game.crystal);
         afflicted(this, list);
         arsenal(this, game, py, dt);
+        auras(this, game, py);
+        gear(this, game, py, dt);
+        blessing(this, game, py, dt);
         bullets(this, game);
-        if (this.muzzle > 0 && !game.over && !cutting(game))
+        if (this.muzzle > 0 && !game.over && !cutting(game) && game.character.weapon !== 'holy')
             muzzleFlash(this, game, py);
         rings(this, dt);
         // Himmel und Nebel legen sich über die Ferne
@@ -346,7 +385,7 @@ export class Renderer {
         const f = game.flight, near = f?.phase === 'run' ? Math.max(0, 1 - (f.front - py) / 80) * 0.45 : 0;
         if (f && f.sprint > 0)
             this.kick(1.6);
-        const danger = Math.max(this.flash, near, game.hearts === 1 && !game.over && mode === 'play' ? 0.22 + Math.sin(this.t * 5) * 0.08 : 0);
+        const danger = Math.max(this.flash, near, game.life < game.maxLife * 0.3 && !game.over && mode === 'play' ? 0.22 + Math.sin(this.t * 5) * 0.08 : 0);
         if (danger > 0) {
             g.globalAlpha = Math.min(1, danger * 1.4);
             g.drawImage(this.edge, 0, 0);

@@ -7,7 +7,7 @@ import { WAVES } from '../src/config/waves.ts';
 import { ZOMBIES } from '../src/config/zombies.ts';
 import { Game } from '../src/game/game.ts';
 import { spawn, toughness } from '../src/game/waves.ts';
-import { seeded } from './bot.ts';
+import { seeded, strong } from './bot.ts';
 
 const STEP = 1 / 60;
 const LEFT = 60, RIGHT = 130;
@@ -40,7 +40,7 @@ function atCrossing(x: number, seed = 1): Game {
 test('Die erste Kreuzung kommt vor Welle 5, danach alle 3 bis 5 Wellen, nie zwischen Welle und Boss', () => {
   const gaps = new Set<number>();
   for (let seed = 1; seed <= 6; seed++) {
-    const g = new Game(400, { damage: 10, rate: 7 }, 'guard', seeded(seed)), before: number[] = [];
+    const g = strong(new Game(400, {}, 'guard', seeded(seed))), before: number[] = [];
     let boss = 0;
     run(g, 700, () => {
       for (const e of g.events) {
@@ -120,8 +120,8 @@ test('Ist die Straße leer, rennt die Figur zur Kreuzung', () => {
 test('Beim Abbiegen geht keine Beute verloren und keine Waffe feuert', () => {
   const g = atCrossing(LEFT);
   run(g, 20, () => g.crossing!.y > g.py - 8);
-  g.gems.push({ kind: 'green', n: 1, x: RIGHT, y: 120, age: 0, fly: 0 });
-  g.items.push({ id: 'damage', x: RIGHT, y: 120, age: 0 });
+  g.gems.push({ kind: 'gear', n: 1, x: RIGHT, y: 120, age: 0, fly: 0 });
+  g.items.push({ id: 'damage0', x: RIGHT, y: 120, age: 0 });
   let shots = 0;
   run(g, 5, () => {
     if (g.crossing && g.crossing.turn > 0) shots += g.events.filter(e => e.t === 'shot').length;
@@ -129,7 +129,7 @@ test('Beim Abbiegen geht keine Beute verloren und keine Waffe feuert', () => {
   });
   assert.equal(shots, 0);
   assert.equal(g.level('damage'), 1);
-  assert.equal(g.green, 1);
+  assert.equal(g.bag.gear, 1);
 });
 
 test('Speichern merkt sich den Weg und die nächste Kreuzung', () => {
@@ -142,7 +142,7 @@ test('Speichern merkt sich den Weg und die nächste Kreuzung', () => {
 });
 
 test('Nach dem letzten Boss der Ödnis rennt die Figur in die Stadt, bevor Welle 7 beginnt', () => {
-  const g = new Game(400, { damage: 10, rate: 7 }, 'guard', seeded(3));
+  const g = strong(new Game(400, {}, 'guard', seeded(3)));
   const ran: Record<number, number> = {};
   run(g, 400, () => {
     // Zur Kreuzung rennt sie auch, das zählt hier nicht.

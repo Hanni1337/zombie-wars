@@ -66,8 +66,8 @@ export function whiten(s) {
     g.fillRect(0, 0, c.width, c.height);
     return c;
 }
-const look = (frames, eyes, eye) => ({ frames, white: frames.map(whiten), eyes, eye });
-const BLOOD = '#8e1019', BLOOD_D = '#5c0a12', BONE = '#d9cfb4';
+export const look = (frames, eyes, eye) => ({ frames, white: frames.map(whiten), eyes, eye });
+export const BLOOD = '#8e1019', BLOOD_D = '#5c0a12', BONE = '#d9cfb4';
 // ---- Zombies, von vorn ----
 function walker(i, back = false) {
     const skin = ['#97a58c', '#a89f90', '#8597a0', '#9fa57f'][i], dark = ['#66735f', '#776c62', '#596a74', '#6d7354'][i];
@@ -313,7 +313,7 @@ const ICONS = {
 };
 // Kristalle: gleiche Form, Farbe klar getrennt vom Blut und vom Türkis der Power-ups
 const GEMS = { red: ['#ff2f55', '#ff93a4', '#c0103a'], green: ['#4be03c', '#ccff9e', '#1f9a2c'] };
-function gem(kind, big, lit) {
+export function gem(kind, big, lit) {
     const [c, l, d] = GEMS[kind], w = big ? 7 : 5, h = big ? 10 : 7, m = (w - 1) / 2;
     return sprite(w, h, p => {
         for (let y = 0; y < h; y++) {
@@ -329,7 +329,8 @@ Object.assign(ICONS, {
     luck: p => { p.e(7, 7, 5, 5, '#8a6428').e(7, 7, 3, 3, '#9fc7bd').r(5, 5, 2, 1, '#e8fff6').line(11, 11, 14, 14, '#8a6428', 2); },
     haggle: p => { p.e(8, 11, 6, 3, '#8a6428').e(8, 9, 6, 3, '#e2b45c').e(8, 6, 6, 3, '#8a6428').e(8, 4, 6, 3, '#e8c884').r(6, 4, 4, 1, '#8a6428'); },
 });
-const WEAPON_ICONS = {
+/** @type {Record<string, (p: Pen) => unknown>} */
+export const WEAPON_ICONS = {
     smg: p => p.r(1, 5, 11, 3, '#8a9197').r(12, 6, 4, 1, '#c9d0d2').r(5, 8, 3, 6, '#59626a').r(1, 8, 3, 4, '#6b4a30').r(9, 8, 2, 3, '#6b4a30').r(2, 5, 8, 1, '#c9d0d2'),
     axe: p => p.line(4, 14, 11, 3, '#6b4a30', 2).r(8, 1, 7, 6, '#98a2a4').r(14, 1, 2, 7, '#e2e8e6').r(9, 6, 5, 2, '#98a2a4').r(12, 5, 3, 3, BLOOD),
     shotgun: p => p.r(4, 5, 12, 2, '#7e868b').r(4, 8, 12, 1, '#c9d0d2').r(4, 7, 12, 1, '#3a4044').r(0, 7, 5, 4, '#6b4a30').r(0, 10, 3, 2, '#59371f').r(8, 9, 4, 2, '#6b4a30'),

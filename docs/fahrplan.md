@@ -38,19 +38,33 @@ Fertig, wenn auf dem Handy eine komplette Runde mit Zombies, Toren, Bossen und S
 
 ## Version 3: Mehr Abwechslung (Vorschlag)
 
+- [x] Elite- und Schatzzombies
 - [ ] Weitere Zombie-Typen, etwa gepanzerte oder explodierende
 - [ ] Bosse mit eigenen Angriffsmustern
 - [x] Drei Figuren mit eigener Startwaffe
 - [x] Erfahrung, Level und Power-ups mit Perks
 - [x] Fünf weitere Waffen auf Level 6, 9 und 18
-- [ ] Waffen und Upgrades, die sich gegenseitig verstärken
+- [x] Waffen und Upgrades, die sich gegenseitig verstärken: Superwaffen aus zwei Waffen mit Perk
 - [x] Spielwelt: Ödnis in der Dämmerung bis Welle 6, danach die Stadt bei Nacht
 - [x] Kreuzungen mit Kamerafahrt, ein Weg ist schwerer
 - [x] Roter Himmel und brennende Häuser ab Welle 13
-- [ ] Belohnung für den schwereren Weg, falls er zu selten gewählt wird
+- [x] Belohnung für den schwereren Weg: Kreuze
 - [x] Kurven und Brücken in der Stadt, Flucht mit dem Buschmesser alle 4 bis 6 Wellen, siehe `strasse-und-flucht.md`
-- [ ] Buschmesser im Unterschlupf mit grünen Kristallen verbessern, zum Beispiel schneller zuschlagen oder zwei Ranken auf einmal treffen. Die grünen Kristalle hängen in der Hecke abseits des Wegs: Wer sie riskiert, kommt beim nächsten Mal besser durch.
+- [x] Buschmesser im Unterschlupf verbessern, jetzt mit Zahnrädern. Vorher angedacht: mit grünen Kristallen verbessern, zum Beispiel schneller zuschlagen oder zwei Ranken auf einmal treffen. Die grünen Kristalle hängen in der Hecke abseits des Wegs: Wer sie riskiert, kommt beim nächsten Mal besser durch.
 - [ ] Weitere Schauplätze, etwa Friedhof oder Wald
+
+## Roguelite-Progression, siehe `unterschlupf.md`
+
+- [x] Lebensbalken statt Herzen
+- [x] Sechs Währungen mit je einer eigenen Quelle
+- [x] Unterschlupf mit 23 Feldern in sechs Kategorien
+- [x] Mechanikerin und Nonne, Figuren werden mit Totenschädeln freigekauft
+- [x] Geschützturm und fünf freikaufbare Waffen
+- [x] Spezialfähigkeiten, von selbst oder per Knopf
+- [x] Schwarzmarkt mit Seltenheiten von Common bis Legendary
+- [x] Härtekurve neu abgestimmt (mit simulierten Spielern)
+- [ ] Balancing auf echten Handys prüfen: Bosse, Mengen der Währungen, Spezialfähigkeiten
+- [ ] Gefahrenstufen: schwerere Runden mit mehr Beute, freigeschaltet durch die Stufe davor
 
 ## Version 4: Online
 

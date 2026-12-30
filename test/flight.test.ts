@@ -11,6 +11,7 @@ import { shapeOf } from '../src/config/course.ts';
 import type { BlockKind } from '../src/config/course.ts';
 import { progress } from '../src/game/flight.ts';
 import { Game } from '../src/game/game.ts';
+import { total } from '../src/game/purse.ts';
 import { seeded } from './bot.ts';
 
 const STEP = 1 / 60;
@@ -48,7 +49,7 @@ function dig(who: string, seed: number, prepare: (g: Game) => void = () => {}): 
   beginFlight(g);
   chased(g);
   const from = g.time;
-  assert.ok(run(g, 120, () => { g.hearts = 3; g.target = 87.5; return g.flight?.phase === 'boom'; }), `${who} kommt nicht durch`);
+  assert.ok(run(g, 120, () => { g.life = g.maxLife; g.target = 87.5; return g.flight?.phase === 'boom'; }), `${who} kommt nicht durch`);
   return g.time - from;
 }
 const mean = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length;
@@ -83,7 +84,7 @@ test('Helle Ranken brauchen 2 Hiebe, dornige 4', () => {
 
 for (const { id } of CHARACTERS)
   test(`Zur Seite schneidet man genauso gut wie nach vorn: ${id}`, () => {
-    for (const kind of ['vine', 'thorn', 'vineRed', 'vineGreen'] as const)
+    for (const kind of ['vine', 'thorn', 'vineRed', 'vinePearl'] as const)
       for (const side of [-1, 1] as const) {
         const ahead = cut(kind, 0, undefined, id), aside = cut(kind, side, undefined, id);
         assert.equal(aside.hits, ahead.hits, kind);
@@ -125,7 +126,7 @@ test('Die Horde bleibt immer sichtbar und rennt zuletzt kurz vor dem Ausgang los
   const g = start(), at: number[] = [];
   chased(g);
   run(g, 120, () => {
-    g.hearts = 3;
+    g.life = g.maxLife;
     if (g.flight!.phase !== 'run') return true;
     assert.ok(g.flight!.front <= g.py + FLIGHT.gap + 1 && g.flight!.front < g.h);
     for (const e of g.events) if (e.t === 'sprint') at.push(progress(g));
@@ -134,12 +135,12 @@ test('Die Horde bleibt immer sichtbar und rennt zuletzt kurz vor dem Ausgang los
   assert.ok(at.at(-1)! > 0.8);
 });
 
-test('Wer eingeholt wird, verliert ein Herz und bekommt Luft', () => {
+test('Wer eingeholt wird, verliert Leben und bekommt Luft', () => {
   const g = start();
   chased(g);
-  const hearts = g.hearts;
+  const life = g.life;
   assert.ok(run(g, 60, () => { g.flight!.chop = 1; return g.events.some(e => e.t === 'caught'); }));
-  assert.equal(g.hearts, hearts - 1);
+  assert.equal(g.life, life - FLIGHT.hurt);
   assert.ok(g.flight!.front - g.py > FLIGHT.bite - 5);
 });
 
@@ -155,22 +156,21 @@ test('Gegen eine Ranke drücken dreht die Figur, loslassen dreht sie zurück', (
 
 test('Beim Entkommen explodiert jeder Zombie, aber ohne Punkte, Abschüsse und Kristalle', () => {
   const g = start();
-  assert.ok(run(g, 140, () => { g.hearts = 3; g.target = 87.5; return g.flight?.phase === 'boom'; }));
-  const mob = g.flight!.mob, before = [g.score, g.kills, g.red + g.gems.length, g.green, g.xp];
+  assert.ok(run(g, 140, () => { g.life = g.maxLife; g.target = 87.5; return g.flight?.phase === 'boom'; }));
+  const mob = g.flight!.mob, before = [g.score, g.kills, g.red, total(g.bag), g.xp];
   g.gems = [];
-  before[2] = g.red;
   let burst = 0;
   assert.ok(run(g, 10, () => { burst += g.events.filter(e => e.t === 'burst').length; return g.flight?.phase === 'back'; }));
   assert.ok(mob.length > 100 && mob.every(e => e.hp === 0));
   assert.ok(burst > 60, `nur ${burst} im Bild explodiert`);
-  assert.deepEqual([g.score, g.kills, g.red, g.green, g.xp], before);
+  assert.deepEqual([g.score, g.kills, g.red, total(g.bag), g.xp], before);
 });
 
 test('Danach ist alles wieder normal, und die Welle der Flucht beginnt', () => {
   const g = start();
   assert.equal(g.wave, AREAS.city + 1);
   assert.equal(g.left, 0);
-  assert.ok(run(g, 140, () => { g.hearts = 3; if (g.flight) g.target = 87.5; return !g.flight; }));
+  assert.ok(run(g, 140, () => { g.life = g.maxLife; if (g.flight) g.target = 87.5; return !g.flight; }));
   assert.equal(g.view, 0);
   assert.equal(g.flights, 1);
   assert.equal(g.py, Math.round(345 * FOOT));

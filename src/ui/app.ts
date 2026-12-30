@@ -1,6 +1,6 @@
 // Was sich alle Menüs teilen: die Seite, das laufende Spiel und welcher Bildschirm offen ist.
 import type { Game } from '../game/game.ts';
-import { buildSprites } from '../render/sprites.js';
+import { buildArt } from '../render/art.ts';
 import { Renderer } from '../render/render.ts';
 import { Sound } from '../audio.js';
 
@@ -8,7 +8,7 @@ export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => documen
 export const $$ = <T extends HTMLElement = HTMLElement>(query: string): NodeListOf<T> => document.querySelectorAll<T>(query);
 
 export const stage = $('stage'), view = $<HTMLCanvasElement>('view');
-export const spr = buildSprites(), render = new Renderer(view, spr), sound = new Sound();
+export const spr = buildArt(), render = new Renderer(view, spr), sound = new Sound();
 
 // Jeder Bildschirm ist ein <section> in index.html mit derselben id. 'play' ist das Spiel selbst.
 const SHEETS = ['title', 'pause', 'over', 'shop', 'level', 'pick', 'base', 'name', 'board'] as const;

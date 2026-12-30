@@ -2,11 +2,17 @@
 import { WORLD_W } from '../config/world.ts';
 import { bounds, obstruct } from './course.ts';
 import { PLAYER } from '../config/player.ts';
+import { SHELTER } from '../config/shelter.ts';
+import { WEAPONS } from '../config/weapons.ts';
 import { ZOMBIES } from '../config/zombies.ts';
 import { bossDown, bossLoot, moveBoss } from './bosses.ts';
 import { clamp } from './math.ts';
 import { moveCrystal, crystalPay } from './crystal.ts';
+import { bite } from './life.ts';
 import { drop, loot } from './loot.ts';
+import { afterKill, critical } from './gifts.ts';
+import { lured } from './newarms.ts';
+import { chargeUp } from './special.ts';
 import { spreadFire } from './weapons.ts';
 import type { Game } from './game.ts';
 import type { Enemy } from './types.ts';
@@ -34,11 +40,17 @@ export function moveEnemies(g: Game, dt: number) {
       moveBoss(g, e, free, dt);
     }
     else {
-      const slow = e.push > 0 ? 0.25 : 1;
+      // Die Elite lässt sich von Treffern kaum aufhalten.
+      const heavy = e.kind === 'elite', slow = e.push > 0 ? heavy ? 0.65 : 0.25 : 1;
       e.push = Math.max(0, e.push - 160 * dt);
-      e.y += (e.speed * s * slow - e.shove) * dt;
+      const bait = lured(g, e), wade = (e.slow ?? 0) > 0 ? WEAPONS.acid.slow : 1;
+      if (bait)
+        e.x += clamp((bait.x - e.x) * 2, -50, 50) * dt;
+      // An der Fackel bleiben sie stehen und drängeln sich.
+      if (!bait || e.y < bait.y - 8 || e.shove > 0)
+        e.y += (e.speed * s * slow * wade - e.shove * (heavy ? 0.5 : 1)) * dt;
       e.shove = Math.max(0, e.shove - 420 * dt);
-      if (free) {
+      if (free && !bait) {
         // In mittlerer Entfernung zieht die Horde langsam in deine Richtung.
         const pull = clamp(1.6 - gap / (110 * s), 0, 1);
         e.x += clamp(dx / 8, -1, 1) * e.speed * ZOMBIES.pull * pull * dt;
@@ -91,7 +103,8 @@ export function moveEnemies(g: Game, dt: number) {
 export function hurtEnemy(g: Game, e: Enemy, amount: number, x: number, y: number, quiet = false) {
   if (e.hp <= 0)
     return;
-  e.hp -= amount;
+  const crit = !quiet && critical(g);
+  e.hp -= amount * (crit ? SHELTER.critTimes : 1) * ((e.melt ?? 0) > 0 ? 1 + WEAPONS.acid.melt : 1);
   if (!quiet) {
     e.flash = 0.09;
     if (e.kind !== 'boss')
@@ -102,9 +115,12 @@ export function hurtEnemy(g: Game, e: Enemy, amount: number, x: number, y: numbe
     crystalPay(g, e);
   if (e.hp > 0)
     return;
+  if (crit && e.kind !== 'boss' && e.kind !== 'crystal')
+    g.events.push({ t: 'burst', x: e.x, y: e.y, kind: e.kind });
   const points = ZOMBIES.points[e.kind] * (e.kind === 'boss' ? g.bossCount : 1);
   g.score += points;
   g.kills++;
+  chargeUp(g);
   g.events.push({ t: 'kill', x: e.x, y: e.y, kind: e.kind, look: e.look, points });
   if (e.kind === 'boss')
     bossLoot(g, e);
@@ -118,22 +134,5 @@ export function hurtEnemy(g: Game, e: Enemy, amount: number, x: number, y: numbe
     g.crystal = null;
   if (e === g.boss)
     bossDown(g, points);
-}
-
-export function bite(g: Game, e: Enemy) {
-  g.hearts--;
-  g.invuln = PLAYER.invuln;
-  g.events.push({ t: 'hurt', x: g.x, y: g.py });
-  if (e.kind === 'boss')
-    e.push = 210;
-  else
-    e.hp = 0;
-  // Ein bisschen Luft verschaffen: Die vorderen Reihen taumeln zurück.
-  for (const o of g.enemies)
-    if (o.kind !== 'boss' && o !== e && !o.past && g.py - o.y < 90)
-      o.shove = 190;
-  if (g.hearts <= 0) {
-    g.over = true;
-    g.events.push({ t: 'over' });
-  }
+  afterKill(g, e);
 }

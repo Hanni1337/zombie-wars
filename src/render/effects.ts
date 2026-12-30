@@ -1,6 +1,8 @@
 // Was durch die Luft fliegt oder liegen bleibt: Blut, Flammen, Waffen und Punkte.
 import { WEAPONS } from '../config/weapons.ts';
 import { dronesAt, reachOf } from '../game/weapons.ts';
+import { parts } from '../game/evolutions.ts';
+import { airborne } from './gear.ts';
 import { Pen } from './sprites.js';
 import type { Game } from '../game/game.ts';
 import type { EnemyKind, Zone } from '../game/types.ts';
@@ -20,9 +22,18 @@ export function splash(scene: Renderer, x: number, y: number, n: number, v: numb
   }
 }
 
+// Flasche zerbricht oder Säure klatscht auf: Tropfen statt Blut
+export function splashDown(scene: Renderer, x: number, y: number, kind: 'flask' | 'acid' | 'flare') {
+  const cols = { flask: ['#5aa9e6', '#e4f6ff', '#fff4d2'], acid: ['#7fae2e', '#d6ff6a'], flare: ['#ff6a5c', '#fff4d2'] }[kind];
+  for (let i = 0; i < 12 && scene.bits.length < 600; i++) {
+    const a = Math.random() * 6.283, s = 20 + Math.random() * 50;
+    scene.bits.push({ x, y: y + 2, z: 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.6, vz: 30 + Math.random() * 60, life: 1, col: cols[i % cols.length]!, size: 1 + i % 2, dry: true });
+  }
+}
+
 export function pool(scene: Renderer, x: number, y: number, r: number, kind: EnemyKind) {
   const X = x + scene.ox, R = Math.random, blobs = Array.from({ length: 7 }, (): [number, number, number] => [(R() - 0.5) * r * 1.9, (R() - 0.5) * r * 0.9, r * (0.2 + R() * 0.35)]);
-  const bones = Array.from({ length: kind === 'boss' ? 14 : 4 }, (): [number, number, boolean] => [(R() - 0.5) * r * 1.6, (R() - 0.5) * r * 0.8, R() < 0.5]);
+  const bones = Array.from({ length: kind === 'boss' ? 14 : kind === 'elite' || kind === 'treasure' ? 8 : 4 }, (): [number, number, boolean] => [(R() - 0.5) * r * 1.6, (R() - 0.5) * r * 0.8, R() < 0.5]);
   scene.stain(y, (p: Pen, d: number) => {
     p.e(X, y + d, r, r * 0.5, '#5a0d14');
     for (const [bx, by, br] of blobs)
@@ -74,7 +85,7 @@ export function flames(scene: Renderer, z: Zone) {
 export function arsenal(scene: Renderer, game: Game, py: number, dt: number) {
   const { g, ox, spr } = scene, X = game.x + ox;
   if (!game.over)
-    for (const a of game.arms) {
+    for (const a of game.arms.flatMap(parts)) {
       if (a.id === 'flame') {
         const reach = reachOf(game, 'flame');
         // Von hinten nach vorn: dunkler Rauch, rote Zungen, heller Kern
@@ -97,7 +108,10 @@ export function arsenal(scene: Renderer, game: Game, py: number, dt: number) {
     const k = Math.min(1, s.t / s.dur), up = Math.sin(k * Math.PI) * 34 * s.dur;
     g.fillStyle = 'rgba(8,10,12,.5)';
     g.fillRect(Math.round(s.x + ox) - 2, Math.round(s.y) - 1, 5, 2);
-    g.drawImage(spr.shell, Math.round(s.x + ox) - 3, Math.round(s.y - 6 - up));
+    if (s.kind === 'grenade')
+      g.drawImage(spr.shell, Math.round(s.x + ox) - 3, Math.round(s.y - 6 - up));
+    else
+      airborne(scene, s.kind, Math.round(s.x + ox), Math.round(s.y - 6 - up));
   }
   // Axthieb: heller Bogen, der hinter der Schneide verblasst
   for (const s of scene.slashes) {
@@ -155,6 +169,13 @@ export function bullets(scene: Renderer, game: Game) {
       continue;
     }
     const X = Math.round(b.x + ox), Y = Math.round(b.y), lean = b.vx / 110;
+    if (b.gun === 'nail' || b.gun === 'turret') {
+      g.fillStyle = b.gun === 'nail' ? '#7e8b8c' : '#c2601f';
+      g.fillRect(X - Math.round(b.vx / 90), Y + Math.round(-b.vy / 110), 1, 3);
+      g.fillStyle = b.gun === 'nail' ? '#f2f7f6' : '#ffd58a';
+      g.fillRect(X, Y, b.gun === 'nail' ? 1 : 2, b.gun === 'nail' ? 5 : 2);
+      continue;
+    }
     g.fillStyle = '#c98a3c';
     g.fillRect(X - Math.round(lean), Y + 5, 1, 4);
     g.fillStyle = '#ffe9b0';
@@ -171,7 +192,7 @@ export function muzzleFlash(scene: Renderer, game: Game, py: number) {
   g.fillRect(X, Y - 5, 2, 6);
   g.fillStyle = '#fffbe8';
   g.fillRect(X, Y - 2, 2, 4);
-  if (game.arms[0]!.id === 'shotgun') {
+  if (game.character.weapon === 'shotgun') {
     g.fillStyle = '#ff9a4a';
     g.fillRect(X - 5, Y - 6, 3, 3);
     g.fillRect(X + 5, Y - 6, 3, 3);
@@ -184,7 +205,7 @@ export function rings(scene: Renderer, dt: number) {
   const { g, ox } = scene;
   for (const r of scene.rings) {
     const k = 1 - r.life / 0.22, n = 18, rad = r.r * (0.4 + k * 0.6);
-    g.fillStyle = r.green ? (k < 0.5 ? '#ccff9e' : '#4be03c') : r.cold ? (k < 0.5 ? '#d6fff4' : '#4fc4b0') : k < 0.35 ? '#fff0c4' : k < 0.7 ? '#ff9a4a' : '#b0401f';
+    g.fillStyle = r.tint ? r.tint[k < 0.5 ? 0 : 1] : k < 0.35 ? '#fff0c4' : k < 0.7 ? '#ff9a4a' : '#b0401f';
     for (let i = 0; i < n; i++) {
       const a = i / n * 6.283 + k;
       g.fillRect(Math.round(r.x + ox + Math.cos(a) * rad) - 1, Math.round(r.y + Math.sin(a) * rad * 0.8) - 1, 3, 3);

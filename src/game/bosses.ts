@@ -1,9 +1,9 @@
 // Die Bosse: wie sie auftauchen, laufen und was sie hinterlassen. Angriffsmuster gehören hierher.
 import { CITY_BOSS } from './scenery.ts';
 import { ROAD_L, ROAD_R, WORLD_W, CITY } from '../config/world.ts';
+import { DROPS } from '../config/coins.ts';
 import { BOSSES } from '../config/bosses.ts';
 import { LOOT } from '../config/loot.ts';
-import { SHELTER } from '../config/shelter.ts';
 import { gem } from './loot.ts';
 import { clamp } from './math.ts';
 import type { Game } from './game.ts';
@@ -46,18 +46,18 @@ export function bossLoot(g: Game, e: Enemy) {
   const n = g.bossCount - 1;
   for (let i = BOSSES.bossRed + BOSSES.bossRedGrow * n; i > 0; i--)
     gem(g, 'red', e.x + (g.rnd() - 0.5) * 70, e.y - g.rnd() * 34);
-  for (let i = Math.round((BOSSES.bossGreen + BOSSES.bossGreenGrow * n) * (1 + SHELTER.perkLuck * g.perk('luck'))); i > 0; i--)
-    gem(g, 'green', e.x + (g.rnd() - 0.5) * 50, e.y - g.rnd() * 30);
+  for (let i = DROPS.skull; i > 0; i--)
+    gem(g, 'skull', e.x, e.y);
   // Was noch auf der Straße liegt, fliegt zur Belohnung ganz von selbst zu dir.
   for (const c of g.gems)
     c.fly = Math.max(c.fly, 0.001);
 }
 
-// Boss besiegt: grüne Kristalle sind sicher, gleich öffnet der Laden.
+// Boss besiegt: die Münzen sind sicher, gleich öffnet der Laden.
 export function bossDown(g: Game, points: number) {
   g.boss = null;
-  g.events.push({ t: 'bank', n: g.risk, points });
-  g.safe = g.green;
+  g.events.push({ t: 'bank', safe: g.risk, points });
+  g.safe = { ...g.bag };
   if (LOOT.bossGate)
     g.owed++;
   g.shopIn = LOOT.shopDelay;

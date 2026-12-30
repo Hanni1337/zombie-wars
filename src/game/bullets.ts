@@ -1,7 +1,7 @@
 // Kugeln und Explosionen. Wann welche Waffe feuert, steht in weapons.ts.
 import { WORLD_W } from '../config/world.ts';
 import { shapeOf } from '../config/course.ts';
-import { SHOTS } from '../config/weapons.ts';
+import { SHOTS, WEAPONS } from '../config/weapons.ts';
 import { hurtEnemy } from './enemies.ts';
 import { ignite } from './weapons.ts';
 import { blastBack } from './flight.ts';
@@ -32,6 +32,8 @@ export function moveBullets(g: Game, dt: number) {
         explode(g, b.x, e.y - e.tall / 2, 12 + b.blast * 6, e, dmg * (b.strong ? 1.75 : 1));
       if (b.burn)
         ignite(e, 2, b.burn);
+      if (b.pin && e.hp > 0 && e.kind !== 'boss' && e.kind !== 'crystal' && !e.past && g.rnd() < WEAPONS.nail.pin)
+        e.freeze = Math.max(e.freeze ?? 0, WEAPONS.nail.pinned);
       if (b.recoil && k < 0.45 && e.kind !== 'boss' && e.kind !== 'crystal')
         e.shove = Math.max(e.shove, 190);
       if (e.kind === 'crystal' || b.pierce-- <= 0)

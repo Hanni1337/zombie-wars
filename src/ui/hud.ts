@@ -1,13 +1,17 @@
-// Anzeige während der Runde: Punkte, Herzen, Kristalle, Tore und kurze Meldungen.
+// Anzeige während der Runde: Punkte, Leben, Kristalle, Tore und kurze Meldungen.
 import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { BOSS_NAMES } from '../config/bosses.ts';
+import { wareOf } from '../config/loot.ts';
 import { LEVELS } from '../config/weapons.ts';
 import type { Arm } from '../game/weapons.ts';
+import { abilityOf, charged } from '../game/special.ts';
+import { COIN_IDS } from '../game/purse.ts';
 import { upsOf } from '../game/weapons.ts';
 import { $, game, render, spr, stage } from './app.ts';
 import { scale } from './layout.ts';
+import { coin } from './coins.ts';
 import { persist, store } from './storage.ts';
-import { byId, effectOf } from './wares.ts';
+import { effectOf } from './wares.ts';
 
 const gateEls = [0, 1, 2].map(() => {
   const d = document.createElement('div');
@@ -15,7 +19,7 @@ const gateEls = [0, 1, 2].map(() => {
   $('gates').append(d);
   return d;
 });
-const fresh = () => ({ score: -1, hearts: -1, gate: '-', wave: -1, bar: -1, rank: -1, arms: '', boss: -2, red: -1, safe: -1, risk: -1 });
+const fresh = () => ({ score: -1, life: -1, gate: '-', wave: -1, bar: -1, rank: -1, arms: '', boss: -2, red: -1, bag: '', special: '' });
 export let shown = fresh(); // was gerade dasteht. Nur was sich ändert, wird neu geschrieben.
 export const resetHud = (): void => { shown = fresh(); };
 
@@ -27,13 +31,16 @@ export function pips(arm: Arm, ahead = false): string {
 
 export function hud(): void {
   stage.toggleAttribute('data-flight', game.view > 0);
-  for (const k of ['red', 'safe', 'risk'] as const)
-    if (shown[k] !== game[k]) {
-      shown[k] = game[k];
-      $('n-' + k).textContent = (k === 'risk' ? '+' : '') + game[k].toLocaleString('de-DE');
-      if (k === 'risk')
-        $('n-risk').hidden = !game.risk;
-    }
+  if (shown.red !== game.red) {
+    shown.red = game.red;
+    $('n-red').textContent = game.red.toLocaleString('de-DE');
+  }
+  // Nur Münzen, die man in dieser Runde schon gefunden hat. Orange heißt: noch nicht gesichert.
+  const bag = COIN_IDS.map(id => `${game.bag[id]}/${game.safe[id]}`).join();
+  if (shown.bag !== bag) {
+    shown.bag = bag;
+    $('bag').replaceChildren(...COIN_IDS.filter(id => game.bag[id]).map(id => coin(id, game.bag[id], game.bag[id] > game.safe[id] ? 'open' : '')));
+  }
   if (shown.score !== game.score) {
     shown.score = game.score;
     $('score').textContent = game.score.toLocaleString('de-DE');
@@ -42,14 +49,28 @@ export function hud(): void {
     shown.wave = game.wave;
     $('wave').textContent = 'Welle ' + Math.max(1, game.wave);
   }
-  if (shown.hearts !== game.hearts) {
-    shown.hearts = game.hearts;
-    $('hearts').innerHTML = Array.from({ length: Math.max(game.baseHearts, game.hearts) }, (_, i) => `<img alt="" src="${i < game.hearts ? spr.heart : spr.heartOff}">`).join('');
-    $('hearts').setAttribute('aria-label', `${game.hearts} Herzen`);
+  const life = Math.ceil(game.life), full = Math.round(game.maxLife);
+  if (shown.life !== life) {
+    shown.life = life;
+    $('lifefill').style.width = life / full * 100 + '%';
+    $('lifenum').textContent = String(life);
+    $('life').classList.toggle('low', life < full * 0.3);
+    $('life').setAttribute('aria-label', `${life} von ${full} Leben`);
   }
   if (shown.rank !== game.rank) {
     shown.rank = game.rank;
     $('rank').textContent = 'Level ' + game.rank;
+  }
+  // Knopf der Spezialfähigkeit: füllt sich mit jedem Kill
+  const fill = game.perk('special') ? Math.floor(charged(game) * 20) * 5 : -1, special = `${fill}${game.special.left > 0}${game.character.id}`;
+  if (shown.special !== special) {
+    shown.special = special;
+    const b = $('special');
+    b.hidden = fill < 0;
+    b.classList.toggle('ready', fill >= 100 || game.special.left > 0);
+    b.querySelector('i')!.style.height = Math.max(0, fill) + '%';
+    b.querySelector('img')!.src = spr.icons['special-' + game.character.id]!;
+    b.setAttribute('aria-label', abilityOf(game).name);
   }
   const arms = game.arms.map(a => a.id + upsOf(a) + a.perk).join();
   if (shown.arms !== arms) {
@@ -75,8 +96,8 @@ export function hud(): void {
     shown.gate = key;
     $('gates').hidden = !g;
     g?.options.forEach((id, i) => {
-      const u = byId(id), el = gateEls[i]!;
-      el.querySelector('img')!.src = spr.icons[id]!;
+      const u = wareOf(id), el = gateEls[i]!;
+      el.querySelector('img')!.src = spr.icons[u.icon]!;
       el.children[1]!.textContent = u.name;
       el.children[2]!.textContent = effectOf(u);
     });

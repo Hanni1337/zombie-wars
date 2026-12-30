@@ -9,18 +9,28 @@
 
 ## Figuren
 
-Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figur.
+Vor jeder Runde wählst du eine. Die Startwaffe gehört fest zur Figur. Am Anfang gibt es nur den Wachmann, die übrigen kauft man in dieser Reihenfolge mit Totenschädeln frei.
 
 - **Der Wachmann:** Maschinenpistole, trifft auf jede Entfernung.
-- **Der Berserker:** Axt mit breitem Hieb, trifft alles direkt vor ihm. Er hat ein Herz mehr, und jeder Hieb stößt Bosse ein Stück zurück.
+- **Die Mechanikerin:** Nagelpistole. Drohne und Geschützturm machen bei ihr mehr Schaden.
 - **Der Streuner:** Schrotflinte, kurze Reichweite, mehrere Ziele, aus der Nähe sehr stark.
+- **Die Nonne:** wirft Weihwasser und beginnt mit der heiligen Aura.
+- **Der Berserker:** Axt mit breitem Hieb, trifft alles direkt vor ihm. Er hat mehr Leben, und jeder Hieb stößt Bosse ein Stück zurück.
+
+Jede Figur hat eine Spezialfähigkeit, die sich durch Kills auflädt: Sperrfeuer, Geschütz, Ausweichrolle, Segen, Raserei. Sie löst von selbst aus oder per Knopf, das stellt man in der Pause ein.
+
+## Leben
+
+- Ein durchgehender Lebensbalken. Je nach Gegner kostet ein Biss unterschiedlich viel.
+- Verbände heilen, mit Kreuzen und Blutphiolen kommen Regeneration, Aura, Wiederbelebung und Vampirismus dazu.
 
 ## Level und Waffen
 
 - Jeder rote Kristall gibt auch einen Punkt Erfahrung. Ausgeben im Laden kostet keine Erfahrung. Jede Runde beginnt bei Level 1.
 - Bei jedem Aufstieg hält das Spiel an, und du wählst eines von drei Power-ups für deine Waffen.
 - Auf Level 6, 9 und 18 wählst du stattdessen eine von drei neuen Waffen. So trägst du am Ende vier.
-- Zu finden sind Flammenwerfer, Teslaspule, Granatwerfer, Sägeblatt und Drohne. Alle feuern von selbst.
+- Zu finden sind Flammenwerfer, Teslaspule, Granatwerfer, Sägeblatt, Drohne und Geschützturm. Mit Zahnrädern kommen Kettensäge, Scharfschützengewehr, Säurespritze, Leuchtpistole und Krähenschwarm dazu. Alle feuern von selbst.
+- Haben zwei passende Waffen ihren Perk, kann man sie zu einer Superwaffe verschmelzen, wenn die Evolution freigekauft ist. Für jede Figur gibt es eine.
 - Vier Power-ups auf einer Waffe schalten ihren Perk frei, du wählst einen von zweien. Mehr als acht Power-ups passen auf keine Waffe.
 - Schnellfeuer und Kaliber aus Laden und Kisten gelten für alle Waffen, die übrigen Upgrades für die Startwaffe. Für den Perk zählen sie nicht.
 
@@ -28,6 +38,8 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 
 - **Normale Zombies** bilden die Masse.
 - **Schnelle Zombies** sind schwerer zu treffen und geben dafür mehr Punkte.
+- **Elite-Zombies** sind groß, zäh und langsam. Ab Welle 2 kommen in jeder Welle einige. Nur sie haben Blutphiolen.
+- **Schatzzombies** tauchen selten auf und nur, wenn man blaue Perlen investiert hat. Sie sind voller roter Kristalle.
 - **Kristallzombies** kommen in jeder zweiten Welle (2, 4, 6 …). Sie stehen still am Straßenrand, tief genug für die Axt, halten sehr viel aus und schlucken jede Kugel. Waffen, die selbst zielen, lassen sie in Ruhe. Nach 12 Sekunden verschwinden sie im Nebel.
 - **Bosse** kommen immer wieder, jeder härter als der vorige.
 
@@ -44,7 +56,8 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 - Eine Dornenhecke versperrt die Straße, von hinten kommt die Horde. Die Figur schießt nicht, sondern schneidet sich mit dem Buschmesser durch, nach vorn oder zur Seite.
 - Die erste Flucht kommt in Welle 8, 9 oder 10, danach alle 4 bis 6 Wellen. Wann genau, ist jedes Mal anders.
 - Wer entkommt, lässt alle Verfolger explodieren. Dafür gibt es keine Punkte und keine Kristalle.
-- Waffen, Level und Figur spielen dabei keine Rolle. Jede weitere Flucht ist etwas länger und die Horde etwas schneller.
+- In der Hecke hängen blaue Perlen, abseits des hellen Wegs.
+- Waffen, Level und Figur spielen dabei keine Rolle, nur das Buschmesser lässt sich verbessern. Jede weitere Flucht ist etwas länger und die Horde etwas schneller.
 
 ## Kreuzungen
 
@@ -52,21 +65,22 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 - Du wählst, indem du auf einer Seite des Bildschirms bleibst. Die Kamera dreht sich in diese Richtung, dann ist der neue Weg wieder die normale Straße.
 - Ein Weg ist schwerer, zufällig links oder rechts: 20 % an der ersten Kreuzung, 30 % an der zweiten und so weiter. Um so viel mehr Zombies kommen dort, und um so viel mehr halten sie aus. Das gilt bis zur nächsten Kreuzung.
 - Welcher Weg schwerer ist, sieht man vorher: mehr Zombies mit glühenden Augen im Nebel, rote statt helle Pfeile und eine Meldung.
-- Eine Belohnung für den schwereren Weg gibt es noch nicht.
+- Auf dem schwereren Weg liegen Kreuze, bei jeder weiteren Kreuzung mehr.
 
 ## Upgrades
 
 - Nach einer bestimmten Zahl abgeschossener Zombies kommt ein Zombie im gelben Schutzanzug. Er lässt ein Power-up liegen, das du einsammelst.
-- Die meisten Zombies lassen rote Kristalle fallen. Damit kaufst du nach jedem Boss ein: vier Angebote, kaufen kannst du mehrere oder keins. Der Rest bleibt bis zum Ende der Runde.
-- Manche Zombies und jeder Boss lassen grüne Kristalle fallen. Die behältst du und kaufst damit im Unterschlupf dauerhafte Verbesserungen.
-- Ein Kristallzombie gibt für jedes verlorene Viertel seines Lebens grüne Kristalle, für das letzte am meisten. Wer auf ihn hält, verpasst rote Kristalle: Die Wahl zwischen dieser Runde und dem langfristigen Fortschritt soll schwerfallen.
-- Grüne Kristalle sind erst sicher, wenn der nächste Boss besiegt ist. Scheiterst du vorher oder brichst ab, verlierst du die Hälfte der ungesicherten.
+- Die meisten Zombies lassen rote Kristalle fallen. Damit kaufst du nach jedem Boss im Schwarzmarkt ein: vier Angebote, kaufen kannst du mehrere oder keins. Der Rest bleibt bis zum Ende der Runde.
+- Die Angebote haben fünf Seltenheiten von Common bis Legendary. Seltenes ist stärker und im selben Verhältnis teurer. Epic und Legendary bringen besondere Effekte, Legendary bleibt immer selten.
+- Sechs Währungen nimmst du mit nach Hause und kaufst damit im Unterschlupf dauerhafte Verbesserungen. Jede hat genau eine Quelle, siehe `unterschlupf.md`.
+- Ein Kristallzombie gibt für jedes verlorene Viertel seines Lebens grüne Edelsteine, für das letzte am meisten. Wer auf ihn hält, verpasst rote Kristalle: Die Wahl zwischen dieser Runde und dem langfristigen Fortschritt soll schwerfallen.
+- Alle sechs sind erst sicher, wenn der nächste Boss besiegt ist. Scheiterst du vorher oder brichst ab, verlierst du die Hälfte der ungesicherten.
 - Power-ups und Käufe im Laden gelten nur für die laufende Runde.
 
 ## Progression
 
 - In der allerersten Runde schaffst du den ersten Boss und danach noch ein, zwei Wellen, dann ist Schluss.
-- Weiter kommst du erst mit dauerhaften Verbesserungen für grüne Kristalle.
+- Weiter kommst du erst mit dauerhaften Verbesserungen aus dem Unterschlupf. Freischaltungen sind wichtiger als reine Prozentwerte.
 - Umgesetzt über `hpSteps` und `hpGrow` in `src/config/waves.ts` und `bossHpWall` in `src/config/bosses.ts`: sanft bis zum ersten Boss (Welle 3), danach eine Wand in den Wellen 4 bis 6.
 
 ## Bestenliste
@@ -94,7 +108,7 @@ Vor jeder Runde wählst du eine von dreien. Die Startwaffe gehört fest zur Figu
 
 ## Offene Fragen
 
-- [ ] Wann ist die Runde vorbei: beim ersten Zombie, der dich erreicht, oder gibt es Lebenspunkte?
+- [x] Wann ist die Runde vorbei: beim ersten Zombie, der dich erreicht, oder gibt es Lebenspunkte? Lebenspunkte.
 - [ ] Einzelne Figur oder ein wachsender Trupp?
 - [ ] Pausiert das Spiel bei der Upgrade-Wahl, oder wählst du im Laufen, indem du durch eines von drei Toren steuerst?
 - [ ] Endgültiger Name (Arbeitstitel: Zombie Wars)

@@ -2,11 +2,13 @@
 import { FLIGHT } from '../config/flight.ts';
 import { PLAYER } from '../config/player.ts';
 import { ROAD_L, ROAD_R, WORLD_W } from '../config/world.ts';
+import { SHELTER } from '../config/shelter.ts';
 import { shapeOf } from '../config/course.ts';
 import { clamp } from './math.ts';
 import { NOSE, hurtBlock } from './course.ts';
 import type { Block } from './course.ts';
 import { roll } from './math.ts';
+import { lose } from './life.ts';
 import { startWave } from './waves.ts';
 import type { Game } from './game.ts';
 import type { Enemy } from './types.ts';
@@ -54,7 +56,7 @@ export function planFlight(g: Game) {
 
 // Alles in der Welt um dy verschieben. Damit fährt die Kamera, ohne dass sich jemand bewegt.
 export function shiftWorld(g: Game, dy: number) {
-  for (const list of [g.enemies, g.items, g.gems, g.segments, g.blocks, g.bullets, g.shots, g.zones])
+  for (const list of [g.enemies, g.items, g.gems, g.segments, g.blocks, g.bullets, g.shots, g.zones, g.flares])
     for (const o of list)
       o.y += dy;
   const f = g.flight;
@@ -119,7 +121,7 @@ function inReach(g: Game): Block[] {
 
 export const cutting = (g: Game): boolean => g.flight?.phase === 'run' || g.flight?.phase === 'pan';
 
-// Das Buschmesser schlägt von selbst zu, nach vorn und zur Seite gleich stark und bei allen Figuren gleich schnell.
+// Das Buschmesser schlägt von selbst zu, nach vorn und zur Seite gleich stark. Schneller wird es nur im Unterschlupf.
 export function chop(g: Game, dt: number) {
   const f = g.flight!;
   f.chop = Math.max(0, f.chop - dt);
@@ -128,7 +130,7 @@ export function chop(g: Game, dt: number) {
   const hit = inReach(g);
   if (!hit.length)
     return;
-  f.chop = FLIGHT.chop;
+  f.chop = FLIGHT.chop / (1 + SHELTER.machete * g.perk('machete'));
   f.hand = -f.hand;
   g.events.push({ t: 'chop', side: f.hand, turn: g.aim });
   for (const b of hit)
@@ -181,14 +183,9 @@ export function moveFlight(g: Game, dt: number) {
       }
     if (f.front < g.py + 7 && g.invuln <= 0) {
       f.bites++;
-      g.hearts--;
-      g.invuln = PLAYER.invuln + 0.4;
       f.front = g.py + FLIGHT.bite;
-      g.events.push({ t: 'hurt', x: g.x, y: g.py }, { t: 'caught' });
-      if (g.hearts <= 0) {
-        g.over = true;
-        g.events.push({ t: 'over' });
-      }
+      g.events.push({ t: 'caught' });
+      lose(g, FLIGHT.hurt, PLAYER.invuln + 0.4);
     }
     // Nie ganz abgehängt: Man soll sie immer im Nacken sehen.
     f.front = clamp(f.front, g.py + 6, Math.min(g.h - 34, g.py + FLIGHT.gap));

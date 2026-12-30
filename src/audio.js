@@ -182,6 +182,19 @@ export class Sound {
             this.hiss(t + 0.24, 0.04, 0.12, 3200, 'bandpass', this.fx, 2200, 4);
             return;
         }
+        if (gun === 'nail') {
+            this.hiss(t, 0.05, 0.16, 4200 + Math.random() * 600, 'bandpass', this.fx, 1800, 2);
+            this.synth('square', 330 + Math.random() * 30, t, 0.04, 0.07, 2200, 1, this.fx, 140);
+            return;
+        }
+        if (gun === 'turret') {
+            this.hiss(t, 0.06, 0.09, 1900, 'lowpass', this.fx, 500);
+            return;
+        }
+        if (gun === 'flare') {
+            this.hiss(t, 0.5, 0.22, 900, 'bandpass', this.fx, 4200, 1.5);
+            return;
+        }
         this.hiss(t, 0.09, 0.2, 2600 + Math.random() * 700, 'lowpass', this.fx, 420);
         this.synth('square', 210 + Math.random() * 25, t, 0.07, 0.1, 1500, 1, this.fx, 55);
     }
@@ -202,6 +215,34 @@ export class Sound {
     } }
     beam() { const t = this.ready; if (t >= 0)
         this.synth('square', 1250, t, 0.06, 0.035, 4000, 1, this.fx, 500); }
+    snipe() { const t = this.ready; if (t >= 0) {
+        this.hiss(t, 0.45, 0.6, 3600, 'lowpass', this.fx, 120);
+        this.synth('square', 160, t, 0.2, 0.28, 1400, 1, this.fx, 30);
+    } }
+    // Flasche zerbricht, Säure zischt, Fackel faucht
+    land(kind) { const t = this.ready; if (t >= 0) {
+        if (kind === 'flask')
+            this.synth('triangle', 2100 + Math.random() * 500, t, 0.09, 0.07, 6000, 1, this.fx, 1200);
+        this.hiss(t, kind === 'flask' ? 0.16 : 0.5, 0.12, kind === 'flask' ? 5200 : 3000, 'highpass', this.fx, 1800);
+    } }
+    caw() { const t = this.ready; if (t >= 0)
+        this.synth('sawtooth', 520 + Math.random() * 90, t, 0.16, 0.05, 1500, 9, this.fx, 330); }
+    chainsaw() {
+        const t = this.ready;
+        if (t < 0 || t - (this.lastSaw ?? -1) < 0.24)
+            return;
+        this.lastSaw = t;
+        this.synth('sawtooth', 74 + Math.random() * 14, t, 0.32, 0.09, 700, 5, this.crush, 82);
+    }
+    // Spezialfähigkeit: Glocke für die Nonne, sonst ein anschwellender Schlag
+    special(who) { const t = this.ready; if (t >= 0) {
+        if (who === 'nun')
+            [62, 69, 74, 81].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.03, 1.6, 0.18, 4200, 1, this.fx));
+        else {
+            this.synth('sawtooth', 110, t, 0.5, 0.26, 1600, 6, this.crush, 260);
+            this.hiss(t, 0.4, 0.2, 700, 'bandpass', this.fx, 3000, 1.2);
+        }
+    } }
     lob() { const t = this.ready; if (t >= 0)
         this.synth('triangle', 210, t, 0.16, 0.3, 900, 1, this.fx, 90); }
     saw() { const t = this.ready; if (t >= 0)
@@ -319,7 +360,7 @@ export class Sound {
         const t = this.ready;
         if (t < 0)
             return;
-        if (kind === 'green') {
+        if (kind !== 'red') {
             [86, 93, 98].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.06, 0.35, 0.2, 5000, 1, this.fx));
             return;
         }
@@ -344,6 +385,12 @@ export class Sound {
         [74, 81, 86].forEach((m, i) => this.synth('square', hz(m), t + 0.5 + i * 0.09, 0.3, 0.1, 3000, 1, this.fx)); }
     buy() { const t = this.ready; if (t >= 0)
         [57, 69, 74, 81].forEach((m, i) => this.synth('square', hz(m), t + i * 0.05, 0.2, 0.1, 2800, 1, this.fx)); }
+    // Die Aura fängt einen Biss ab
+    shield() { const t = this.ready; if (t >= 0)
+        [81, 88].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.04, 0.6, 0.2, 5200, 1, this.fx)); }
+    // Würfel auf Holz
+    roll() { const t = this.ready; if (t >= 0)
+        [0, 0.05, 0.12, 0.21].forEach((d, i) => this.hiss(t + d, 0.04, 0.3 - i * 0.05, 1500 + i * 200, 'bandpass', this.fx, 700, 3)); }
     warn() { const t = this.ready; if (t >= 0)
         for (let i = 0; i < 3; i++)
             this.synth('sawtooth', 73, t + i * 0.7, 0.62, 0.3, 700, 6, this.fx, 69); }

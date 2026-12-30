@@ -2,6 +2,7 @@
 export const COURSE = {
   first: 100, // so viele Pixel nach Beginn der Stadt kommt frühestens die erste Kurve oder Brücke
   gap: [200, 450], // danach so viel gerade Straße dazwischen, ausgewürfelt
+  litter: [230, 380], // in der Ödnis steht nach so vielen Pixeln wieder ein Wrack oder Fass am Straßenrand
   slant: 46, // auf so vielen Pixeln geht die Breite eines Stücks in die des nächsten über
   slow: 0.35, // Anteil des Tempos, der vor einer Barrikade über die ganze Straße bleibt
   dug: 0.52, // ... und wie viel, sobald die eigene Spur frei ist
@@ -21,13 +22,13 @@ export const COURSE = {
 export type Kind = 'street' | 'bend' | 'bridge' | 'escape';
 // secs: Sekunden Dauerfeuer, bis es zerbricht. half/deep: halbe Breite und Tiefe am Boden.
 // hits: Hiebe mit dem Buschmesser. vine: Ranken, an ihnen prallen Schüsse ab.
-interface Shape { secs?: number; hits: number; half: number; deep: number; vine?: boolean; gem?: 'red' | 'green' }
+interface Shape { secs?: number; hits: number; half: number; deep: number; vine?: boolean; gem?: 'red' | 'pearl' }
 export const BLOCKS = {
-  // Dornenhecke der Flucht: hell und dünn oder dunkel und dornig, dazu Kristalle in hellen Ranken
+  // Dornenhecke der Flucht: hell und dünn oder dunkel und dornig, dazu Kristalle und Perlen in hellen Ranken
   vine: { hits: 2, half: 7.5, deep: 13, vine: true },
   thorn: { hits: 4, half: 7.5, deep: 13, vine: true },
   vineRed: { hits: 2, half: 7.5, deep: 13, vine: true, gem: 'red' },
-  vineGreen: { hits: 2, half: 7.5, deep: 13, vine: true, gem: 'green' },
+  vinePearl: { hits: 2, half: 7.5, deep: 13, vine: true, gem: 'pearl' },
   // Hindernisse auf der Straße
   crate: { secs: 0.3, hits: 1, half: 7, deep: 11 },
   concrete: { secs: 1, hits: 3, half: 13, deep: 9 },

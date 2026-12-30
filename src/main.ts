@@ -1,5 +1,6 @@
 // Startet das Spiel und gibt den Takt vor. Menüs und Bedienung stehen in ui/, die Regeln in game/.
-import { Game, rescued } from './game/game.ts';
+import { Game } from './game/game.ts';
+import { purse, rescued, total } from './game/purse.ts';
 import { $, $$, game, render, setGame, show, sound, spr, stage, state } from './ui/app.ts';
 import { handle } from './ui/events.ts';
 import { hud, shown } from './ui/hud.ts';
@@ -47,8 +48,10 @@ function advance(dt: number): void {
     }
     for (const e of game.events.splice(0))
       handle(e);
-    if (state === 'play' && game.arms.some(a => a.id === 'flame'))
+    if (state === 'play' && game.arms.some(a => a.id === 'flame' || a.id === 'hellmouth'))
       sound.flame();
+    if (state === 'play' && game.arms.some(a => a.id === 'chainsaw'))
+      sound.chainsaw();
   }
   render.draw(game, dt, 'play');
   hud();
@@ -57,6 +60,10 @@ function advance(dt: number): void {
 // ---- Start ----
 for (const el of $$<HTMLImageElement>('[data-gem]'))
   el.src = spr.gemIcon[el.dataset.gem!]!;
+for (const el of $$<HTMLImageElement>('[data-icon]'))
+  el.src = spr.icons[el.dataset.icon!]!;
+for (const el of $$('.wall'))
+  el.style.backgroundImage = `url(${spr.wall})`;
 new ResizeObserver(layout).observe(stage);
 layout();
 setMute(store.muted);
@@ -74,9 +81,10 @@ const restore = (d?: { run?: ReturnType<Game['save']> }) => {
     return;
   setGame(new Game(render.H, store.perks));
   game.load(d.run);
-  // Die Runde geht weiter, also stehen ihre ungesicherten Kristalle wieder auf dem Spiel.
-  store.green -= Math.min(refunded, rescued(game.risk));
-  store.risk = refunded ? game.risk : 0;
+  // Die Runde geht weiter, also stehen ihre ungesicherten Münzen wieder auf dem Spiel.
+  const back = rescued(game.risk);
+  store.coins = purse(id => store.coins[id] - Math.min(refunded[id], back[id]));
+  store.risk = total(refunded) ? game.risk : purse();
   persist();
   shown.gate = '-';
   hud();

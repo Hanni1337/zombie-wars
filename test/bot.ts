@@ -1,5 +1,7 @@
 // Simulierte Spieler. Sie spielen dieselbe Spiellogik wie du, nur ohne Bild und viel schneller.
+import { FIELDS } from '../src/config/shelter.ts';
 import { WORLD_W } from '../src/config/world.ts';
+import type { Purse } from '../src/game/purse.ts';
 import { Game } from '../src/game/game.ts';
 
 // Zufall mit Startwert: Dieselbe Zahl ergibt immer dieselbe Runde.
@@ -7,6 +9,20 @@ export function seeded(seed: number): () => number {
   let a = (seed * 7919) % 2147483647 || 1;
   return () => (a = (a * 16807) % 2147483647) / 2147483647;
 }
+
+// Für Tests, in denen es nicht um die Stärke geht: eine Figur, die alles niedermäht
+export function strong(g: Game): Game {
+  Object.assign(g.boost, { damage: 30, rate: 0.7 });
+  return g;
+}
+
+// Drei typische Spieler: neu, nach etwa zehn Runden und fast fertig
+export const PROFILES: Record<string, Record<string, number>> = {
+  'Erste Runde': {},
+  'Etwas ausgebaut': { weapons: 1, perks: 1, machete: 1, aura: 1, revive: 1, life: 1, regen: 1, chars: 4, poison: 1, special: 1, dmg: 2, crit: 1, vamp: 1, boom: 1, xp: 2, start: 1, early: 1, choice: 1 },
+  'Weit ausgebaut': Object.fromEntries(FIELDS.map(f => [f.id, Math.min(4, f.costs.length)])),
+  'Voll ausgebaut': Object.fromEntries(FIELDS.map(f => [f.id, f.costs.length])),
+};
 
 export interface Run {
   wave: number;
@@ -17,7 +33,7 @@ export interface Run {
   seconds: number;
   red: number; // gesammelte rote Kristalle, auch die ausgegebenen
   bites: number;
-  green: number;
+  coins: Purse;
   over: boolean;
 }
 
@@ -70,7 +86,7 @@ export function play(who: string, perks: Record<string, number>, seed: number, {
     }
     while (g.choice) g.choose(Math.floor(pick() * g.choice.options.length));
   }
-  return { wave: g.wave, score: g.score, kills: g.kills, bosses, level: g.rank, seconds: Math.round(g.time), red, bites, green: g.kept, over: g.over };
+  return { wave: g.wave, score: g.score, kills: g.kills, bosses, level: g.rank, seconds: Math.round(g.time), red, bites, coins: g.kept, over: g.over };
 }
 
 export const median = (list: number[]): number => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;

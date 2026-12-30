@@ -1,5 +1,7 @@
 // Licht: Alles wird abgedunkelt, nur Lampen, Feuer und Waffen hellen es auf.
 import { dronesAt, reachOf } from '../game/weapons.ts';
+import { parts } from '../game/evolutions.ts';
+import { gearLights } from './gear.ts';
 import { blockLights } from './blocks.ts';
 import { SLASH } from './effects.ts';
 import type { Blaze } from './inferno.ts';
@@ -43,9 +45,10 @@ export function lights(scene: Renderer, game: Game, hz: number, py: number, sx: 
   blockLights(scene, game.blocks.filter(b => b.y > hz - 30 && b.y - b.deep < H + 30), add);
   const flicker = scene.calm ? 0 : Math.sin(scene.t * 17) * 0.07;
   for (const z of game.zones)
-    add(scene.fire, z.x + ox, z.y - 4, Math.min(1, z.life) * 0.7 + flicker);
+    add({ fire: scene.fire, acid: scene.aura, holy: scene.vein }[z.kind], z.x + ox, z.y - 4, Math.min(1, z.life) * 0.7 + flicker);
+  gearLights(scene, game, add);
   if (!game.over)
-    for (const a of game.arms) {
+    for (const a of game.arms.flatMap(parts)) {
       if (a.id === 'flame')
         add(scene.fire, game.x + ox, py - 22 - reachOf(game, 'flame') * 0.5, 0.75 + flicker);
       if (a.id === 'drone')
@@ -63,8 +66,8 @@ export function lights(scene: Renderer, game: Game, hz: number, py: number, sx: 
     if ((e.burn ?? 0) > 0 && ++torches <= 16)
       add(scene.torch, e.x + ox, e.y - 8, 0.6 + flicker);
   for (const c of game.gems)
-    if (c.kind === 'green')
-      add(scene.sheen, c.x + ox, c.y - 4, 0.8);
+    if (c.kind !== 'red')
+      add(scene.sheen[c.kind], c.x + ox, c.y - 4, 0.8);
   for (const p of game.items)
     add(scene.charge, p.x + ox, p.y - 8, 0.8);
   if (game.boss?.look === 2)
