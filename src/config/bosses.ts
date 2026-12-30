@@ -9,8 +9,6 @@ export const BOSSES = {
   bossFlow: 0.3, // Zustrom während eines Bosskampfs
   bossRed: 24, // so viele rote lässt ein Boss fallen, plus ...
   bossRedGrow: 8, // ... so viele mehr pro weiterem Boss
-  bossGreen: 10, // so viele grüne: Nach dem ersten Boss reicht es für die erste Verbesserung
-  bossGreenGrow: 2,
 };
 
 export const BOSS_NAMES = ['Der Schlachter', 'Der Totengräber', 'Der Heizer'];

@@ -1,8 +1,10 @@
 // Übersetzt Ereignisse aus der Spiellogik in Ton, Meldungen und Menüs. Das Bild dazu macht render.react.
 import { BOSS_NAMES } from '../config/bosses.ts';
+import { COINS } from '../config/coins.ts';
 import { PLAYER } from '../config/player.ts';
 import { percent } from '../config/text.ts';
 import type { GameEvent } from '../game/types.ts';
+import { plus, purse, total } from '../game/purse.ts';
 import { lookAt } from '../game/scenery.ts';
 import { buzz, game, render, sound } from './app.ts';
 import { hint, toast } from './hud.ts';
@@ -75,30 +77,34 @@ export function handle(e: GameEvent): void {
       break;
     case 'gem':
       sound.gem(e.kind);
-      if (e.kind === 'green') {
+      if (e.kind !== 'red') {
         // Direkt nach einem Boss sind sie sofort sicher, sonst erst beim nächsten.
         if (game.shopIn >= 0)
-          store.green += e.n;
+          store.coins[e.kind] += e.n;
         store.risk = game.risk;
         persist();
         buzz(20);
-        hint('risk', 'Grüner Kristall', 'Sicher erst nach dem nächsten Boss. Stirbst du vorher, verlierst du die Hälfte.');
+        // Beim allerersten Fund die Regel, danach bei jeder neuen Sorte, wofür sie gut ist.
+        if (!store.hints.risk)
+          hint('risk', COINS[e.kind].one, 'Sicher erst nach dem nächsten Boss. Stirbst du vorher, verlierst du die Hälfte.');
+        else
+          hint('coin-' + e.kind, COINS[e.kind].one, COINS[e.kind].hint);
       }
       else
         hint('xp', 'Rote Kristalle', 'Geben Erfahrung. Nach dem Boss kaufst du damit auch ein.');
       break;
     case 'bank':
-      toast('Erledigt', `+${e.points} Punkte` + (e.n ? `, ${e.n} ${e.n === 1 ? 'grüner Kristall' : 'grüne Kristalle'} gesichert` : ''));
-      store.green += e.n;
-      store.risk = 0;
+      toast('Erledigt', `+${e.points} Punkte` + (total(e.safe) ? ', Beute gesichert' : ''));
+      store.coins = plus(store.coins, e.safe);
+      store.risk = purse();
       persist();
-      if (e.n)
+      if (total(e.safe))
         sound.bank();
       break;
     case 'crystal':
       sound.crystal();
       buzz(30);
-      hint('crystal', 'Kristallzombie', 'Gibt grüne Kristalle, solange du auf ihn hältst');
+      hint('crystal', 'Kristallzombie', 'Gibt grüne Edelsteine, solange du auf ihn hältst');
       break;
     case 'shard':
       sound.shard(e.last);

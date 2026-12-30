@@ -24,7 +24,7 @@ test('Zu kurz, zu lang, unsichtbar oder mit Sonderzeichen geht nicht', () => {
   assert.equal(tidy('  Max   Power '), 'Max Power');
 });
 
-const PERKS: Record<string, number>[] = [{}, { damage: 3, rate: 2, heart: 1 }, { damage: 7, rate: 5, heart: 2, magnet: 2, luck: 2, haggle: 1 }];
+const PERKS: Record<string, number>[] = [{}, { damage: 3, rate: 2, heart: 1 }, { damage: 7, rate: 5, heart: 2, magnet: 2, haggle: 1 }];
 const run = (who: string, perks: Record<string, number>, seed: number): Run => {
   const { wave, score, kills, bosses, seconds } = play(who, perks, seed, { maxWave: 30, crystals: seed % 2 === 0, path: 'hard' });
   return { wave, score, kills, bosses, seconds, who };

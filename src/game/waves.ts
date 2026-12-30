@@ -70,6 +70,11 @@ export function direct(g: Game, dt: number) {
       const pack = Math.min(g.left, Math.round(size * (0.7 + g.rnd() * 0.6)));
       horde(g, pack);
       g.left -= pack;
+      // Die Elite verteilt sich gleichmäßig über die Welle.
+      while (g.elites > 0 && g.left <= g.whole * g.elites / (elitesIn(g.wave) + 1)) {
+        g.elites--;
+        spawn(g, 'elite');
+      }
       // Vor den Toren etwas Luft lassen, damit man in Ruhe wählen kann.
       g.spawnIn = pack / (flow(g) * (1 + g.extra)) * (g.gate ? 1.4 : 1);
     }
@@ -117,7 +122,8 @@ function nextWave(g: Game) {
 }
 
 export function startWave(g: Game) {
-  g.left = Math.round(waveSize(g.wave) * (1 + g.extra));
+  g.left = g.whole = Math.round(waveSize(g.wave) * (1 + g.extra));
+  g.elites = elitesIn(g.wave);
   g.lull = 1.2;
   g.spawnIn = 0.6;
   if (g.wave % ZOMBIES.crystalEvery === 0 && !g.crystal)
@@ -129,6 +135,8 @@ export function toughness(g: Game) {
   const steps = WAVES.hpSteps, over = g.wave - steps.length;
   return over <= 0 ? steps[Math.max(0, g.wave - 1)]! : steps.at(-1)! * Math.pow(WAVES.hpGrow, over);
 }
+
+export const elitesIn = (wave: number): number => wave < ZOMBIES.eliteFrom ? 0 : Math.min(ZOMBIES.eliteMost, 1 + Math.floor((wave - ZOMBIES.eliteFrom) / ZOMBIES.eliteEvery));
 
 export const waveSize = (wave: number): number => WAVES.waveSize + WAVES.waveSizeGrow * wave;
 
@@ -155,16 +163,27 @@ export function horde(g: Game, n: number) {
   }
 }
 
-export function spawn(g: Game, kind: 'walker' | 'runner' | 'carrier', x = ROAD_L + 10 + g.rnd() * (ROAD_R - ROAD_L - 20), row = 0) {
+// Halbe Breite, Höhe und Tempo
+const BODY = {
+  walker: [6.5, 19, ZOMBIES.walkerSpeed],
+  runner: [5, 15, ZOMBIES.runnerSpeed],
+  carrier: [6.5, 19, ZOMBIES.walkerSpeed],
+  elite: [9, 27, ZOMBIES.eliteSpeed],
+} as const;
+
+export function spawn(g: Game, kind: 'walker' | 'runner' | 'carrier' | 'elite', x = ROAD_L + 10 + g.rnd() * (ROAD_R - ROAD_L - 20), row = 0) {
   const w = Math.max(0, g.wave - 1), [L, R] = bounds(g, g.horizon);
   const base = kind === 'runner' ? ZOMBIES.runnerHp : ZOMBIES.walkerHp;
   let hp = Math.round(base * toughness(g) * (1 + g.extra));
   if (kind === 'carrier')
     hp = hp * ZOMBIES.carrierHp + ZOMBIES.carrierExtra;
+  if (kind === 'elite')
+    hp *= ZOMBIES.eliteHp;
+  const [half, tall, pace] = BODY[kind];
   g.enemies.push({
-    kind, hp, max: hp, half: kind === 'runner' ? 5 : 6.5, tall: kind === 'runner' ? 15 : 19,
+    kind, hp, max: hp, half, tall,
     x: clamp(x, L + 7, R - 7), y: g.horizon + 4 - row * 10 - g.rnd() * 8,
-    speed: (kind === 'runner' ? ZOMBIES.runnerSpeed : ZOMBIES.walkerSpeed) * (1 + w * WAVES.speedGrow) * (0.88 + g.rnd() * 0.24),
-    look: kind === 'carrier' ? 0 : Math.floor(g.rnd() * 4), phase: g.rnd() * 6, flash: 0, push: 0, shove: 0, past: false,
+    speed: pace * (1 + w * WAVES.speedGrow) * (0.88 + g.rnd() * 0.24),
+    look: kind === 'carrier' ? 0 : Math.floor(g.rnd() * (kind === 'elite' ? 2 : 4)), phase: g.rnd() * 6, flash: 0, push: 0, shove: 0, past: false,
   });
 }

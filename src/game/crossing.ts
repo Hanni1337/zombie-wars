@@ -1,6 +1,7 @@
 // Y-Kreuzungen: Die Straße teilt sich, und die Seite, auf der die Figur steht, entscheidet über den Weg.
 // Die Logik dreht nichts. Sie kennt nur, wo die Kreuzung ist und wie weit die Drehung schon ist.
 import { WORLD_W, SCROLL, RUSH, CROSSING } from '../config/world.ts';
+import { DROPS } from '../config/coins.ts';
 import { winding } from './course.ts';
 import { clamp, roll } from './math.ts';
 import { take } from './shop.ts';
@@ -39,8 +40,11 @@ export function moveCrossing(g: Game, dt: number): void {
   const c = g.crossing!;
   if (c.turn >= 0) {
     c.turn = Math.min(1, c.turn + dt / CROSSING.turn);
-    if (c.turn === 1)
+    if (c.turn === 1) {
       g.crossing = null;
+      if (g.extra > 0)
+        graves(g);
+    }
     return;
   }
   const rush = g.shopIn < 0 && clear(g);
@@ -60,6 +64,13 @@ export function moveCrossing(g: Game, dt: number): void {
   g.rolled += g.road * dt;
   if (c.y >= g.py)
     turnOff(g);
+}
+
+// Auf dem schwereren Weg liegen zur Belohnung Kreuze. Sie kommen in einer Schlangenlinie aus dem Nebel.
+function graves(g: Game): void {
+  const n = DROPS.cross + DROPS.crossMore * (g.crossings - 1);
+  for (let i = 0; i < n; i++)
+    g.gems.push({ kind: 'cross', n: 1, x: WORLD_W / 2 + Math.sin(i * 0.8) * 30, y: g.horizon - i * 13, age: g.rnd(), fly: 0 });
 }
 
 function turnOff(g: Game): void {

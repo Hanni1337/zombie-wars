@@ -3,9 +3,11 @@ import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { BOSS_NAMES } from '../config/bosses.ts';
 import { LEVELS } from '../config/weapons.ts';
 import type { Arm } from '../game/weapons.ts';
+import { COIN_IDS } from '../game/purse.ts';
 import { upsOf } from '../game/weapons.ts';
 import { $, game, render, spr, stage } from './app.ts';
 import { scale } from './layout.ts';
+import { coin } from './coins.ts';
 import { persist, store } from './storage.ts';
 import { byId, effectOf } from './wares.ts';
 
@@ -15,7 +17,7 @@ const gateEls = [0, 1, 2].map(() => {
   $('gates').append(d);
   return d;
 });
-const fresh = () => ({ score: -1, life: -1, gate: '-', wave: -1, bar: -1, rank: -1, arms: '', boss: -2, red: -1, safe: -1, risk: -1 });
+const fresh = () => ({ score: -1, life: -1, gate: '-', wave: -1, bar: -1, rank: -1, arms: '', boss: -2, red: -1, bag: '' });
 export let shown = fresh(); // was gerade dasteht. Nur was sich ändert, wird neu geschrieben.
 export const resetHud = (): void => { shown = fresh(); };
 
@@ -27,13 +29,16 @@ export function pips(arm: Arm, ahead = false): string {
 
 export function hud(): void {
   stage.toggleAttribute('data-flight', game.view > 0);
-  for (const k of ['red', 'safe', 'risk'] as const)
-    if (shown[k] !== game[k]) {
-      shown[k] = game[k];
-      $('n-' + k).textContent = (k === 'risk' ? '+' : '') + game[k].toLocaleString('de-DE');
-      if (k === 'risk')
-        $('n-risk').hidden = !game.risk;
-    }
+  if (shown.red !== game.red) {
+    shown.red = game.red;
+    $('n-red').textContent = game.red.toLocaleString('de-DE');
+  }
+  // Nur Münzen, die man in dieser Runde schon gefunden hat. Orange heißt: noch nicht gesichert.
+  const bag = COIN_IDS.map(id => `${game.bag[id]}/${game.safe[id]}`).join();
+  if (shown.bag !== bag) {
+    shown.bag = bag;
+    $('bag').replaceChildren(...COIN_IDS.filter(id => game.bag[id]).map(id => coin(id, game.bag[id], game.bag[id] > game.safe[id] ? 'open' : '')));
+  }
   if (shown.score !== game.score) {
     shown.score = game.score;
     $('score').textContent = game.score.toLocaleString('de-DE');

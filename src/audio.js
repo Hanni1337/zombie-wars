@@ -319,7 +319,7 @@ export class Sound {
         const t = this.ready;
         if (t < 0)
             return;
-        if (kind === 'green') {
+        if (kind !== 'red') {
             [86, 93, 98].forEach((m, i) => this.synth('triangle', hz(m), t + i * 0.06, 0.35, 0.2, 5000, 1, this.fx));
             return;
         }

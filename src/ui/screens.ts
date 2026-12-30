@@ -2,6 +2,8 @@
 import { ROAD_L, ROAD_R } from '../config/world.ts';
 import type { Screen } from './app.ts';
 import { Game } from '../game/game.ts';
+import { COIN_IDS, total } from '../game/purse.ts';
+import { coin } from './coins.ts';
 import { $, game, render, setGame, show, sound, state } from './app.ts';
 import { boardFrom } from './board.ts';
 import { resetHud } from './hud.ts';
@@ -68,7 +70,6 @@ export function drawOver(): void {
   $('r-base').hidden = !up;
   $('r-base2').hidden = up;
   $('again').classList.toggle('main', !up);
-  $('r-have').textContent = `Du hast jetzt ${store.green.toLocaleString('de-DE')}`;
 }
 
 export function finish(): void {
@@ -83,8 +84,9 @@ export function finish(): void {
   $('r-wave').textContent = String(game.wave);
   $('r-kills').textContent = String(game.kills);
   $('r-boss').textContent = String(game.bossCount - (game.boss ? 1 : 0));
-  $('r-green').textContent = '+' + game.kept;
-  $('r-lost').textContent = game.green > game.kept ? `, ${game.green - game.kept} verloren` : '';
+  const kept = game.kept, lost = total(game.bag) - total(kept);
+  $('r-loot').replaceChildren(...COIN_IDS.filter(id => kept[id]).map(id => coin(id, '+' + kept[id])));
+  $('r-lost').textContent = lost ? `${lost} ungesicherte verloren` : '';
   drawOver();
   void deliver({ score: game.score, wave: game.wave, kills: game.kills, bosses: game.bossCount - (game.boss ? 1 : 0), seconds: Math.round(game.time), who: game.character.id }, text => { $('r-rank').textContent = text; });
   $('r-best').textContent = record ? 'Neuer Rekord' : 'Dein Rekord: ' + store.best.toLocaleString('de-DE');
@@ -99,7 +101,6 @@ export function finish(): void {
 export function titleScreen(): void {
   setGame(new Game(render.H, {}, store.who));
   $('t-best').textContent = store.best ? `Rekord ${store.best.toLocaleString('de-DE')}, Welle ${store.bestWave}` : 'Schieb die Figur mit dem Finger. Schieß dir den Weg frei und weich aus.';
-  $('t-green').textContent = store.green.toLocaleString('de-DE');
   show('title');
 }
 

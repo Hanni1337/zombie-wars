@@ -120,7 +120,7 @@ test('Ist die Straße leer, rennt die Figur zur Kreuzung', () => {
 test('Beim Abbiegen geht keine Beute verloren und keine Waffe feuert', () => {
   const g = atCrossing(LEFT);
   run(g, 20, () => g.crossing!.y > g.py - 8);
-  g.gems.push({ kind: 'green', n: 1, x: RIGHT, y: 120, age: 0, fly: 0 });
+  g.gems.push({ kind: 'gear', n: 1, x: RIGHT, y: 120, age: 0, fly: 0 });
   g.items.push({ id: 'damage', x: RIGHT, y: 120, age: 0 });
   let shots = 0;
   run(g, 5, () => {
@@ -129,7 +129,7 @@ test('Beim Abbiegen geht keine Beute verloren und keine Waffe feuert', () => {
   });
   assert.equal(shots, 0);
   assert.equal(g.level('damage'), 1);
-  assert.equal(g.green, 1);
+  assert.equal(g.bag.gear, 1);
 });
 
 test('Speichern merkt sich den Weg und die nächste Kreuzung', () => {

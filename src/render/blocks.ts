@@ -7,7 +7,7 @@ import { Pen, canvas, sprite, whiten } from './sprites.js';
 import type { Renderer } from './render.ts';
 
 const DUST: Record<BlockKind, string[]> = {
-  vine: ['#c4d95a', '#8fae3a', '#e2f08c', '#5e7a2a'], thorn: ['#5a2c3a', '#2a141d', '#8a4c5a', '#e8dcc0'], vineRed: ['#c4d95a', '#ff2f55', '#ff93a4', '#8fae3a'], vineGreen: ['#c4d95a', '#4be03c', '#ccff9e', '#8fae3a'],
+  vine: ['#c4d95a', '#8fae3a', '#e2f08c', '#5e7a2a'], thorn: ['#5a2c3a', '#2a141d', '#8a4c5a', '#e8dcc0'], vineRed: ['#c4d95a', '#ff2f55', '#ff93a4', '#8fae3a'], vinePearl: ['#c4d95a', '#5aa9e6', '#e4f6ff', '#8fae3a'],
   crate: ['#a8794a', '#7c5732', '#c79a62'], concrete: ['#a9aba2', '#7c807a', '#c8c9be'],
   barrel: ['#c2402c', '#ff9a4a', '#ffd58a'], wreck: ['#6b7276', '#3a3f42', '#8b5a3c', '#a3adb0'], across: ['#6b7276', '#3a3f42', '#8b5a3c', '#a3adb0'],
 };
@@ -54,7 +54,7 @@ function draw(kind: BlockKind, look: number): HTMLCanvasElement {
       });
       return c;
     }
-    // Hell: dünn und luftig, mit Blättern. Zwei Hiebe. In manchen hängen Kristalle.
+    // Hell: dünn und luftig, mit Blättern. Zwei Hiebe. In manchen hängen Kristalle oder Perlen.
     for (let i = 0; i < 9; i++) p.r(1 + r() * 13, 2 + r() * 12, 3 + r() * 3, 2 + r() * 2, i % 3 ? '#26331a' : '#364822');
     const cols = ['#4c6322', '#c4d95a'];
     const ways = [stem(0, 5, 19, 5, 2, cols), stem(6, 19, 13, 0, 2, cols), stem(0, 13, 19, 13, 2, cols), stem(13, 19, 5, 0, 2, cols)];
@@ -63,9 +63,12 @@ function draw(kind: BlockKind, look: number): HTMLCanvasElement {
         const [x, y] = at(u), s = r() < 0.5 ? -1 : 1, col = pick(['#a8c84a', '#c9de62', '#93b23c', '#d6e87a']);
         p.r(Math.round(x), Math.round(y + s * 2), 4, 2, col).r(Math.round(x + 1), Math.round(y + s * 3), 2, 2, col).r(Math.round(x + 1), Math.round(y + s * 2), 2, 1, '#eef8b4');
       }
-    if (kind !== 'vine')
+    if (kind === 'vinePearl')
+      for (const [x, y, n] of [[5, 6, 3], [13, 8, 3], [9, 13, 3.4], [11, 4, 2]] as const)
+        p.e(x, y, n + 1, n + 1, '#0c2440').e(x, y, n, n, '#3f8fd6').e(x - 0.5, y - 0.5, n - 1, n - 1, '#8ccbff').r(x - 1, y - 2, 2, 1, '#f2fbff');
+    if (kind === 'vineRed')
       for (const [x, y, h] of [[4, 5, 8], [9, 3, 11], [13, 8, 6]] as const) {
-        const [d, m, l] = kind === 'vineGreen' ? ['#06380f', '#22c43a', '#d2ffd0'] : ['#4a0616', '#d81e46', '#ffc4d0'];
+        const [d, m, l] = ['#4a0616', '#d81e46', '#ffc4d0'];
         p.r(x - 1, y - 1, 6, h + 3, d).r(x, y, 4, h, m).r(x, y, 1, h, l).r(x + 1, y - 1, 2, 1, l).r(x + 3, y + 1, 1, h - 1, d);
       }
     return c;
@@ -150,7 +153,7 @@ export function glints(scene: Renderer, list: Block[]) {
     const loot = shapeOf(b.kind).gem;
     if (loot) {
       const n = Math.floor(t * 3 + b.x) % 4, [dx, dy] = [[-4, -8], [1, -10], [4, -4], [-1, -3]][n]!;
-      g.fillStyle = loot === 'green' ? '#ccff9e' : '#ffb3c0';
+      g.fillStyle = loot === 'pearl' ? '#e4f6ff' : '#ffb3c0';
       g.fillRect(X + dx!, Y + dy! - 1, 1, 3);
       g.fillRect(X + dx! - 1, Y + dy!, 3, 1);
     }
@@ -160,7 +163,7 @@ export function glints(scene: Renderer, list: Block[]) {
 export function blockLights(scene: Renderer, list: Block[], add: (s: HTMLCanvasElement, x: number, y: number, a: number) => void) {
   for (const b of list) {
     const x = b.x + scene.ox, y = b.y - b.deep / 2;
-    if (shapeOf(b.kind).gem === 'green') add(scene.vein, x, y, 0.95);
+    if (shapeOf(b.kind).gem === 'pearl') add(scene.vein, x, y, 0.95);
     if (shapeOf(b.kind).gem === 'red') add(scene.ember, x, y, 0.75);
     if (b.kind === 'barrel') add(scene.sparkRed, x, y, 0.5);
   }

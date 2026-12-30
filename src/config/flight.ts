@@ -19,7 +19,7 @@ export const FLIGHT = {
   chop: 0.25, // Sekunden zwischen zwei Hieben
   reach: 5, // so weit vor der Figur trifft das Messer schon
   thornShare: 0.7, // Anteil dorniger Ranken abseits des hellen Wegs
-  greens: 3, // grüne Kristalle pro Hecke
+  pearls: 3, // so viele Ranken mit Perlen pro Hecke
   press: 0.07, // so lange muss man gegen eine Ranke drücken, bis sich die Figur dreht
 
   // ---- Horde ----

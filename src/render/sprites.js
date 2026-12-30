@@ -66,8 +66,8 @@ export function whiten(s) {
     g.fillRect(0, 0, c.width, c.height);
     return c;
 }
-const look = (frames, eyes, eye) => ({ frames, white: frames.map(whiten), eyes, eye });
-const BLOOD = '#8e1019', BLOOD_D = '#5c0a12', BONE = '#d9cfb4';
+export const look = (frames, eyes, eye) => ({ frames, white: frames.map(whiten), eyes, eye });
+export const BLOOD = '#8e1019', BLOOD_D = '#5c0a12', BONE = '#d9cfb4';
 // ---- Zombies, von vorn ----
 function walker(i, back = false) {
     const skin = ['#97a58c', '#a89f90', '#8597a0', '#9fa57f'][i], dark = ['#66735f', '#776c62', '#596a74', '#6d7354'][i];
@@ -313,7 +313,7 @@ const ICONS = {
 };
 // Kristalle: gleiche Form, Farbe klar getrennt vom Blut und vom Türkis der Power-ups
 const GEMS = { red: ['#ff2f55', '#ff93a4', '#c0103a'], green: ['#4be03c', '#ccff9e', '#1f9a2c'] };
-function gem(kind, big, lit) {
+export function gem(kind, big, lit) {
     const [c, l, d] = GEMS[kind], w = big ? 7 : 5, h = big ? 10 : 7, m = (w - 1) / 2;
     return sprite(w, h, p => {
         for (let y = 0; y < h; y++) {

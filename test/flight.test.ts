@@ -11,6 +11,7 @@ import { shapeOf } from '../src/config/course.ts';
 import type { BlockKind } from '../src/config/course.ts';
 import { progress } from '../src/game/flight.ts';
 import { Game } from '../src/game/game.ts';
+import { total } from '../src/game/purse.ts';
 import { seeded } from './bot.ts';
 
 const STEP = 1 / 60;
@@ -83,7 +84,7 @@ test('Helle Ranken brauchen 2 Hiebe, dornige 4', () => {
 
 for (const { id } of CHARACTERS)
   test(`Zur Seite schneidet man genauso gut wie nach vorn: ${id}`, () => {
-    for (const kind of ['vine', 'thorn', 'vineRed', 'vineGreen'] as const)
+    for (const kind of ['vine', 'thorn', 'vineRed', 'vinePearl'] as const)
       for (const side of [-1, 1] as const) {
         const ahead = cut(kind, 0, undefined, id), aside = cut(kind, side, undefined, id);
         assert.equal(aside.hits, ahead.hits, kind);
@@ -156,14 +157,13 @@ test('Gegen eine Ranke drücken dreht die Figur, loslassen dreht sie zurück', (
 test('Beim Entkommen explodiert jeder Zombie, aber ohne Punkte, Abschüsse und Kristalle', () => {
   const g = start();
   assert.ok(run(g, 140, () => { g.life = g.maxLife; g.target = 87.5; return g.flight?.phase === 'boom'; }));
-  const mob = g.flight!.mob, before = [g.score, g.kills, g.red + g.gems.length, g.green, g.xp];
+  const mob = g.flight!.mob, before = [g.score, g.kills, g.red, total(g.bag), g.xp];
   g.gems = [];
-  before[2] = g.red;
   let burst = 0;
   assert.ok(run(g, 10, () => { burst += g.events.filter(e => e.t === 'burst').length; return g.flight?.phase === 'back'; }));
   assert.ok(mob.length > 100 && mob.every(e => e.hp === 0));
   assert.ok(burst > 60, `nur ${burst} im Bild explodiert`);
-  assert.deepEqual([g.score, g.kills, g.red, g.green, g.xp], before);
+  assert.deepEqual([g.score, g.kills, g.red, total(g.bag), g.xp], before);
 });
 
 test('Danach ist alles wieder normal, und die Welle der Flucht beginnt', () => {

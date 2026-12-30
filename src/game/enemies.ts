@@ -35,9 +35,10 @@ export function moveEnemies(g: Game, dt: number) {
       moveBoss(g, e, free, dt);
     }
     else {
-      const slow = e.push > 0 ? 0.25 : 1;
+      // Die Elite lässt sich von Treffern kaum aufhalten.
+      const heavy = e.kind === 'elite', slow = e.push > 0 ? heavy ? 0.65 : 0.25 : 1;
       e.push = Math.max(0, e.push - 160 * dt);
-      e.y += (e.speed * s * slow - e.shove) * dt;
+      e.y += (e.speed * s * slow - e.shove * (heavy ? 0.5 : 1)) * dt;
       e.shove = Math.max(0, e.shove - 420 * dt);
       if (free) {
         // In mittlerer Entfernung zieht die Horde langsam in deine Richtung.

@@ -22,7 +22,7 @@ export function splash(scene: Renderer, x: number, y: number, n: number, v: numb
 
 export function pool(scene: Renderer, x: number, y: number, r: number, kind: EnemyKind) {
   const X = x + scene.ox, R = Math.random, blobs = Array.from({ length: 7 }, (): [number, number, number] => [(R() - 0.5) * r * 1.9, (R() - 0.5) * r * 0.9, r * (0.2 + R() * 0.35)]);
-  const bones = Array.from({ length: kind === 'boss' ? 14 : 4 }, (): [number, number, boolean] => [(R() - 0.5) * r * 1.6, (R() - 0.5) * r * 0.8, R() < 0.5]);
+  const bones = Array.from({ length: kind === 'boss' ? 14 : kind === 'elite' ? 8 : 4 }, (): [number, number, boolean] => [(R() - 0.5) * r * 1.6, (R() - 0.5) * r * 0.8, R() < 0.5]);
   scene.stain(y, (p: Pen, d: number) => {
     p.e(X, y + d, r, r * 0.5, '#5a0d14');
     for (const [bx, by, br] of blobs)
@@ -184,7 +184,7 @@ export function rings(scene: Renderer, dt: number) {
   const { g, ox } = scene;
   for (const r of scene.rings) {
     const k = 1 - r.life / 0.22, n = 18, rad = r.r * (0.4 + k * 0.6);
-    g.fillStyle = r.green ? (k < 0.5 ? '#ccff9e' : '#4be03c') : r.cold ? (k < 0.5 ? '#d6fff4' : '#4fc4b0') : k < 0.35 ? '#fff0c4' : k < 0.7 ? '#ff9a4a' : '#b0401f';
+    g.fillStyle = r.tint ? r.tint[k < 0.5 ? 0 : 1] : k < 0.35 ? '#fff0c4' : k < 0.7 ? '#ff9a4a' : '#b0401f';
     for (let i = 0; i < n; i++) {
       const a = i / n * 6.283 + k;
       g.fillRect(Math.round(r.x + ox + Math.cos(a) * rad) - 1, Math.round(r.y + Math.sin(a) * rad * 0.8) - 1, 3, 3);

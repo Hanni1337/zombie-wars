@@ -5,13 +5,13 @@ import type { Game } from '../game/game.ts';
 import type { Enemy, Gem } from '../game/types.ts';
 import type { Renderer } from './render.ts';
 
-// Kristalle leuchten im Dunkeln, liegen aber am Boden: Zombies verdecken sie.
+// Kristalle und Münzen leuchten im Dunkeln, liegen aber am Boden: Zombies verdecken sie.
 export function gems(scene: Renderer, game: Game, list: Enemy[]) {
   if (!game.gems.length)
     return;
   const { sg, g, ox, spr, W, H } = scene;
   const put = (to: CanvasRenderingContext2D, c: Gem) => {
-    const s = spr.gems[c.kind]![c.n > 2 || c.kind === 'green' ? 1 : 0]![!scene.calm && (c.age * 1.3 + c.x * 0.13) % 1.6 < 0.16 ? 1 : 0]!;
+    const lit = !scene.calm && (c.age * 1.3 + c.x * 0.13) % 1.6 < 0.16 ? 1 : 0, s = c.kind === 'red' ? spr.gems.red![c.n > 2 ? 1 : 0]![lit]! : spr.coins[c.kind]![lit]!;
     const hop = c.fly ? 0 : Math.max(0, Math.sin(Math.min(1, c.age * 2.4) * Math.PI)) * 7;
     to.drawImage(s, Math.round(c.x + ox - s.width / 2), Math.round(c.y - s.height + 1 - hop));
   };

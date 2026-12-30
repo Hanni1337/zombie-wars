@@ -1,4 +1,5 @@
 // Beute auf der Straße: Kristalle und Kisten mit Power-ups.
+import { DROPS } from '../config/coins.ts';
 import { bounds } from './course.ts';
 import { LOOT } from '../config/loot.ts';
 import { SHELTER } from '../config/shelter.ts';
@@ -34,14 +35,16 @@ export function moveItems(g: Game, dt: number) {
   });
 }
 
-// ---- Kristalle: rote gelten für diese Runde, grüne nimmt man mit nach Hause ----
+// ---- Rote Kristalle gelten für diese Runde, Münzen nimmt man mit nach Hause ----
 export function loot(g: Game, e: Enemy) {
   if (e.kind === 'boss' || e.kind === 'crystal')
     return; // Bosse zahlen in bosses.ts, der Kristallzombie hat schon Viertel für Viertel gezahlt
-  if (g.rnd() < LOOT.gemGreen[e.kind] * (1 + SHELTER.perkLuck * g.perk('luck')))
-    gem(g, 'green', e.x, e.y);
-  else if (g.rnd() < LOOT.gemRed[e.kind])
+  const n = LOOT.gemRed[e.kind];
+  for (let i = n < 1 ? Number(g.rnd() < n) : n; i > 0; i--)
     gem(g, 'red', e.x, e.y);
+  if (e.kind === 'elite')
+    for (let i = DROPS.blood; i > 0; i--)
+      gem(g, 'blood', e.x, e.y);
 }
 
 export function gem(g: Game, kind: GemKind, x: number, y: number) {
@@ -71,12 +74,16 @@ export function moveGems(g: Game, dt: number) {
     c.fly += dt;
     const way = (90 + 620 * c.fly) * dt;
     if (d <= way + 5) {
-      g[c.kind] += c.n;
-      if (c.kind === 'red')
+      if (c.kind === 'red') {
+        g.red += c.n;
         g.xp += c.n;
-      // Zwischen dem Tod des Bosses und dem Laden ist alles gleich sicher.
-      if (c.kind === 'green' && g.shopIn >= 0)
-        g.safe += c.n;
+      }
+      else {
+        g.bag[c.kind] += c.n;
+        // Zwischen dem Tod des Bosses und dem Laden ist alles gleich sicher.
+        if (g.shopIn >= 0)
+          g.safe[c.kind] += c.n;
+      }
       g.events.push({ t: 'gem', kind: c.kind, n: c.n, x: tx, y: ty });
       return false;
     }

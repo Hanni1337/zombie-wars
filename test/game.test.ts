@@ -7,7 +7,8 @@ import { ZOMBIES } from '../src/config/zombies.ts';
 import { BOSSES } from '../src/config/bosses.ts';
 import { LEVELS, WEAPONS } from '../src/config/weapons.ts';
 import { LOOT, UPGRADES } from '../src/config/loot.ts';
-import { Game, rescued } from '../src/game/game.ts';
+import { Game } from '../src/game/game.ts';
+import { purse, rescued, total } from '../src/game/purse.ts';
 import { spawnBoss } from '../src/game/bosses.ts';
 import { spawnCrystal } from '../src/game/crystal.ts';
 import { bite } from '../src/game/life.ts';
@@ -110,15 +111,17 @@ test('Wer zu wenig hat, kann nicht kaufen', () => {
   assert.equal(g.buy('rate'), false);
 });
 
-test('Ungesicherte grüne Kristalle: Beim Scheitern bleibt die Hälfte, ein Boss sichert alle', () => {
+test('Ungesicherte Münzen: Beim Scheitern bleibt von jeder Sorte die Hälfte, ein Boss sichert alle', () => {
   const g = start();
-  g.green = 10;
-  g.safe = 3;
-  assert.equal(g.risk, 7);
-  assert.equal(g.kept, 3 + rescued(7));
+  g.bag.gear = 10;
+  g.safe.gear = 3;
+  g.bag.blood = 1;
+  assert.deepEqual([g.risk.gear, g.risk.blood], [7, 1]);
+  assert.deepEqual([g.kept.gear, g.kept.blood], [3 + 4, 1]);
+  assert.deepEqual(rescued(purse()), purse());
   spawnBoss(g);
   g.hurtEnemy(g.boss!, g.boss!.hp, 95, 100);
-  assert.equal(g.risk, 0);
+  assert.equal(total(g.risk), 0);
 });
 
 test('Kristallzombie: kommt in jeder zweiten Welle, steht still und verschwindet wieder', () => {
@@ -179,7 +182,7 @@ test('Speichern und Laden: Die Runde geht mit demselben Stand am Anfang der Well
   run(g, 45);
   const again = start('guard');
   again.load(JSON.parse(JSON.stringify(g.save())));
-  for (const key of ['score', 'kills', 'red', 'green', 'safe', 'xp', 'rank', 'life', 'levels'] as const) assert.deepEqual(again[key], g[key], key);
+  for (const key of ['score', 'kills', 'red', 'bag', 'safe', 'xp', 'rank', 'life', 'levels'] as const) assert.deepEqual(again[key], g[key], key);
   assert.equal(again.character.id, 'berserker');
   assert.deepEqual(again.arms, g.arms);
   assert.equal(again.wave, g.wave - 1);

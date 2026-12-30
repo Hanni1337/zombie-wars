@@ -1,7 +1,6 @@
-// Der Kristallzombie: steht still am Straßenrand und zahlt grüne Kristalle, solange man auf ihn hält.
+// Der Kristallzombie: steht still am Straßenrand und zahlt grüne Edelsteine, solange man auf ihn hält.
 import { WORLD_W, ROAD_L, ROAD_R } from '../config/world.ts';
 import { ZOMBIES } from '../config/zombies.ts';
-import { SHELTER } from '../config/shelter.ts';
 import { toughness } from './waves.ts';
 import { gem } from './loot.ts';
 import { focusOf } from './weapons.ts';
@@ -45,7 +44,7 @@ export function moveCrystal(g: Game, e: Enemy, dt: number) {
 // Jedes verlorene Viertel zahlt aus, das letzte am meisten. look zeigt, wie viele schon weg sind.
 export function crystalPay(g: Game, e: Enemy) {
   while (e.look < 4 && e.hp <= e.max * (1 - (e.look + 1) / 4)) {
-    const n = Math.round(ZOMBIES.crystalGreen[e.look]! * (1 + ZOMBIES.crystalGreenGrow * (g.crystalCount - 1)) * (1 + SHELTER.perkLuck * g.perk('luck')));
+    const n = Math.round(ZOMBIES.crystalGreen[e.look]! * (1 + ZOMBIES.crystalGreenGrow * (g.crystalCount - 1)));
     for (let i = 0; i < n; i++)
       gem(g, 'green', e.x + (g.rnd() - 0.5) * 14, e.y + 3 - g.rnd() * 6);
     e.look++;

@@ -3,6 +3,7 @@
 // Alles hier zählt in Bildschirmkoordinaten und wandert mit der Straße nach unten.
 import { AREAS, ROAD_L, ROAD_R, SCROLL, RUSH } from '../config/world.ts';
 import { PLAYER } from '../config/player.ts';
+import { DROPS } from '../config/coins.ts';
 import { COURSE, shapeOf } from '../config/course.ts';
 import type { BlockKind, Kind } from '../config/course.ts';
 import { FLIGHT } from '../config/flight.ts';
@@ -45,7 +46,7 @@ const MODULES: Record<Exclude<Kind, 'street'>, (g: Game) => Plan> = {
       put('across', m - s * 22, 170); put('crate', m + s * 12, 172); put('barrel', m + s * 36, 200);
     } };
   },
-  // Die Dornenhecke der Flucht: geschlossen, mit einem gewundenen Weg aus hellen Ranken. Grüne Kristalle liegen abseits davon.
+  // Die Dornenhecke der Flucht: geschlossen, mit einem gewundenen Weg aus hellen Ranken. Perlen hängen abseits davon.
   escape(g) {
     const R = g.rnd, { rows, rests } = lengthOf(g), wall = new Map<number, BlockKind>(), at = (row: number, c: number) => row * 10 + c;
     const way: number[] = [], open = (row: number) => rests.some(r => row >= r && row < r + FLIGHT.rest);
@@ -63,12 +64,12 @@ const MODULES: Record<Exclude<Kind, 'street'>, (g: Game) => Plan> = {
       }
     }
     const free = (row: number, k: number) => k >= 0 && k <= 9 && !open(row) && !wall.has(at(row, k));
-    // Grün: drei Ranken neben dem Weg, mit hellem Zugang
-    for (let i = 0; i < FLIGHT.greens; i++) {
-      const row = Math.round((i + 0.5) / FLIGHT.greens * rows) + Math.floor(R() * 3) - 1;
+    // Perlen: drei Ranken neben dem Weg, mit hellem Zugang
+    for (let i = 0; i < FLIGHT.pearls; i++) {
+      const row = Math.round((i + 0.5) / FLIGHT.pearls * rows) + Math.floor(R() * 3) - 1;
       for (const dir of way[row]! < 5 ? [1, -1] : [-1, 1])
         if (free(row, way[row]! + dir * 3)) {
-          wall.set(at(row, way[row]! + dir * 3), 'vineGreen');
+          wall.set(at(row, way[row]! + dir * 3), 'vinePearl');
           for (const k of [1, 2]) if (free(row, way[row]! + dir * k)) wall.set(at(row, way[row]! + dir * k), 'vine');
           break;
         }
@@ -124,13 +125,14 @@ function add(g: Game, kind: Exclude<Kind, 'street'>) {
   };
   for (const side of plan.sides) lay(kind, side);
   if (before[0] !== ROAD_L || before[1] !== ROAD_R) lay('street', straight);
-  // Mit besseren Waffen geht es schneller, aber nie sofort.
-  const pace = 75 + 0.2 * Math.min(400, focusOf(g));
-  plan.fill((k, x, up) => {
-    const b = shapeOf(k), hp = b.secs ? b.secs * pace : b.hits;
-    g.blocks.push({ kind: k, x, y: from - up, half: b.half, deep: b.deep, hp, max: hp, flash: 0, look: Math.floor(g.rnd() * 4), fuse: -1 });
-  }, g);
+  plan.fill((k, x, up) => place(g, k, x, from - up), g);
   return from;
+}
+
+function place(g: Game, kind: BlockKind, x: number, y: number) {
+  // Mit besseren Waffen geht es schneller, aber nie sofort.
+  const pace = 75 + 0.2 * Math.min(400, focusOf(g)), b = shapeOf(kind), hp = b.secs ? b.secs * pace : b.hits;
+  g.blocks.push({ kind, x, y, half: b.half, deep: b.deep, hp, max: hp, flash: 0, look: Math.floor(g.rnd() * 4), fuse: -1 });
 }
 
 export function beginFlight(g: Game) {
@@ -138,18 +140,34 @@ export function beginFlight(g: Game) {
   g.flight = newFlight(from - ESCAPE_FOOT, from - ESCAPE_FOOT - lengthOf(g).rows * 13);
 }
 
-// Liegt vor oder neben der Figur noch eine Kurve, eine Brücke oder eine Hecke?
-export const winding = (g: Game): boolean => g.segments.some(s => s.y < g.py + 10);
+// Liegt vor oder neben der Figur noch eine Kurve, eine Brücke, eine Hecke oder Schrott?
+export const winding = (g: Game): boolean => g.segments.some(s => s.y < g.py + 10) || g.blocks.some(b => b.hp > 0 && b.y - b.deep < g.py + 10);
 
-// Kurven und Brücken kommen nur in der Stadt und nur, solange sonst nichts Besonderes passiert.
+// In der Ödnis steht Schrott am Straßenrand, in der Stadt kommen Kurven und Brücken. Beides nur, solange sonst nichts Besonderes passiert.
 function wander(g: Game) {
-  if (g.wave < AREAS.city || g.left <= 0 || g.straight > 0 || winding(g) || g.flight || g.boss || g.crystal || g.crystalIn >= 0 || g.gate || g.shopIn >= 0)
+  if (g.left <= 0 || g.straight > 0 || winding(g) || g.flight || g.boss || g.crystal || g.crystalIn >= 0 || g.gate || g.shopIn >= 0)
     return;
-  const [a, b] = COURSE.gap as [number, number];
+  const waste = g.wave < AREAS.city, [a, b] = (waste ? COURSE.litter : COURSE.gap) as [number, number];
   g.straight = a + g.rnd() * (b - a);
+  if (waste) {
+    litter(g);
+    return;
+  }
   // Abwechselnd, damit nie zweimal dasselbe kommt
   g.bridged = !g.bridged;
   add(g, g.bridged ? 'bridge' : 'bend');
+}
+
+// Ein Wrack oder ein paar Fässer auf einer Seite, daneben bleibt immer Platz.
+function litter(g: Game) {
+  const s = g.rnd() < 0.5 ? -1 : 1, x = (ROAD_L + ROAD_R) / 2 + s * (34 + g.rnd() * 18), y = g.horizon - 14;
+  if (g.rnd() < 0.6) {
+    place(g, 'wreck', x, y);
+    place(g, 'barrel', x - s * 17, y - 6);
+  }
+  else
+    for (const d of [0, 13, 26])
+      place(g, 'barrel', x - s * d, y - g.rnd() * 14);
 }
 
 // Ein Schritt: Straße bewegen, Figur am Hindernis anhalten, brennende Lunten.
@@ -258,7 +276,6 @@ export function hurtBlock(g: Game, b: Block, amount: number, x: number, y: numbe
   const loot = shapeOf(b.kind).gem;
   if (loot === 'red')
     for (let i = (before - part(b.hp)) * 2; i > 0; i--) gem(g, 'red', b.x + (g.rnd() - 0.5) * 10, b.y + 3);
-  if (loot === 'green' && before === 3 && part(b.hp) < 3) gem(g, 'green', b.x, b.y + 3);
   if (!quiet) {
     b.flash = 0.06;
     g.events.push({ t: 'chip', kind: b.kind, x, y });
@@ -281,7 +298,9 @@ export function smash(g: Game, b: Block) {
   g.events.push({ t: 'smash', kind: b.kind, x, y, half: b.half, deep: b.deep });
   const n = { crate: 4, wreck: 5, across: 4 }[b.kind as string] ?? 0;
   for (let i = 0; i < n; i++) gem(g, 'red', x + (g.rnd() - 0.5) * b.half * 2, b.y - g.rnd() * b.deep);
-  if (shapeOf(b.kind).gem === 'green') gem(g, 'green', x, y + 4);
+  if (shapeOf(b.kind).gem === 'pearl') for (let i = DROPS.pearl; i > 0; i--) gem(g, 'pearl', x, y + 4);
+  // Zahnräder gibt es nur aus Schrott auf der Straße, nicht aus der Hecke.
+  if (!g.flight) for (let i = b.kind === 'barrel' ? DROPS.barrel : b.kind === 'wreck' || b.kind === 'across' ? DROPS.wreck : 0; i > 0; i--) gem(g, 'gear', x + (g.rnd() - 0.5) * b.half, b.y - g.rnd() * b.deep * 0.5);
   if (b.kind === 'crate' && g.rnd() < 0.07) drop(g, x, y);
   const r = b.kind === 'barrel' ? COURSE.blast.barrel : b.half > 10 && b.kind !== 'concrete' ? COURSE.blast.wreck : 0;
   if (!r)

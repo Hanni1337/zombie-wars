@@ -7,7 +7,9 @@ import { enemy, eyes, afflicted, crystalBars, blink } from './figures.ts';
 import { splash, pool, moveBits, bits, flames, arsenal, bullets, muzzleFlash, rings, number, SLASH } from './effects.ts';
 import { gems, crates, gatePosts, gateGlow } from './loot.ts';
 import { lights } from './lights.ts';
-import type { buildSprites } from './sprites.js';
+import type { Art } from './art.ts';
+import type { Coin } from '../config/coins.ts';
+import { COIN_GLOW } from './icons.ts';
 import { canvas } from './sprites.js';
 import { placeOf } from '../game/scenery.ts';
 import { Street } from './street.ts';
@@ -21,18 +23,19 @@ import type { Pen } from './sprites.js';
 import type { Game } from '../game/game.ts';
 import type { GameEvent } from '../game/types.ts';
 
-type Sprites = ReturnType<typeof buildSprites>;
-
 // Kurzlebige Teilchen. life: Sekunden, die sie noch zu sehen sind
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; col: string; size: number; dry?: boolean }
 interface Pop { x: number; y: number; life: number; text: string; col: string }
-interface Ring { x: number; y: number; r: number; life: number; cold?: boolean; green?: boolean }
+interface Ring { x: number; y: number; r: number; life: number; tint?: [string, string] }
 interface Slash { side: number; reach: number; half: number; spin: boolean; life: number }
 interface Bolt { pts: [number, number][]; life: number; zig: number; cols: [string, string] }
 
+// Farben der Ringe: außen beginnend, dann verblassend
+const COLD: [string, string] = ['#d6fff4', '#4fc4b0'], GREEN: [string, string] = ['#ccff9e', '#4be03c'];
+
 export class Renderer {
     view: HTMLCanvasElement;
-    spr: Sprites;
+    spr: Art;
     W = 200;
     H = 345;
     ox = 5;
@@ -58,9 +61,9 @@ export class Renderer {
     torch = round(22, [255, 130, 50]);
     sparkRed = round(16, [255, 90, 70]);
     charge = round(30, [96, 255, 220]);
-    vein = round(30, [90, 255, 80]);
+    vein = round(30, [90, 170, 255]);
     ember = round(26, [255, 80, 100]);
-    sheen = round(20, [90, 255, 80]);
+    sheen = Object.fromEntries(Object.entries(COIN_GLOW).map(([id, col]) => [id, round(20, col)])) as Record<Coin, HTMLCanvasElement>;
     aura = round(44, [80, 235, 80]);
     belly = round(46, [255, 110, 40]);
     glare = round(42, [255, 104, 44]);
@@ -74,7 +77,7 @@ export class Renderer {
     walk = 0;
     t = 0;
     seen: Game | null = null; // wechselt die Runde, beginnt das Bild von vorn
-    constructor(view: HTMLCanvasElement, spr: Sprites) {
+    constructor(view: HTMLCanvasElement, spr: Art) {
         this.view = view;
         this.spr = spr;
         this.g = view.getContext('2d', { alpha: false })!;
@@ -147,11 +150,13 @@ export class Renderer {
             splash(this, e.x, e.y - 12, 16, 70);
         }
         if (e.t === 'drop' || e.t === 'pickup')
-            this.rings.push({ x: e.x, y: e.y - 8, r: e.t === 'pickup' ? 30 : 20, life: 0.22, cold: true });
-        if (e.t === 'gem' && e.kind === 'green')
-            this.rings.push({ x: e.x, y: e.y, r: 18, life: 0.22, green: true });
+            this.rings.push({ x: e.x, y: e.y - 8, r: e.t === 'pickup' ? 30 : 20, life: 0.22, tint: COLD });
+        if (e.t === 'gem' && e.kind !== 'red') {
+            const [r, g, b] = COIN_GLOW[e.kind];
+            this.rings.push({ x: e.x, y: e.y, r: 18, life: 0.22, tint: ['#fffbe8', `rgb(${r},${g},${b})`] });
+        }
         if (e.t === 'shard') {
-            this.rings.push({ x: e.x, y: e.y - 16, r: e.last ? 44 : 28, life: 0.22, green: true });
+            this.rings.push({ x: e.x, y: e.y - 16, r: e.last ? 44 : 28, life: 0.22, tint: GREEN });
             splash(this, e.x, e.y - 14, 14, 80);
             this.pops.push({ x: e.x, y: e.y - 44, life: 1.1, text: '+' + e.n, col: '#ccff9e' });
             this.kick(e.last ? 5 : 2);

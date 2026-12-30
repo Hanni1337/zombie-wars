@@ -7,6 +7,7 @@ import { BOSSES } from '../config/bosses.ts';
 import { LOOT } from '../config/loot.ts';
 import { SHELTER } from '../config/shelter.ts';
 import { clamp } from './math.ts';
+import { minus, plus, purse, rescued } from './purse.ts';
 import { direct } from './waves.ts';
 import { moveEnemies, hurtEnemy } from './enemies.ts';
 import { moveBullets, explode } from './bullets.ts';
@@ -27,9 +28,6 @@ import type { Bullet, Crossing, Enemy, GameEvent, Gate, Gem, Item, Shot, Zone } 
 import type { Choice } from './levels.ts';
 import type { Arm } from './weapons.ts';
 
-// Was von ungesicherten grünen Kristallen nach dem Scheitern bleibt, zugunsten des Spielers gerundet
-export const rescued = (n: number): number => Math.ceil(n * (1 - SHELTER.greenLoss));
-
 export class Game {
     h: number;
     x = WORLD_W / 2;
@@ -45,10 +43,10 @@ export class Game {
     enemies: Enemy[] = [];
     bullets: Bullet[] = [];
     items: Item[] = []; // Power-ups, die auf der Straße liegen
-    gems: Gem[] = []; // Kristalle auf der Straße
+    gems: Gem[] = []; // Kristalle und Münzen auf der Straße
     red = 0; // gilt nur in dieser Runde, zum Einkaufen nach dem Boss
-    green = 0; // in dieser Runde gefunden, wird mit nach Hause genommen ...
-    safe = 0; // ... davon gesichert. Den Rest sichert erst der nächste Boss.
+    bag = purse(); // Münzen aus dieser Runde, werden mit nach Hause genommen ...
+    safe = purse(); // ... davon gesichert. Den Rest sichert erst der nächste Boss.
     shop: string[] | null = null; // offener Laden: Liste der Angebote. Solange steht das Spiel still.
     sold: string[] = []; // was in diesem Laden schon gekauft ist
     shopIn = -1;
@@ -90,7 +88,9 @@ export class Game {
     xp = 0; // Erfahrung seit dem letzten Aufstieg
     rank = 1;
     choice: Choice | null = null; // offene Auswahl nach einem Aufstieg. Solange steht das Spiel still.
-    left = 0;
+    left = 0; // so viele kommen in dieser Welle noch ...
+    whole = 0; // ... von so vielen
+    elites = 0; // Elite-Zombies, die in dieser Welle noch kommen
     spawnIn = 0;
     lull = 1;
     warnIn = -1;
@@ -130,12 +130,12 @@ export class Game {
     get power() { return (1 + LOOT.damageStep * this.level('damage')) * Math.pow(1 + SHELTER.perkDamage, this.perk('damage')); }
     get haste() { return Math.pow(LOOT.rateStep, this.level('rate')) / (1 + SHELTER.perkRate * this.perk('rate')); }
     get dropProgress() { return clamp((this.kills - this.lastDrop) / (this.nextDrop - this.lastDrop), 0, 1); }
-    // Grüne Kristalle, die beim Scheitern auf dem Spiel stehen, und was davon übrig bliebe
-    get risk() { return this.green - this.safe; }
-    get kept() { return this.safe + rescued(this.risk); }
+    // Münzen, die beim Scheitern auf dem Spiel stehen, und was insgesamt übrig bliebe
+    get risk() { return minus(this.bag, this.safe); }
+    get kept() { return plus(this.safe, rescued(this.risk)); }
     save() {
-        const { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra } = this;
-        return { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
+        const { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels, gateCount, dropCount, nextDrop, lastDrop, red, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra } = this;
+        return { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, bag: { ...this.bag }, safe: { ...this.safe }, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
     }
     load(s: ReturnType<Game['save']> & { nextGate?: number; lastGate?: number }) {
         const { nextGate, lastGate, who, ...rest } = s;
@@ -144,8 +144,6 @@ export class Game {
         if (nextGate !== undefined)
             Object.assign(rest, { dropCount: s.gateCount, nextDrop: nextGate, lastDrop: lastGate });
         Object.assign(this, rest);
-        // In älteren Spielständen war jeder grüne Kristall sofort sicher.
-        this.safe = s.safe ?? this.green;
         this.wave = Math.max(0, s.wave - 1);
         // Die Welle beginnt von vorn, ihr Kristallzombie auch.
         this.crystalCount = Math.floor(this.wave / ZOMBIES.crystalEvery);

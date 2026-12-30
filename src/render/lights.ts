@@ -63,8 +63,8 @@ export function lights(scene: Renderer, game: Game, hz: number, py: number, sx: 
     if ((e.burn ?? 0) > 0 && ++torches <= 16)
       add(scene.torch, e.x + ox, e.y - 8, 0.6 + flicker);
   for (const c of game.gems)
-    if (c.kind === 'green')
-      add(scene.sheen, c.x + ox, c.y - 4, 0.8);
+    if (c.kind !== 'red')
+      add(scene.sheen[c.kind], c.x + ox, c.y - 4, 0.8);
   for (const p of game.items)
     add(scene.charge, p.x + ox, p.y - 8, 0.8);
   if (game.boss?.look === 2)

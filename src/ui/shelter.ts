@@ -10,13 +10,13 @@ import { refocus, ware } from './wares.ts';
 export let baseFrom: Screen = 'title'; // von hier kam man in den Unterschlupf
 
 function drawBase(): void {
-  $('b-green').textContent = store.green.toLocaleString('de-DE');
+  $('b-green').textContent = store.coins.green.toLocaleString('de-DE');
   const box = $('perks');
   box.replaceChildren();
   for (const p of PERKS) {
     const have = store.perks[p.id] ?? 0, price = p.costs[have] ?? 0, full = have >= p.costs.length;
-    ware(box, { ...p, note: `${have} von ${p.costs.length}`, icon: spr.icons[p.id]!, gem: 'green', price, ok: !full && store.green >= price, tag: full ? 'Voll' : '' }, () => {
-      store.green -= price;
+    ware(box, { ...p, note: `${have} von ${p.costs.length}`, icon: spr.icons[p.id]!, gem: 'green', price, ok: !full && store.coins.green >= price, tag: full ? 'Voll' : '' }, () => {
+      store.coins.green -= price;
       store.perks[p.id] = have + 1;
       persist();
       count('shelter_buy', { perk: p.id, step: have + 1 });
@@ -44,4 +44,4 @@ export function leaveBase(): void {
 }
 
 // Reichen die grünen Kristalle für irgendeine dauerhafte Verbesserung?
-export const canImprove = (): boolean => PERKS.some(p => store.green >= (p.costs[store.perks[p.id] ?? 0] ?? Infinity));
+export const canImprove = (): boolean => PERKS.some(p => store.coins.green >= (p.costs[store.perks[p.id] ?? 0] ?? Infinity));

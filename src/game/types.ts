@@ -1,9 +1,11 @@
 // Woraus der Spielstand besteht. Wer etwas Neues ins Spiel bringt, beschreibt es zuerst hier.
+import type { Coin } from '../config/coins.ts';
 import type { BlockKind } from '../config/course.ts';
+import type { Purse } from './purse.ts';
 import type { WeaponId } from './weapons.ts';
 
-export type EnemyKind = 'walker' | 'runner' | 'carrier' | 'crystal' | 'boss';
-export type GemKind = 'red' | 'green';
+export type EnemyKind = 'walker' | 'runner' | 'elite' | 'carrier' | 'crystal' | 'boss';
+export type GemKind = 'red' | Coin; // rote gelten für die Runde, Münzen nimmt man mit nach Hause
 
 export interface Enemy {
   kind: EnemyKind;
@@ -78,7 +80,7 @@ export interface Zone { x: number; y: number; w: number; h: number; life: number
 // Power-up, das auf der Straße liegt
 export interface Item { id: string; x: number; y: number; age: number }
 
-// Kristall auf der Straße. fly: Sekunden, die er schon zur Figur fliegt
+// Kristall oder Münze auf der Straße. fly: Sekunden, die er schon zur Figur fliegt
 export interface Gem { kind: GemKind; n: number; x: number; y: number; age: number; fly: number }
 
 // Y-Kreuzung. Seiten: -1 links, 1 rechts
@@ -125,4 +127,4 @@ export type GameEvent =
   | { t: 'upgrade'; id: string; slot: number }
   | { t: 'gem'; kind: GemKind; n: number; x: number; y: number }
   | { t: 'shard'; x: number; y: number; n: number; last: boolean }
-  | { t: 'bank'; n: number; points: number };
+  | { t: 'bank'; safe: Purse; points: number } // Boss besiegt, safe ist gerade gesichert worden;
