@@ -1,18 +1,18 @@
 // Beute auf der Straße: Kristalle und Kisten mit Power-ups.
 import { DROPS } from '../config/coins.ts';
 import { bounds } from './course.ts';
-import { LOOT } from '../config/loot.ts';
+import { BOUNTY, EPIC, LOOT } from '../config/loot.ts';
 import { SHELTER } from '../config/shelter.ts';
 import { clamp } from './math.ts';
-import { available, take } from './shop.ts';
+import { available, draw, take } from './shop.ts';
 import type { Game } from './game.ts';
 import type { Enemy, GemKind } from './types.ts';
 
 // ---- Kisten: Ein Träger lässt eine fallen, sie bleibt auf der Straße liegen ----
 export function drop(g: Game, x: number, y: number) {
-  const all = available(g), fresh = all.filter(u => u.id !== g.lastId), from = fresh.length ? fresh : all;
-  const id = from[Math.floor(g.rnd() * from.length)]!.id;
-  g.lastId = id;
+  // Dieselben Chancen wie im Laden, aber höchstens Rare. Das Besondere gibt es nur beim Händler.
+  const all = available(g), fresh = all.filter(w => w.id !== g.lastId), ware = draw(g, fresh.length ? fresh : all, EPIC - 1) ?? BOUNTY, id = ware.key;
+  g.lastId = ware.id;
   const [l, r] = bounds(g, y);
   g.items.push({ id, x: clamp(x, l + 12, r - 12), y: Math.max(y, g.horizon + 12), age: 0 });
   g.events.push({ t: 'drop', x, y });

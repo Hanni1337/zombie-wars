@@ -6,14 +6,14 @@ import { PLAYER, CHARACTERS } from '../src/config/player.ts';
 import { ZOMBIES } from '../src/config/zombies.ts';
 import { BOSSES } from '../src/config/bosses.ts';
 import { LEVELS, WEAPONS } from '../src/config/weapons.ts';
-import { LOOT, UPGRADES } from '../src/config/loot.ts';
+import { EPIC, LEGENDARY, LOOT, ODDS, RARITIES, WARES, wareOf } from '../src/config/loot.ts';
 import { Game } from '../src/game/game.ts';
 import { purse, rescued, total } from '../src/game/purse.ts';
 import { spawnBoss } from '../src/game/bosses.ts';
 import { spawnCrystal } from '../src/game/crystal.ts';
 import { bite } from '../src/game/life.ts';
 import { xpFor } from '../src/game/levels.ts';
-import { available, openGate } from '../src/game/shop.ts';
+import { available, openGate, openShop, take } from '../src/game/shop.ts';
 import { spawn } from '../src/game/waves.ts';
 import { newArm } from '../src/game/weapons.ts';
 import type { WeaponId } from '../src/game/weapons.ts';
@@ -95,20 +95,20 @@ test('Vor dem Boss stehen drei Wellen, danach öffnet der Laden mit vier Angebot
 
 test('Einkaufen kostet rote Kristalle, aber keine Erfahrung', () => {
   const g = start();
-  g.shop = ['damage'];
-  g.red = g.price('damage') + 5;
+  g.shop = ['damage2'];
+  g.red = g.price('damage2') + 5;
   g.xp = 12;
-  assert.equal(g.buy('damage'), true);
-  assert.deepEqual([g.red, g.xp, g.level('damage')], [5, 12, 1]);
-  assert.equal(g.buy('damage'), false, 'jedes Angebot gibt es nur einmal');
+  assert.equal(g.buy('damage2'), true);
+  assert.deepEqual([g.red, g.xp, g.power], [5, 12, 1.5]);
+  assert.equal(g.buy('damage2'), false, 'jedes Angebot gibt es nur einmal');
 });
 
 test('Wer zu wenig hat, kann nicht kaufen', () => {
   const g = start();
-  g.shop = ['rate'];
-  g.red = g.price('rate') - 1;
-  assert.equal(g.canBuy('rate'), 'poor');
-  assert.equal(g.buy('rate'), false);
+  g.shop = ['rate0'];
+  g.red = g.price('rate0') - 1;
+  assert.equal(g.canBuy('rate0'), 'poor');
+  assert.equal(g.buy('rate0'), false);
 });
 
 test('Ungesicherte Münzen: Beim Scheitern bleibt von jeder Sorte die Hälfte, ein Boss sichert alle', () => {
@@ -170,9 +170,9 @@ test('Vier Power-ups auf einer Waffe schalten einen von zwei Perks frei', () => 
 
 test('Laden, Kisten und Tore bieten nichts an, das schon voll ausgebaut ist', () => {
   const g = start();
-  for (const u of UPGRADES) g.levels[u.id] = u.max;
+  for (const w of WARES) if (w.max < Infinity) g.levels[w.id] = w.max;
   g.life = g.maxLife;
-  assert.ok(available(g).every(u => u.max === Infinity && u.id !== 'heal'));
+  assert.ok(available(g).every(w => w.max === Infinity && w.id !== 'heal'));
   openGate(g);
   assert.equal(g.gate!.options.length, 3);
 });
@@ -182,7 +182,7 @@ test('Speichern und Laden: Die Runde geht mit demselben Stand am Anfang der Well
   run(g, 45);
   const again = start('guard');
   again.load(JSON.parse(JSON.stringify(g.save())));
-  for (const key of ['score', 'kills', 'red', 'bag', 'safe', 'xp', 'rank', 'life', 'levels'] as const) assert.deepEqual(again[key], g[key], key);
+  for (const key of ['score', 'kills', 'red', 'bag', 'safe', 'xp', 'rank', 'life', 'levels', 'boost'] as const) assert.deepEqual(again[key], g[key], key);
   assert.equal(again.character.id, 'berserker');
   assert.deepEqual(again.arms, g.arms);
   assert.equal(again.wave, g.wave - 1);
@@ -197,4 +197,62 @@ test('Die Figur bleibt auf der Straße, egal wie weit der Finger geht', () => {
     g.step(STEP);
   }
   assert.ok(g.x < WORLD_W && g.x > 0);
+});
+
+test('Seltenes wird genau im Verhältnis zu seiner Stärke teurer', () => {
+  for (const id of ['damage', 'rate']) {
+    const worth = WARES.filter(w => w.id === id).map(w => w.gain * 100 / w.price);
+    for (const n of worth) assert.ok(Math.abs(n / worth[0]! - 1) < 0.08, `${id}: ${worth}`);
+  }
+  assert.deepEqual(ODDS.map(row => row.reduce((a, b) => a + b, 0)), [100, 100, 100, 100, 100, 100]);
+  assert.equal(ODDS[0]![LEGENDARY], 0);
+});
+
+test('Bessere Ware bringt mehr Epic und Legendary, im Laden liegt nie mehr als ein Legendary', () => {
+  const count = (stage: number) => {
+    const seen = RARITIES.map(() => 0);
+    for (let seed = 1; seed <= 400; seed++) {
+      const g = start('guard', { offer: stage }, seed);
+      openShop(g);
+      const list = g.shop!.map(wareOf);
+      assert.equal(new Set(list.map(w => w.id)).size, LOOT.shopOffers, 'dieselbe Verbesserung doppelt');
+      assert.ok(list.filter(w => w.rarity === LEGENDARY).length <= 1);
+      for (const w of list) seen[w.rarity]!++;
+    }
+    return seen;
+  };
+  const [none, best] = [count(0), count(5)];
+  assert.equal(none[LEGENDARY], 0);
+  assert.ok(best[LEGENDARY]! > 40 && best[EPIC]! > none[EPIC]! * 4 && best[0]! < none[0]! / 2, `${none} / ${best}`);
+});
+
+test('Neu würfeln tauscht alles aus, was noch nicht gekauft ist, und verbraucht einen Wurf', () => {
+  const g = start();
+  openShop(g);
+  assert.equal(g.rerollShop(), false, 'ohne Perlen kein Wurf');
+  g.rerolls = 1;
+  g.red = 999;
+  const bought = g.shop![2]!;
+  g.buy(bought);
+  assert.equal(g.rerollShop(), true);
+  assert.ok(g.shop!.includes(bought) && g.shop!.length === LOOT.shopOffers);
+  assert.equal(g.rerolls, 0);
+});
+
+test('Epic und Legendary: Jeder 10. und jeder 4. Schuss explodiert', () => {
+  for (const [key, every] of [['bang3', 10], ['bang4', 4]] as const) {
+    const g = start();
+    g.lull = 999;
+    g.straight = 9999;
+    take(g, key);
+    spawn(g, 'walker', 95);
+    Object.assign(g.enemies[0]!, { hp: 1e6, max: 1e6, speed: 0, y: g.py - 100 });
+    const from = g.arms[0]!.count;
+    let blasts = 0;
+    for (let i = 0; i < 300; i++) { g.step(STEP); blasts += g.events.filter(e => e.t === 'blast').length; g.events.length = 0; }
+    assert.equal(blasts, Math.floor(g.arms[0]!.count / every) - Math.floor(from / every));
+  }
+  const g = start();
+  take(g, 'bang4');
+  assert.ok(!available(g).some(w => w.id === 'bang'), 'nur einmal pro Runde');
 });

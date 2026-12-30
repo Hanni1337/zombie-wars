@@ -1,6 +1,7 @@
 // Anzeige während der Runde: Punkte, Leben, Kristalle, Tore und kurze Meldungen.
 import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { BOSS_NAMES } from '../config/bosses.ts';
+import { wareOf } from '../config/loot.ts';
 import { LEVELS } from '../config/weapons.ts';
 import type { Arm } from '../game/weapons.ts';
 import { abilityOf, charged } from '../game/special.ts';
@@ -10,7 +11,7 @@ import { $, game, render, spr, stage } from './app.ts';
 import { scale } from './layout.ts';
 import { coin } from './coins.ts';
 import { persist, store } from './storage.ts';
-import { byId, effectOf } from './wares.ts';
+import { effectOf } from './wares.ts';
 
 const gateEls = [0, 1, 2].map(() => {
   const d = document.createElement('div');
@@ -95,8 +96,8 @@ export function hud(): void {
     shown.gate = key;
     $('gates').hidden = !g;
     g?.options.forEach((id, i) => {
-      const u = byId(id), el = gateEls[i]!;
-      el.querySelector('img')!.src = spr.icons[id]!;
+      const u = wareOf(id), el = gateEls[i]!;
+      el.querySelector('img')!.src = spr.icons[u.icon]!;
       el.children[1]!.textContent = u.name;
       el.children[2]!.textContent = effectOf(u);
     });

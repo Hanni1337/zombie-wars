@@ -4,6 +4,7 @@ import type { Game as Host } from './game.ts';
 import { EXTRA } from '../config/evolutions.ts';
 import { evolvedFire, parts } from './evolutions.ts';
 import { active, specialDamage, specialRate } from './special.ts';
+import { proc } from './procs.ts';
 import { MORE, land, moveFlares } from './newarms.ts';
 import type { Bullet, Enemy, Gem, Shot } from './types.ts';
 import { ROAD_L, ROAD_R } from '../config/world.ts';
@@ -246,6 +247,7 @@ export function fireArms(g: Host, dt: number): void {
       // Doppelschlag: gleich noch einmal
       if (a.perk === 'x-double' && a.count % EXTRA.double === EXTRA.double - 1) shoot(g, a, damageOf(g, a));
       a.count++;
+      if (a === g.arms[0]) proc(g, a);
       a.cool += everyOf(g, a);
     }
     if (a.id === 'drone' && a.perk === 'collect') collect(g);

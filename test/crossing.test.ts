@@ -121,7 +121,7 @@ test('Beim Abbiegen geht keine Beute verloren und keine Waffe feuert', () => {
   const g = atCrossing(LEFT);
   run(g, 20, () => g.crossing!.y > g.py - 8);
   g.gems.push({ kind: 'gear', n: 1, x: RIGHT, y: 120, age: 0, fly: 0 });
-  g.items.push({ id: 'damage', x: RIGHT, y: 120, age: 0 });
+  g.items.push({ id: 'damage0', x: RIGHT, y: 120, age: 0 });
   let shots = 0;
   run(g, 5, () => {
     if (g.crossing && g.crossing.turn > 0) shots += g.events.filter(e => e.t === 'shot').length;

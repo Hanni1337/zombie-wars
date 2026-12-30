@@ -1,4 +1,5 @@
 // Kristalle, Kisten und Tore.
+import { wareOf } from '../config/loot.ts';
 import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { Pen } from './sprites.js';
 import type { Game } from '../game/game.ts';
@@ -36,7 +37,7 @@ export function crates(scene: Renderer, game: Game) {
   const { g, ox, spr } = scene;
   for (const p of game.items) {
     const pop = Math.max(0, Math.sin(Math.min(1, p.age * 3) * Math.PI)) * 12, bob = scene.calm ? 0 : Math.round(Math.sin(p.age * 5));
-    g.drawImage(spr.crates[p.id]![Math.floor(p.age * 4) % 2]!, Math.round(p.x + ox) - 12, Math.round(p.y - 20 - pop) + bob);
+    g.drawImage(spr.crates[wareOf(p.id).icon]![Math.floor(p.age * 4) % 2]!, Math.round(p.x + ox) - 12, Math.round(p.y - 20 - pop) + bob);
   }
 }
 

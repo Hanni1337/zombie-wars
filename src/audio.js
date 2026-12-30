@@ -385,6 +385,9 @@ export class Sound {
         [74, 81, 86].forEach((m, i) => this.synth('square', hz(m), t + 0.5 + i * 0.09, 0.3, 0.1, 3000, 1, this.fx)); }
     buy() { const t = this.ready; if (t >= 0)
         [57, 69, 74, 81].forEach((m, i) => this.synth('square', hz(m), t + i * 0.05, 0.2, 0.1, 2800, 1, this.fx)); }
+    // Würfel auf Holz
+    roll() { const t = this.ready; if (t >= 0)
+        [0, 0.05, 0.12, 0.21].forEach((d, i) => this.hiss(t + d, 0.04, 0.3 - i * 0.05, 1500 + i * 200, 'bandpass', this.fx, 700, 3)); }
     warn() { const t = this.ready; if (t >= 0)
         for (let i = 0; i < 3; i++)
             this.synth('sawtooth', 73, t + i * 0.7, 0.62, 0.3, 700, 6, this.fx, 69); }

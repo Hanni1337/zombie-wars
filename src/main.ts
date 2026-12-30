@@ -60,6 +60,10 @@ function advance(dt: number): void {
 // ---- Start ----
 for (const el of $$<HTMLImageElement>('[data-gem]'))
   el.src = spr.gemIcon[el.dataset.gem!]!;
+for (const el of $$<HTMLImageElement>('[data-icon]'))
+  el.src = spr.icons[el.dataset.icon!]!;
+for (const el of $$('.wall'))
+  el.style.backgroundImage = `url(${spr.wall})`;
 new ResizeObserver(layout).observe(stage);
 layout();
 setMute(store.muted);

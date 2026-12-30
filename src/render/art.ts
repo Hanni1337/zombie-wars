@@ -1,6 +1,7 @@
 // Alle Bilder des Spiels, beim Start einmal gemalt.
-import { abilityIcons, coinIcons, streetCoins, weaponIcons } from './icons.ts';
+import { abilityIcons, coinIcons, menuIcons, streetCoins, weaponIcons } from './icons.ts';
 import { crow, elite, flask, mechanic, nun, turret } from './newcomers.ts';
+import { wall } from './wall.ts';
 import { buildSprites } from './sprites.js';
 
 export function buildArt() {
@@ -9,8 +10,8 @@ export function buildArt() {
   return {
     ...old, heroes, bare: { ...old.bare, mechanic: mechanic(true), nun: nun(true) } as Record<string, HTMLCanvasElement[]>,
     portraits: Object.fromEntries(Object.entries(heroes).map(([id, f]) => [id, f[1]!.toDataURL()])) as Record<string, string>,
-    elite: [elite(0), elite(1)], turret: turret(), crow: crow(), flask: flask(), coins: streetCoins(),
-    icons: { ...old.icons, ...weaponIcons(), ...abilityIcons() } as Record<string, string>,
+    elite: [elite(0), elite(1)], turret: turret(), crow: crow(), flask: flask(), coins: streetCoins(), wall: wall(),
+    icons: { ...old.icons, ...weaponIcons(), ...abilityIcons(), ...menuIcons() } as Record<string, string>,
     gemIcon: { ...old.gemIcon, ...coinIcons() } as Record<string, string>,
   };
 }

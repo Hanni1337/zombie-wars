@@ -105,7 +105,7 @@ export const WEAPONS = {
     perks: [{ id: 'twin', name: 'Zwillingsgeschütz', effect: 'Ein zweiter Turm auf der anderen Seite' }, { id: 'flak', name: 'Flak', effect: 'Kugeln explodieren beim Aufprall' }],
   },
   nail: {
-    name: 'Nagelpistole', text: 'Schnelle Nägel', starter: true, dmg: 9, every: 0.1, reach: 1, focus: 1,
+    name: 'Nagelpistole', text: 'Schnelle Nägel', starter: true, dmg: 10, every: 0.1, reach: 1, focus: 1,
     ...NAIL,
     special: { name: 'Lange Nägel', effect: 'Trifft 1 Zombie mehr' },
     perks: [{ id: 'fan', name: 'Nagelfächer', effect: 'Schießt drei Nägel auf einmal' }, { id: 'pin', name: 'Festgenagelt', effect: 'Getroffene bleiben manchmal stehen' }],

@@ -3,6 +3,7 @@ import { BOSS_NAMES } from '../config/bosses.ts';
 import { ABILITIES } from '../config/abilities.ts';
 import { COINS } from '../config/coins.ts';
 import { PLAYER } from '../config/player.ts';
+import { wareOf } from '../config/loot.ts';
 import { WEAPONS } from '../config/weapons.ts';
 import { percent } from '../config/text.ts';
 import type { GameEvent } from '../game/types.ts';
@@ -14,7 +15,7 @@ import { openLevel } from './levelup.ts';
 import { finish } from './screens.ts';
 import { openShop } from './shop.ts';
 import { persist, store } from './storage.ts';
-import { byId, effectOf } from './wares.ts';
+import { effectOf } from './wares.ts';
 
 export function handle(e: GameEvent): void {
   render.react(e);
@@ -136,7 +137,7 @@ export function handle(e: GameEvent): void {
     case 'pickup':
     case 'upgrade': {
       sound.upgrade();
-      const u = byId(e.id);
+      const u = wareOf(e.id);
       toast(u.name, effectOf(u), false, 1100);
       buzz(25);
       break;

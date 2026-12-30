@@ -78,6 +78,14 @@ const ABILITY: Record<string, Draw> = {
 };
 export const abilityIcons = (): Record<string, string> => Object.fromEntries(Object.entries(ABILITY).map(([id, draw]) => ['special-' + id, picture(17, 16, draw)]));
 
+// ---- Waren und Verbesserungen ----
+const MENU: Record<string, Draw> = {
+  bolt(p) { p.r(2, 9, 5, 3, '#8a9197').line(13, 0, 8, 6, '#7fd8ff', 2).r(7, 6, 6, 2, '#d6fff4').line(11, 7, 6, 15, '#7fd8ff', 2).r(13, 11, 2, 2, '#d6fff4').r(1, 2, 2, 2, '#7fd8ff'); },
+  bang(p) { for (let i = 0; i < 12; i++) p.r(8 + Math.cos(i * 0.5236) * 7 - 1, 7.5 + Math.sin(i * 0.5236) * 7 - 1, 2, 2, i % 2 ? '#ffc24a' : '#e8742a'); p.e(8, 7.5, 5.5, 5.5, '#c2481f').e(8, 7.5, 4, 4, '#ffb040').e(8, 7.5, 2, 2, GOLD_L); },
+  reroll(p) { p.r(3, 3, 11, 11, BONE).r(3, 3, 11, 1, GOLD_L).r(7, 7, 3, 3, BLUE); for (const [x, y] of [[5, 5], [10, 5], [5, 10], [10, 10]] as const) p.r(x, y, 2, 2, DARK); },
+};
+export const menuIcons = (): Record<string, string> => Object.fromEntries(Object.entries(MENU).map(([id, draw]) => [id, picture(17, 16, draw)]));
+
 // Klein genug, um zwischen Zombies auf der Straße zu liegen. lit: blitzt kurz auf
 const SMALL: Record<Exclude<Coin, 'green'>, Draw> = {
   gear(p) { for (const [x, y] of [[3, 0], [3, 7], [0, 3], [7, 3], [1, 1], [6, 1], [1, 6], [6, 6]] as const) p.r(x, y, 2, 2, RUST); p.e(4, 4, 3, 3, RUST_L).r(4, 4, 1, 1, '#0b0c10'); },

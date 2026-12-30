@@ -20,7 +20,7 @@ import type { Block, Segment } from './course.ts';
 import type { Flight } from './flight.ts';
 import { heal } from './life.ts';
 import { moveItems, moveGems } from './loot.ts';
-import { price, canBuy, buy, slotAt, moveGate } from './shop.ts';
+import { price, canBuy, buy, rerollShop, slotAt, moveGate } from './shop.ts';
 import { fireArms, moveArms, newArm } from './weapons.ts';
 import { moveSpecial, newSpecial, trigger } from './special.ts';
 import { choose, levelUp, xpFor } from './levels.ts';
@@ -57,7 +57,9 @@ export class Game {
     crystal: Enemy | null = null; // der Kristallzombie, solange er da ist
     crystalIn = -1;
     crystalCount = 0;
-    levels: Record<string, number> = {};
+    levels: Record<string, number> = {}; // Käufe aus Laden und Kisten
+    boost = { damage: 0, rate: 0 }; // Zuschläge daraus
+    rerolls = 0; // so oft kann man Angebote noch neu würfeln
     events: GameEvent[] = [];
     // ---- Kurven, Brücken und Flucht ----
     segments: Segment[] = []; // besondere Abschnitte der Straße, von unten nach oben. Leer: gerade Straße
@@ -133,15 +135,15 @@ export class Game {
     get stretch() { return this.span / 235; }
     level(id: string) { return this.levels[id] ?? 0; }
     // Laden und Unterschlupf wirken auf alle Waffen gleich.
-    get power() { return (1 + LOOT.damageStep * this.level('damage')) * Math.pow(1 + SHELTER.perkDamage, this.perk('damage')); }
-    get haste() { return Math.pow(LOOT.rateStep, this.level('rate')) / (1 + SHELTER.perkRate * this.perk('rate')); }
+    get power() { return (1 + this.boost.damage) * Math.pow(1 + SHELTER.perkDamage, this.perk('damage')); }
+    get haste() { return 1 / (1 + this.boost.rate) / (1 + SHELTER.perkRate * this.perk('rate')); }
     get dropProgress() { return clamp((this.kills - this.lastDrop) / (this.nextDrop - this.lastDrop), 0, 1); }
     // Münzen, die beim Scheitern auf dem Spiel stehen, und was insgesamt übrig bliebe
     get risk() { return minus(this.bag, this.safe); }
     get kept() { return plus(this.safe, rescued(this.risk)); }
     save() {
-        const { special, flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels, gateCount, dropCount, nextDrop, lastDrop, red, crystalCount, owed, xp, rank, refused, choice, crossings, nextCrossing, extra } = this;
-        return { special: { ...newSpecial(), charge: special.charge }, flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, bag: { ...this.bag }, safe: { ...this.safe }, crystalCount, owed, xp, rank, refused: [...refused], choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
+        const { special, flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels, boost, rerolls, gateCount, dropCount, nextDrop, lastDrop, red, crystalCount, owed, xp, rank, refused, choice, crossings, nextCrossing, extra } = this;
+        return { special: { ...newSpecial(), charge: special.charge }, flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels: { ...levels }, boost: { ...boost }, rerolls, gateCount, dropCount, nextDrop, lastDrop, red, bag: { ...this.bag }, safe: { ...this.safe }, crystalCount, owed, xp, rank, refused: [...refused], choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
     }
     load(s: ReturnType<Game['save']> & { nextGate?: number; lastGate?: number }) {
         const { nextGate, lastGate, who, ...rest } = s;
@@ -218,6 +220,7 @@ export class Game {
     price(id: string) { return price(this, id); }
     canBuy(id: string) { return canBuy(this, id); }
     buy(id: string) { return buy(this, id); }
+    rerollShop() { return rerollShop(this); }
     useSpecial() { return trigger(this); }
     closeShop() { this.shop = null; }
     slotAt(x: number) { return slotAt(x); }

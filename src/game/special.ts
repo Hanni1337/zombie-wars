@@ -1,5 +1,6 @@
 // Spezialfähigkeiten der Figuren: aufladen durch Kills, auslösen von Hand oder von selbst.
 import { ABILITIES, SPECIAL } from '../config/abilities.ts';
+import { WORLD_W } from '../config/world.ts';
 import { PLAYER } from '../config/player.ts';
 import { stagger } from './life.ts';
 import { might, reachOf } from './weapons.ts';
@@ -40,7 +41,7 @@ export function trigger(g: Game): boolean {
   if (who === 'drifter')
     g.invuln = Math.max(g.invuln, s.left);
   if (who === 'mechanic')
-    s.spot = [g.x, g.py - 4];
+    s.spot = [g.x + (g.x < WORLD_W / 2 ? 25 : -25), g.py - 4];
   if (who === 'nun') {
     g.heal(g.maxLife * SPECIAL.blessing * force(g));
     stagger(g, null, g.py, SPECIAL.push);
