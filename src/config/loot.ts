@@ -42,10 +42,10 @@ export interface Upgrade {
 export const UPGRADES: Upgrade[] = [
   { id: 'rate', name: 'Schnellfeuer', effect: `+${percent(1 / LOOT.rateStep - 1)} Tempo`, price: 90, max: 6 },
   { id: 'damage', name: 'Kaliber', effect: `+${percent(LOOT.damageStep)} Schaden`, price: 130, max: Infinity },
-  { id: 'multi', name: 'Doppellauf', effect: '+1 Schuss', price: 170, max: 4, with: { axe: `+${percent(WEAPONS.axe.longer)} Reichweite`, shotgun: `+${WEAPONS.shotgun.multi} Kugeln` } },
-  { id: 'spread', name: 'Streuung', effect: '+2 schräg', price: 130, max: 2, with: { axe: `${percent(WEAPONS.axe.wider)} breiterer Hieb` } },
-  { id: 'pierce', name: 'Durchschlag', effect: '+1 Zombie', price: 110, max: 3, with: { axe: 'Stößt Zombies weiter zurück' } },
-  { id: 'blast', name: 'Splitter', effect: 'Explodiert', price: 130, max: 3 },
+  { id: 'multi', name: 'Doppellauf', effect: '+1 Schuss', price: 170, max: 4, with: { axe: `+${percent(WEAPONS.axe.longer)} Reichweite`, shotgun: `+${WEAPONS.shotgun.multi} Kugeln`, holy: '+1 Flasche' } },
+  { id: 'spread', name: 'Streuung', effect: '+2 schräg', price: 130, max: 2, with: { axe: `${percent(WEAPONS.axe.wider)} breiterer Hieb`, holy: `${percent(WEAPONS.holy.spread)} größere Pfützen` } },
+  { id: 'pierce', name: 'Durchschlag', effect: '+1 Zombie', price: 110, max: 3, with: { axe: 'Stößt Zombies weiter zurück', holy: 'Pfützen brennen länger' } },
+  { id: 'blast', name: 'Splitter', effect: 'Explodiert', price: 130, max: 3, with: { holy: `+${percent(WEAPONS.holy.shards)} Schaden der Flaschen` } },
   { id: 'heal', name: 'Verband', effect: `Heilt ${percent(PLAYER.bandage)}`, price: 90, max: Infinity },
   { id: 'bounty', name: 'Kopfgeld', effect: `+${LOOT.bounty} Punkte`, price: 0, max: Infinity },
 ];

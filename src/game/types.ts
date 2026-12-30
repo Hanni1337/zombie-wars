@@ -32,6 +32,8 @@ export interface Enemy {
   tick?: number;
   wild?: boolean; // steckt beim Sterben andere an
   freeze?: number;
+  slow?: number; // Sekunden, die er noch durch Säure watet
+  melt?: number; // Sekunden, die er noch mehr Schaden nimmt
 }
 
 export interface Bullet {
@@ -50,10 +52,11 @@ export interface Bullet {
   strong: boolean;
   burn?: number;
   recoil?: boolean;
+  pin?: boolean; // nagelt Getroffene manchmal fest
 }
 
 export interface Shot {
-  kind: 'grenade' | 'saw';
+  kind: 'grenade' | 'saw' | 'flask' | 'acid' | 'flare';
   x: number;
   y: number;
   t: number;
@@ -72,10 +75,16 @@ export interface Shot {
   vy: number;
   back: boolean;
   hit: Map<Enemy, number>;
+  // Was nach der Landung bleibt
+  life: number;
+  extra: boolean; // Säure: Zersetzung, Fackel: explodiert am Ende
 }
 
-// Brennender Streifen auf der Straße
-export interface Zone { x: number; y: number; w: number; h: number; life: number; tick: number; heat: number }
+// Fläche auf der Straße, die schadet: Feuer, Säure oder Weihwasser
+export interface Zone { kind: 'fire' | 'acid' | 'holy'; x: number; y: number; w: number; h: number; life: number; tick: number; heat: number; melt?: boolean }
+
+// Fackel der Leuchtpistole. Zombies im Umkreis laufen zu ihr statt zur Figur.
+export interface Flare { x: number; y: number; life: number; tick: number; heat: number; bang: number }
 
 // Power-up, das auf der Straße liegt
 export interface Item { id: string; x: number; y: number; age: number }
@@ -102,6 +111,9 @@ export type GameEvent =
   | { t: 'swing'; side: number; reach: number; half: number; spin: boolean; hits: number }
   | { t: 'arc'; pts: [number, number][] }
   | { t: 'beam'; x: number; y: number; x1: number; y1: number }
+  | { t: 'snipe'; x: number; y: number; x1: number; y1: number }
+  | { t: 'dive'; at: [number, number][] } // Krähen stoßen herab
+  | { t: 'land'; kind: 'flask' | 'acid' | 'flare'; x: number; y: number }
   | { t: 'lob' | 'throw' | 'rage' }
   // Treffer
   | { t: 'hit'; x: number; y: number; boss: boolean }

@@ -84,6 +84,7 @@ function turnOff(g: Game): void {
   g.lull = 0;
   // Auf der alten Straße bleibt nichts liegen, das man noch hätte holen können.
   g.zones = [];
+  g.flares = [];
   for (const p of g.items)
     if (p.y <= g.py) {
       take(g, p.id);

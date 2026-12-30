@@ -32,10 +32,19 @@ const SHOTGUN = {
 const TESLA = { chain: 3 }; // so viele Zombies trifft ein Blitz
 const GRENADE = { bigger: 0.2 }; // Mehr Sprengstoff: Zuschlag auf den Radius pro Stufe
 const DRONE = { hunter: 0.2 }; // Bossjäger: Zuschlag pro Stufe gegen Bosse
+const TURRET = { longer: 0.2 }; // Weitsicht: Zuschlag auf die Reichweite pro Stufe
+const NAIL = { pin: 0.2, pinned: 0.6 }; // Festgenagelt: Chance pro Treffer und Sekunden, die der Zombie steht
+const HOLY = { bigger: 0.15, burn: 2.5, light: 2, spread: 0.15, shards: 0.2, longer: 0.6 }; // Große Flaschen: Zuschlag pro Stufe. Sekunden, die eine Pfütze brennt, Heiliges Feuer: mal so lange.
+// spread, shards, longer: was Streuung, Splitter und Durchschlag aus dem Laden bei ihr bewirken
+const SAW = { wider: 0.12, full: 0.35, toll: 0.4 }; // Längeres Blatt: Zuschlag pro Stufe, Vollgas: größerer Kreis, Blutzoll: Leben pro Kill
+const SNIPER = { hunter: 0.25 }; // Panzerbrecher: Zuschlag pro Stufe gegen Bosse und Elite
+const ACID = { bigger: 0.2, slow: 0.45, melt: 0.35 }; // Mehr Säure: Zuschlag pro Stufe, Tempo in der Säure, Zersetzung: so viel mehr Schaden
+const CROWS = { birds: 3 }; // Krähen im Schwarm
 
 // dmg: Schaden pro Treffer, every: Sekunden zwischen zwei Angriffen, reach: Reichweite als Anteil der Straße,
 // focus: Anteil, der auf ein einzelnes Ziel geht (0 = zielt selbst und meidet den Kristallzombie).
 // starter: gehört fest zu einer Figur. special: das dritte Power-up neben Schaden und Tempo.
+// lock: erst ab dieser Stufe von "Neue Waffen" im Unterschlupf. machine: profitiert von der Mechanikerin.
 export const WEAPONS = {
   smg: {
     name: 'Maschinenpistole', text: 'Dauerfeuer', starter: true, dmg: 10, every: 0.1, reach: 1, focus: 1,
@@ -82,8 +91,74 @@ export const WEAPONS = {
   },
   drone: {
     name: 'Drohne', text: 'Zielt selbst auf den stärksten Zombie', starter: false, dmg: 18, every: 0.4, reach: 0.75, focus: 0,
+    machine: true,
     ...DRONE,
     special: { name: 'Bossjäger', effect: `${percent(DRONE.hunter)} mehr Schaden an Bossen` },
     perks: [{ id: 'swarm', name: 'Schwarm', effect: 'Eine zweite Drohne' }, { id: 'collect', name: 'Sammler', effect: 'Holt auch rote Kristalle' }],
   },
+  turret: {
+    name: 'Geschützturm', text: 'Läuft mit und ballert auf den Nächsten', starter: false, dmg: 7, every: 0.16, reach: 0.6, focus: 0,
+    machine: true,
+    ...TURRET,
+    special: { name: 'Weitsicht', effect: `${percent(TURRET.longer)} mehr Reichweite` },
+    perks: [{ id: 'twin', name: 'Zwillingsgeschütz', effect: 'Ein zweiter Turm auf der anderen Seite' }, { id: 'flak', name: 'Flak', effect: 'Kugeln explodieren beim Aufprall' }],
+  },
+  nail: {
+    name: 'Nagelpistole', text: 'Schnelle Nägel', starter: true, dmg: 9, every: 0.1, reach: 1, focus: 1,
+    ...NAIL,
+    special: { name: 'Lange Nägel', effect: 'Trifft 1 Zombie mehr' },
+    perks: [{ id: 'fan', name: 'Nagelfächer', effect: 'Schießt drei Nägel auf einmal' }, { id: 'pin', name: 'Festgenagelt', effect: 'Getroffene bleiben manchmal stehen' }],
+  },
+  holy: {
+    name: 'Weihwasser', text: 'Flaschen, die brennende Pfützen hinterlassen', starter: true, dmg: 30, every: 0.45, reach: 0.62, focus: 1.3,
+    splash: 19, air: 0.3, after: 0.6, ...HOLY, // Radius, Flugzeit, Schaden der Pfütze je Sekunde (mal dmg)
+    special: { name: 'Große Flaschen', effect: `${percent(HOLY.bigger)} größere Pfützen` },
+    perks: [{ id: 'twin', name: 'Doppelwurf', effect: 'Wirft zwei Flaschen auf einmal' }, { id: 'light', name: 'Heiliges Feuer', effect: `Pfützen brennen ${HOLY.light}-mal so lange` }],
+  },
+  chainsaw: {
+    name: 'Kettensäge', text: 'Zerlegt alles direkt um dich', starter: false, lock: 1, dmg: 11, every: 0.1, reach: 0.13, focus: 0,
+    ...SAW,
+    special: { name: 'Längeres Blatt', effect: `${percent(SAW.wider)} größerer Kreis` },
+    perks: [{ id: 'toll', name: 'Blutzoll', effect: 'Jeder Kill der Säge heilt dich' }, { id: 'full', name: 'Vollgas', effect: `${percent(SAW.full)} größerer Kreis` }],
+  },
+  sniper: {
+    name: 'Scharfschützengewehr', text: 'Durchschlägt eine ganze Reihe', starter: false, lock: 2, dmg: 110, every: 1.7, reach: 1, focus: 0,
+    ...SNIPER,
+    special: { name: 'Panzerbrecher', effect: `${percent(SNIPER.hunter)} mehr Schaden an Bossen und Elite` },
+    perks: [{ id: 'double', name: 'Doppelschuss', effect: 'Feuert auf zwei Reihen' }, { id: 'frag', name: 'Sprenggeschoss', effect: 'Das Ziel explodiert' }],
+  },
+  acid: {
+    name: 'Säurespritze', text: 'Ätzende Pfütze weit vorn', starter: false, lock: 3, dmg: 34, every: 3, reach: 1, focus: 0,
+    wide: 46, lasts: 4.5, air: 0.6, ...ACID, // Breite der Pfütze, Sekunden, Flugzeit. dmg ist Schaden je Sekunde.
+    special: { name: 'Mehr Säure', effect: `${percent(ACID.bigger)} größere Pfütze` },
+    perks: [{ id: 'twin', name: 'Doppelstrahl', effect: 'Spritzt zwei Pfützen' }, { id: 'melt', name: 'Zersetzung', effect: `Zombies in der Säure nehmen ${percent(ACID.melt)} mehr Schaden` }],
+  },
+  flare: {
+    name: 'Leuchtpistole', text: 'Die Fackel lockt Zombies an', starter: false, lock: 4, dmg: 26, every: 8, reach: 1, focus: 0,
+    lure: 62, lasts: 4, air: 0.5, bang: 5, // Umkreis, Sekunden, Flugzeit, Magnesium: Schaden der Explosion (mal dmg). dmg ist Schaden je Sekunde an der Fackel.
+    special: { name: 'Lange Brenndauer', effect: 'Brennt 1 Sekunde länger' },
+    perks: [{ id: 'bang', name: 'Magnesium', effect: 'Die Fackel explodiert am Ende' }, { id: 'twin', name: 'Zweite Fackel', effect: 'Schießt zwei Fackeln' }],
+  },
+  crows: {
+    name: 'Krähenschwarm', text: 'Kreist um dich und stößt auf Zombies herab', starter: false, lock: 5, dmg: 30, every: 1, reach: 0.6, focus: 0,
+    ...CROWS,
+    special: { name: 'Mehr Krähen', effect: 'Eine Krähe mehr' },
+    perks: [{ id: 'eyes', name: 'Augen aushacken', effect: 'Getroffene bleiben kurz stehen' }, { id: 'murder', name: 'Riesenschwarm', effect: 'Doppelt so viele Krähen' }],
+  },
 };
+
+// Was alle Waffen gemeinsam haben, für Code, der jede gleich behandelt
+export interface Weapon {
+  name: string;
+  text: string;
+  starter: boolean;
+  lock?: number;
+  machine?: boolean;
+  dmg: number;
+  every: number;
+  reach: number;
+  focus: number;
+  special: { name: string; effect: string };
+  perks: { id: string; name: string; effect: string }[];
+}
+export const weapon = (id: keyof typeof WEAPONS): Weapon => WEAPONS[id];

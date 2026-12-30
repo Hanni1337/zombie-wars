@@ -30,3 +30,43 @@ export function elite(i: number) {
     p.r(13, 11 + y, 4, 3, '#e8283a').r(13, 11 + y, 1, 2, '#ffd0d0');
   })), [[-2, 26], [3, 26]], '#ff9a3a');
 }
+
+// ---- Figuren, von hinten. bare: ohne Waffe in der Hand, für die Flucht ----
+// Mechanikerin: rotes Kopftuch, Zopf, Latzhose, Schraubenschlüssel am Gürtel
+export function mechanic(bare = false): HTMLCanvasElement[] {
+  const skin = '#d0a080', overall = '#4a6a86', shirt = '#c98a3a', hair = '#5a3420';
+  return FRAMES.map(f => sprite(18, 25, (p: Pen) => {
+    const a = [1, 0, -1, 0][f]!, y = f % 2;
+    p.r(5, 18, 3, 6 - Math.max(0, a) * 2, '#3d5970').r(10, 18, 3, 6 - Math.max(0, -a) * 2, '#3d5970');
+    p.r(5, 23 - Math.max(0, a) * 2, 3, 1, '#17181b').r(10, 23 - Math.max(0, -a) * 2, 3, 1, '#17181b');
+    if (!bare) p.r(12, 1 + y, 3, 6, '#e2a23a').r(12, 1 + y, 1, 6, '#ffd58a').r(13, 0 + y, 1, 2, '#c9d0d2').r(12, 6 + y, 2, 4, '#59626a');
+    p.r(5, 10 + y, 8, 6, shirt).r(5, 12 + y, 8, 7, overall).r(6, 9 + y, 1, 4, overall).r(11, 9 + y, 1, 4, overall).r(5, 15 + y, 8, 2, '#6b4a30').r(8, 15 + y, 2, 2, '#e2b45c');
+    p.r(3, 10 + y, 2, 5, shirt).r(3, 15 + y, 2, 2, skin).r(13, 8 + y, 2, 4, shirt).r(12, 7 + y, 2, 2, skin);
+    p.r(2, 14 + y, 1, 5, '#98a2a4').r(1, 13 + y, 3, 1, '#98a2a4').r(1, 12 + y, 1, 1, '#98a2a4').r(3, 12 + y, 1, 1, '#98a2a4');
+    p.r(6, 3 + y, 6, 6, hair).r(5, 4 + y, 8, 3, hair).r(5, 3 + y, 8, 2, '#c21f2c').r(6, 2 + y, 6, 1, '#c21f2c').r(4 - Math.abs(a), 4 + y, 2, 2, '#c21f2c');
+    p.r(8 + a, 9 + y, 3, 5, '#7a4a2c').r(9 + a, 14 + y, 1, 1, '#7a4a2c').r(8, 8 + y, 3, 1, '#e2b45c');
+  }));
+}
+// Nonne: Schleier mit weißem Rand, goldenes Kreuz auf dem Rücken, Weihwasser in der Hand
+export function nun(bare = false): HTMLCanvasElement[] {
+  const habit = '#3d4356', dark = '#2c3142', veil = '#4a5168', skin = '#e0b89a';
+  return FRAMES.map(f => sprite(18, 25, (p: Pen) => {
+    const a = [1, 0, -1, 0][f]!, y = f % 2;
+    p.r(5, 23 - Math.max(0, a), 3, 1, '#17181b').r(10, 23 - Math.max(0, -a), 3, 1, '#17181b');
+    p.r(4, 17, 10, 5, habit).r(3 + Math.min(0, a), 19, 12, 4, habit).r(6 + a, 18, 1, 5, dark).r(11 + a, 18, 1, 5, dark);
+    p.r(5, 10 + y, 8, 8, habit).r(3, 10 + y, 2, 6, habit).r(3, 16 + y, 2, 2, skin).r(3, 15 + y, 2, 1, BONE).r(13, 8 + y, 2, 5, habit).r(13, 7 + y, 2, 1, BONE).r(13, 5 + y, 2, 2, skin);
+    if (!bare) p.r(13, 1 + y, 3, 4, '#5aa9e6').r(14, 0 + y, 1, 1, '#6b4a30').r(13, 2 + y, 1, 2, '#e4f6ff');
+    p.r(5, 3 + y, 8, 7, veil).r(6, 2 + y, 6, 1, veil).r(4, 6 + y, 10, 7, veil).r(5 - a, 13 + y, 8, 2, veil).r(4, 3 + y, 1, 4, '#f3ead0').r(13, 3 + y, 1, 2, '#f3ead0').r(5, 2 + y, 1, 1, '#f3ead0').r(12, 2 + y, 1, 1, '#f3ead0');
+    p.r(8, 7 + y, 2, 7, '#ffc24a').r(6, 9 + y, 6, 2, '#ffc24a').r(5, 16 + y, 8, 1, BONE);
+  }));
+}
+
+// ---- Geräte ----
+export const turret = (): HTMLCanvasElement => sprite(13, 13, (p: Pen) => p.line(6, 7, 1, 12, '#7e868b').line(6, 7, 11, 12, '#7e868b').r(6, 7, 1, 5, '#7e868b').r(3, 3, 7, 5, '#59626a').r(3, 3, 7, 1, '#98a2a4').r(5, 0, 1, 4, '#c9d0d2').r(7, 0, 1, 4, '#c9d0d2').r(5, 5, 3, 1, '#ff4a3a'));
+// Krähe von oben, Flügel auf und ab
+export const crow = (): HTMLCanvasElement[] => [0, 1].map(f => sprite(13, 8, (p: Pen) => {
+  p.r(5, 2, 3, 5, '#2e3444').r(6, 1, 1, 1, '#4f5970').r(6, 7, 1, 1, '#e2b45c');
+  if (f) p.line(5, 3, 0, 0, '#3c4456', 2).line(7, 3, 11, 0, '#3c4456', 2);
+  else p.line(5, 3, 0, 5, '#3c4456', 2).line(7, 3, 11, 5, '#3c4456', 2);
+}));
+export const flask = (): HTMLCanvasElement => sprite(5, 7, (p: Pen) => p.r(2, 0, 1, 2, '#6b4a30').r(0, 2, 5, 5, '#5aa9e6').r(1, 3, 1, 2, '#e4f6ff'));

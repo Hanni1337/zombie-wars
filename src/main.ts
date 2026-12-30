@@ -50,6 +50,8 @@ function advance(dt: number): void {
       handle(e);
     if (state === 'play' && game.arms.some(a => a.id === 'flame'))
       sound.flame();
+    if (state === 'play' && game.arms.some(a => a.id === 'chainsaw'))
+      sound.chainsaw();
   }
   render.draw(game, dt, 'play');
   hud();

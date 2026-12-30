@@ -1,28 +1,14 @@
 // Erfahrung, Level und die Auswahl dazwischen: neue Waffe, Power-up oder Perk.
 import { PLAYER } from '../config/player.ts';
-import { LEVELS, WEAPONS } from '../config/weapons.ts';
+import { LEVELS, WEAPONS, weapon } from '../config/weapons.ts';
 import { newArm, upsOf } from './weapons.ts';
-import type { GameEvent } from './types.ts';
-import type { Arm, Kind, WeaponId } from './weapons.ts';
+import type { Game as Host } from './game.ts';
+import type { Kind, WeaponId } from './weapons.ts';
 
 export type Choice =
   | { kind: 'weapon'; options: { id: WeaponId }[] }
   | { kind: 'power'; options: { arm: number; what: Kind }[] }
   | { kind: 'perk'; options: { arm: number; id: string }[] };
-
-interface Host {
-  over: boolean;
-  shop: unknown;
-  choice: Choice | null;
-  xp: number;
-  rank: number;
-  maxLife: number;
-  heal(amount: number): void;
-  invuln: number;
-  arms: Arm[];
-  events: GameEvent[];
-  rnd: () => number;
-}
 
 // So viel Erfahrung kostet der Schritt von diesem Level zum nächsten.
 export const xpFor = (level: number): number => LEVELS.xpBase + LEVELS.xpStep * (level - 1);
@@ -49,7 +35,7 @@ export function levelUp(g: Host): void {
     g.xp -= xpFor(g.rank);
     g.rank++;
     if (LEVELS.weaponLevels.includes(g.rank)) {
-      const free = (Object.keys(WEAPONS) as WeaponId[]).filter(id => !WEAPONS[id].starter && !g.arms.some(a => a.id === id));
+      const free = (Object.keys(WEAPONS) as WeaponId[]).filter(id => !weapon(id).starter && (weapon(id).lock ?? 0) <= g.perk('weapons') && !g.arms.some(a => a.id === id));
       g.choice = { kind: 'weapon', options: shuffle(free, g.rnd).slice(0, 3).map(id => ({ id })) };
     } else {
       const options = cards(g);

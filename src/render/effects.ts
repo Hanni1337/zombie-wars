@@ -1,6 +1,7 @@
 // Was durch die Luft fliegt oder liegen bleibt: Blut, Flammen, Waffen und Punkte.
 import { WEAPONS } from '../config/weapons.ts';
 import { dronesAt, reachOf } from '../game/weapons.ts';
+import { airborne } from './gear.ts';
 import { Pen } from './sprites.js';
 import type { Game } from '../game/game.ts';
 import type { EnemyKind, Zone } from '../game/types.ts';
@@ -17,6 +18,15 @@ export function splash(scene: Renderer, x: number, y: number, n: number, v: numb
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283, s = Math.random() * v;
     scene.bits.push({ x, y: y + 12, z: 12, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.6, vz: 20 + Math.random() * 70, life: 1, col: REDS[Math.floor(Math.random() * 4)]!, size: Math.random() < 0.3 ? 2 : 1 });
+  }
+}
+
+// Flasche zerbricht oder Säure klatscht auf: Tropfen statt Blut
+export function splashDown(scene: Renderer, x: number, y: number, kind: 'flask' | 'acid' | 'flare') {
+  const cols = { flask: ['#5aa9e6', '#e4f6ff', '#fff4d2'], acid: ['#7fae2e', '#d6ff6a'], flare: ['#ff6a5c', '#fff4d2'] }[kind];
+  for (let i = 0; i < 12 && scene.bits.length < 600; i++) {
+    const a = Math.random() * 6.283, s = 20 + Math.random() * 50;
+    scene.bits.push({ x, y: y + 2, z: 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.6, vz: 30 + Math.random() * 60, life: 1, col: cols[i % cols.length]!, size: 1 + i % 2, dry: true });
   }
 }
 
@@ -97,7 +107,10 @@ export function arsenal(scene: Renderer, game: Game, py: number, dt: number) {
     const k = Math.min(1, s.t / s.dur), up = Math.sin(k * Math.PI) * 34 * s.dur;
     g.fillStyle = 'rgba(8,10,12,.5)';
     g.fillRect(Math.round(s.x + ox) - 2, Math.round(s.y) - 1, 5, 2);
-    g.drawImage(spr.shell, Math.round(s.x + ox) - 3, Math.round(s.y - 6 - up));
+    if (s.kind === 'grenade')
+      g.drawImage(spr.shell, Math.round(s.x + ox) - 3, Math.round(s.y - 6 - up));
+    else
+      airborne(scene, s.kind, Math.round(s.x + ox), Math.round(s.y - 6 - up));
   }
   // Axthieb: heller Bogen, der hinter der Schneide verblasst
   for (const s of scene.slashes) {
@@ -155,6 +168,13 @@ export function bullets(scene: Renderer, game: Game) {
       continue;
     }
     const X = Math.round(b.x + ox), Y = Math.round(b.y), lean = b.vx / 110;
+    if (b.gun === 'nail' || b.gun === 'turret') {
+      g.fillStyle = b.gun === 'nail' ? '#7e8b8c' : '#c2601f';
+      g.fillRect(X - Math.round(b.vx / 90), Y + Math.round(-b.vy / 110), 1, 3);
+      g.fillStyle = b.gun === 'nail' ? '#f2f7f6' : '#ffd58a';
+      g.fillRect(X, Y, b.gun === 'nail' ? 1 : 2, b.gun === 'nail' ? 5 : 2);
+      continue;
+    }
     g.fillStyle = '#c98a3c';
     g.fillRect(X - Math.round(lean), Y + 5, 1, 4);
     g.fillStyle = '#ffe9b0';

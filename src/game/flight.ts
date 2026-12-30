@@ -55,7 +55,7 @@ export function planFlight(g: Game) {
 
 // Alles in der Welt um dy verschieben. Damit fährt die Kamera, ohne dass sich jemand bewegt.
 export function shiftWorld(g: Game, dy: number) {
-  for (const list of [g.enemies, g.items, g.gems, g.segments, g.blocks, g.bullets, g.shots, g.zones])
+  for (const list of [g.enemies, g.items, g.gems, g.segments, g.blocks, g.bullets, g.shots, g.zones, g.flares])
     for (const o of list)
       o.y += dy;
   const f = g.flight;

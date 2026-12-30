@@ -4,8 +4,9 @@ import { makeEdge, fog, glow, round } from './backdrop.ts';
 import { Air } from './air.ts';
 import { blaze, burning, embers, horizonFire } from './inferno.ts';
 import { enemy, eyes, afflicted, crystalBars, blink } from './figures.ts';
-import { splash, pool, moveBits, bits, flames, arsenal, bullets, muzzleFlash, rings, number, SLASH } from './effects.ts';
+import { splash, splashDown, pool, moveBits, bits, flames, arsenal, bullets, muzzleFlash, rings, number, SLASH } from './effects.ts';
 import { gems, crates, gatePosts, gateGlow } from './loot.ts';
+import { DIVE, gear, puddle } from './gear.ts';
 import { lights } from './lights.ts';
 import type { Art } from './art.ts';
 import type { Coin } from '../config/coins.ts';
@@ -28,6 +29,8 @@ interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: num
 interface Pop { x: number; y: number; life: number; text: string; col: string }
 interface Ring { x: number; y: number; r: number; life: number; tint?: [string, string] }
 interface Slash { side: number; reach: number; half: number; spin: boolean; life: number }
+interface Dive { x: number; y: number; life: number }
+interface Trail { x: number; y: number; x1: number; y1: number; life: number }
 interface Bolt { pts: [number, number][]; life: number; zig: number; cols: [string, string] }
 
 // Farben der Ringe: außen beginnend, dann verblassend
@@ -66,12 +69,15 @@ export class Renderer {
     sheen = Object.fromEntries(Object.entries(COIN_GLOW).map(([id, col]) => [id, round(20, col)])) as Record<Coin, HTMLCanvasElement>;
     aura = round(44, [80, 235, 80]);
     belly = round(46, [255, 110, 40]);
+    beacon = round(74, [255, 96, 80]);
     glare = round(42, [255, 104, 44]);
     bits: Bit[] = [];
     pops: Pop[] = [];
     rings: Ring[] = [];
     slashes: Slash[] = []; // Axthiebe
     bolts: Bolt[] = []; // Blitze und Drohnenschüsse
+    dives: Dive[] = []; // Krähen im Sturzflug
+    trails: Trail[] = []; // Leuchtspuren des Scharfschützen
     chop = { side: 1, turn: 0, life: 0 }; // letzter Hieb mit dem Buschmesser
     muzzle = 0;
     walk = 0;
@@ -109,7 +115,15 @@ export class Renderer {
     // ---- Ereignisse ----
     react(e: GameEvent) {
         const R = Math.random;
-        if (e.t === 'shot') {
+        if (e.t === 'dive')
+            this.dives.push(...e.at.map(([x, y]) => ({ x, y, life: DIVE })));
+        if (e.t === 'snipe') {
+            this.trails.push({ x: e.x, y: e.y, x1: e.x1, y1: e.y1, life: 0.16 });
+            this.kick(1.4);
+        }
+        if (e.t === 'land')
+            splashDown(this, e.x, e.y, e.kind);
+        if (e.t === 'shot' && e.gun !== 'turret') {
             this.muzzle = e.gun === 'shotgun' ? 0.09 : 0.05;
             if (e.gun === 'shotgun')
                 this.kick(1.6);
@@ -253,7 +267,10 @@ export class Renderer {
         if (gate)
             gatePosts(this, gate.y, gate.fade);
         for (const z of game.zones)
-            flames(this, z);
+            if (z.kind === 'fire')
+                flames(this, z);
+            else
+                puddle(this, z);
         // Schatten, Zombies, Figur nach Tiefe sortiert
         const list = [...game.enemies, ...(game.flight?.mob.filter(e => e.hp > 0 && e.y < H + 24) ?? [])].sort((a, b) => a.y - b.y);
         g.fillStyle = 'rgba(8,10,12,.42)';
@@ -274,7 +291,7 @@ export class Renderer {
             if (game.over || (game.invuln > 0 && Math.floor(this.t * 14) % 2 === 0))
                 return;
             const knife = cutting(game), id = game.character.id;
-            const f = (knife ? (spr.bare as Record<string, HTMLCanvasElement[]>)[id]! : this.slashes.length ? spr.swing : spr.heroes[id]!)[Math.floor(this.walk) % 4]!;
+            const f = (knife ? spr.bare[id]! : this.slashes.length ? spr.swing : spr.heroes[id]!)[Math.floor(this.walk) % 4]!;
             if (knife && !game.aim)
                 machete(this, game, py);
             g.drawImage(f, Math.round(game.x + ox) - f.width / 2, py + 2 - f.height + (this.muzzle > 0 ? 1 : 0));
@@ -317,8 +334,9 @@ export class Renderer {
             crystalBars(this, game.crystal);
         afflicted(this, list);
         arsenal(this, game, py, dt);
+        gear(this, game, py, dt);
         bullets(this, game);
-        if (this.muzzle > 0 && !game.over && !cutting(game))
+        if (this.muzzle > 0 && !game.over && !cutting(game) && game.arms[0]!.id !== 'holy')
             muzzleFlash(this, game, py);
         rings(this, dt);
         // Himmel und Nebel legen sich über die Ferne

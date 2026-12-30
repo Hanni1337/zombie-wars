@@ -24,7 +24,7 @@ import { price, canBuy, buy, slotAt, moveGate } from './shop.ts';
 import { fireArms, moveArms, newArm } from './weapons.ts';
 import { choose, levelUp, xpFor } from './levels.ts';
 import type { Character } from '../config/player.ts';
-import type { Bullet, Crossing, Enemy, GameEvent, Gate, Gem, Item, Shot, Zone } from './types.ts';
+import type { Bullet, Crossing, Enemy, Flare, GameEvent, Gate, Gem, Item, Shot, Zone } from './types.ts';
 import type { Choice } from './levels.ts';
 import type { Arm } from './weapons.ts';
 
@@ -84,7 +84,8 @@ export class Game {
     character!: Character; // eine aus CHARACTERS
     arms!: Arm[]; // Waffen, die erste gehört zur Figur
     shots: Shot[] = []; // Granaten und Sägeblätter unterwegs
-    zones: Zone[] = []; // brennende Streifen auf der Straße
+    zones: Zone[] = []; // Feuer, Säure und Weihwasser auf der Straße
+    flares: Flare[] = []; // brennende Fackeln der Leuchtpistole
     xp = 0; // Erfahrung seit dem letzten Aufstieg
     rank = 1;
     choice: Choice | null = null; // offene Auswahl nach einem Aufstieg. Solange steht das Spiel still.

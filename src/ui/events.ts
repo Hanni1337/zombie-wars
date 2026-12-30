@@ -29,6 +29,15 @@ export function handle(e: GameEvent): void {
     case 'beam':
       sound.beam();
       break;
+    case 'snipe':
+      sound.snipe();
+      break;
+    case 'land':
+      sound.land(e.kind);
+      break;
+    case 'dive':
+      sound.caw();
+      break;
     case 'lob':
       sound.lob();
       break;

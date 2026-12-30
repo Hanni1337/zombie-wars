@@ -1,5 +1,6 @@
 // Licht: Alles wird abgedunkelt, nur Lampen, Feuer und Waffen hellen es auf.
 import { dronesAt, reachOf } from '../game/weapons.ts';
+import { gearLights } from './gear.ts';
 import { blockLights } from './blocks.ts';
 import { SLASH } from './effects.ts';
 import type { Blaze } from './inferno.ts';
@@ -43,7 +44,8 @@ export function lights(scene: Renderer, game: Game, hz: number, py: number, sx: 
   blockLights(scene, game.blocks.filter(b => b.y > hz - 30 && b.y - b.deep < H + 30), add);
   const flicker = scene.calm ? 0 : Math.sin(scene.t * 17) * 0.07;
   for (const z of game.zones)
-    add(scene.fire, z.x + ox, z.y - 4, Math.min(1, z.life) * 0.7 + flicker);
+    add({ fire: scene.fire, acid: scene.aura, holy: scene.vein }[z.kind], z.x + ox, z.y - 4, Math.min(1, z.life) * 0.7 + flicker);
+  gearLights(scene, game, add);
   if (!game.over)
     for (const a of game.arms) {
       if (a.id === 'flame')

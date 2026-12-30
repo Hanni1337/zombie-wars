@@ -1,4 +1,5 @@
-// Die Figur: Steuerung, Leben und die drei zur Wahl.
+// Die Figur: Steuerung, Leben und die fünf zur Wahl.
+import { percent } from './text.ts';
 import type { WEAPONS } from './weapons.ts';
 
 export const PLAYER = {
@@ -12,17 +13,23 @@ export const PLAYER = {
   body: 3, // halbe Breite der Figur bei Treffern
 };
 
+const MACHINES = 0.5;
+
 export interface Character {
   id: string;
   name: string;
   weapon: keyof typeof WEAPONS;
   life: number; // zusätzliches Leben
   text: string;
+  machines?: number; // so viel mehr Schaden machen Drohne und Geschützturm
+  aura?: boolean; // beginnt mit der heiligen Aura
 }
 
-// Drei Figuren, vor jeder Runde wählbar.
+// Die Figuren, vor jeder Runde wählbar. In dieser Reihenfolge schaltet man sie frei, die erste hat jeder.
 export const CHARACTERS: Character[] = [
   { id: 'guard', name: 'Der Wachmann', weapon: 'smg', life: 0, text: 'Trifft auf jede Entfernung' },
-  { id: 'berserker', name: 'Der Berserker', weapon: 'axe', life: 35, text: 'Mäht alles nieder, was nah ist' },
+  { id: 'mechanic', name: 'Die Mechanikerin', weapon: 'nail', life: 0, machines: MACHINES, text: `Drohne und Geschützturm machen ${percent(MACHINES)} mehr Schaden` },
   { id: 'drifter', name: 'Der Streuner', weapon: 'shotgun', life: 0, text: 'Kurze Reichweite, nah verheerend' },
+  { id: 'nun', name: 'Die Nonne', weapon: 'holy', life: 0, aura: true, text: 'Beginnt mit der heiligen Aura' },
+  { id: 'berserker', name: 'Der Berserker', weapon: 'axe', life: 35, text: 'Mäht alles nieder, was nah ist' },
 ];

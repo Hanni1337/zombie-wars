@@ -1,5 +1,6 @@
 // Symbole für Menüs und Anzeige: die Münzen, groß für den Unterschlupf und klein für die Straße.
 import type { Coin } from '../config/coins.ts';
+import type { WeaponId } from '../game/weapons.ts';
 import { gem, sprite } from './sprites.js';
 import type { Pen } from './sprites.js';
 
@@ -30,6 +31,24 @@ const LARGE: Record<Coin, Draw> = {
   },
 };
 export const coinIcons = (): Record<Coin, string> => Object.fromEntries(Object.entries(LARGE).map(([id, draw]) => [id, picture(20, 20, draw)])) as Record<Coin, string>;
+
+// ---- Waffen ----
+const STEEL = '#98a2a4', STEEL_L = '#e2e8e6', STEEL_D = '#59626a', WOOD = '#6b4a30', BLOOD = '#8e1019';
+const ARMS: Partial<Record<WeaponId, Draw>> = {
+  turret(p) { p.r(4, 3, 8, 5, STEEL_D).r(5, 3, 6, 1, STEEL).r(11, 4, 5, 2, '#c9d0d2').r(7, 8, 2, 3, STEEL).line(7, 10, 2, 15, '#7e868b', 2).line(8, 10, 13, 15, '#7e868b', 2).r(5, 5, 2, 2, '#ff4a3a'); },
+  nail(p) { p.r(2, 4, 10, 4, '#e2a23a').r(2, 4, 10, 1, '#ffd58a').r(12, 5, 4, 1, '#c9d0d2').r(3, 8, 3, 6, STEEL_D).r(6, 8, 3, 6, '#b97a24').r(7, 13, 4, 1, STEEL).r(9, 2, 2, 2, STEEL_D); },
+  holy(p) { p.r(7, 0, 3, 2, WOOD).r(7, 2, 3, 3, '#b9c9cc').e(8, 10, 5, 5, '#2f6aa6').e(8, 10, 4, 4, BLUE).r(8, 7, 1, 6, GOLD_L).r(6, 9, 5, 1, GOLD_L).r(5, 8, 1, 2, SHINE); },
+  chainsaw(p) { p.r(0, 6, 7, 7, '#c2481f').r(0, 6, 7, 1, '#e8742a').r(1, 3, 5, 2, '#2a3034').r(1, 4, 1, 3, '#2a3034').r(5, 4, 1, 3, '#2a3034').r(2, 8, 3, 2, '#2a3034').r(7, 7, 8, 5, STEEL).r(8, 9, 7, 1, STEEL_D); for (let x = 7; x < 16; x += 2) p.r(x, 6, 1, 1, STEEL_L).r(x, 12, 1, 1, STEEL_L); p.r(15, 8, 1, 3, STEEL_L).r(12, 10, 3, 2, BLOOD); },
+  sniper(p) { p.r(0, 8, 5, 3, WOOD).r(0, 10, 3, 2, WOOD).r(4, 8, 6, 2, '#8a9197').r(9, 8, 8, 1, '#c9d0d2').r(4, 4, 7, 2, STEEL_D).r(4, 4, 7, 1, STEEL).r(10, 4, 1, 2, BLUE).r(5, 6, 1, 2, STEEL_D).r(9, 6, 1, 2, STEEL_D).r(5, 10, 2, 4, WOOD).r(11, 9, 1, 4, STEEL_D).r(12, 12, 1, 2, STEEL_D); },
+  acid(p) { p.r(0, 4, 5, 9, '#4d7a22').r(0, 4, 5, 1, STEEL).r(1, 6, 2, 5, '#b7f03a').r(5, 7, 4, 3, STEEL).r(3, 10, 2, 4, WOOD).r(9, 7, 1, 3, STEEL_D).line(10, 8, 14, 9, '#b7f03a', 2).r(11, 5, 2, 2, '#7fae2e').r(14, 6, 2, 1, '#b7f03a').r(11, 14, 5, 2, '#7fae2e').r(12, 13, 3, 1, '#b7f03a').r(14, 11, 1, 1, '#b7f03a'); },
+  flare(p) { p.r(1, 7, 8, 4, '#c2481f').r(1, 7, 8, 1, '#ef6a63').r(9, 7, 1, 4, '#2a3034').line(2, 11, 1, 14, WOOD, 3).r(5, 11, 2, 2, STEEL_D).e(13, 5, 2.6, 2.6, '#ff4a3a').e(13, 5, 1.4, 1.4, GOLD_L).r(13, 0, 1, 2, '#ffb0a8').r(13, 9, 1, 2, '#ffb0a8').r(9, 4, 1, 1, '#ffb0a8').r(10, 1, 1, 1, '#ff6a5c').r(16, 8, 1, 1, '#ff6a5c'); },
+  crows(p) {
+    for (const [x, y] of [[1, 1], [7, 8]] as const)
+      p.r(x + 3, y + 2, 3, 4, '#3c4456').line(x + 3, y + 3, x, y, '#3c4456', 2).line(x + 5, y + 3, x + 8, y, '#3c4456', 2).r(x + 3, y + 1, 3, 2, '#6b7894').r(x + 4, y + 4, 1, 1, '#ff4a3a').r(x + 4, y + 6, 1, 1, '#e2b45c');
+    p.r(12, 2, 3, 1, '#6b7894').r(13, 3, 1, 1, '#3c4456').r(1, 11, 3, 1, '#6b7894').r(2, 12, 1, 1, '#3c4456');
+  },
+};
+export const weaponIcons = (): Record<string, string> => Object.fromEntries(Object.entries(ARMS).map(([id, draw]) => [id, picture(17, 16, draw)]));
 
 // Klein genug, um zwischen Zombies auf der Straße zu liegen. lit: blitzt kurz auf
 const SMALL: Record<Exclude<Coin, 'green'>, Draw> = {
