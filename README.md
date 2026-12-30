@@ -2,7 +2,7 @@
 
 Düsterer Pixel-Art-Shooter fürs Handy, der im Browser läuft. Du schiebst deine Figur mit dem Finger nach links und rechts, sie feuert von selbst, und die Zombies kommen auf dich zu.
 
-**Stand:** drei Figuren, acht Waffen mit Power-ups und Perks, Zombie-Horden, Power-ups zum Einsammeln, Bosse, Laden nach jedem Boss (rote Kristalle), dauerhafte Verbesserungen im Unterschlupf (grüne Kristalle), Kristallzombies in jeder zweiten Welle, eine Spielwelt vom Sonnenuntergang in der Ödnis bis zur brennenden Stadt, Kreuzungen mit Kamerafahrt, Kurven und Brücken, die Flucht durch die Dornenhecke, Synth-Musik und eine Bestenliste für alle Spieler. Der Titel im Spiel lautet vorerst „Nebelstadt“.
+**Stand:** fünf Figuren mit eigener Spezialfähigkeit, 16 Waffen mit Power-ups und Perks, fünf Superwaffen, Zombie-Horden mit Elite, Bosse, ein Schwarzmarkt mit fünf Seltenheiten nach jedem Boss (rote Kristalle), ein Unterschlupf mit 23 dauerhaften Verbesserungen für sechs Währungen, Kristallzombies in jeder zweiten Welle, eine Spielwelt vom Sonnenuntergang in der Ödnis bis zur brennenden Stadt, Kreuzungen mit Kamerafahrt, Kurven und Brücken, die Flucht durch die Dornenhecke, Synth-Musik und eine Bestenliste für alle Spieler. Der Titel im Spiel lautet vorerst „Nebelstadt“.
 
 **Spielen:** https://hanni1337.github.io/zombie-wars/
 
@@ -16,6 +16,7 @@ Die App startet im Vollbild und läuft auch ohne Netz. Updates kommen von selbst
 - [Anforderungen](docs/anforderungen.md)
 - [Fahrplan](docs/fahrplan.md)
 - [Kurven, Brücken und Flucht](docs/strasse-und-flucht.md)
+- [Unterschlupf und sechs Währungen](docs/unterschlupf.md)
 
 ## Entwickeln
 
@@ -42,7 +43,7 @@ npm run dev
 
 ### Eine bestimmte Welle ansehen
 
-`?welle=15` an die Adresse hängen, zum Beispiel https://hanni1337.github.io/zombie-wars/?welle=15. Jede Runde beginnt dann bei dieser Welle, mit voll ausgebauter Figur, die nicht scheitern kann. Rekord und Kristalle werden dabei nicht gespeichert.
+`?welle=15` an die Adresse hängen, zum Beispiel https://hanni1337.github.io/zombie-wars/?welle=15. Jede Runde beginnt dann bei dieser Welle, mit voll ausgebauter Figur, die nicht scheitern kann. Rekord und Münzen werden dabei nicht gespeichert.
 
 ## Aufbau
 
@@ -51,7 +52,7 @@ npm run dev
 | `index.html` | Seite, Menüs und Anzeige |
 | `src/main.ts` | Startet das Spiel und gibt den Takt vor |
 | `src/config/` | Alle Balancing-Werte, eine Datei pro Spielbereich |
-| `src/game/` | Spiellogik ohne Grafik und Ton. `game.ts` hält den Spielstand, `types.ts` beschreibt alle Daten und Ereignisse, der Rest ist nach Thema getrennt: Wellen, Zombies, Bosse, Kristallzombie, Kreuzungen, Kurven und Brücken, Flucht, Anblick je Welle, Kugeln, Waffen, Beute, Laden, Level |
+| `src/game/` | Spiellogik ohne Grafik und Ton. `game.ts` hält den Spielstand, `types.ts` beschreibt alle Daten und Ereignisse, der Rest ist nach Thema getrennt: Wellen, Zombies, Bosse, Kristallzombie, Kreuzungen, Kurven und Brücken, Flucht, Anblick je Welle, Kugeln, Waffen (`weapons.ts`, jüngere in `newarms.ts`, Superwaffen in `evolutions.ts`), Leben, Spezialfähigkeiten, Beute, Laden, Level, Unterschlupf |
 | `src/render/` | Zeichnen. `render.ts` setzt die Schichten zusammen: Hintergrund, Straße (`tiles.ts` malt sie), Kreuzung (`junction.ts`), Kurven, Brücken und Hecke (`sections.ts`), Licht und Himmel je Welle (`air.ts`), Feuer (`inferno.ts`), Figuren, Effekte, Beute |
 | `src/ui/` | Menüs, Anzeige, Bedienung und Speichern, eine Datei pro Bildschirm |
 | `src/stats/` | Statistik: was gezählt wird (`run.ts`) und die Verbindung zu Google Analytics (`google.ts`) |

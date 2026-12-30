@@ -21,15 +21,16 @@ In der Stadt und in der brennenden Stadt wechselt die gerade Straße mit Kurven 
 - Die Flucht eröffnet eine Welle: erst die Hecke, dann die Zombies dieser Welle.
 - Flucht und Kreuzung eröffnen nie dieselbe Welle.
 - Bosse, Kristallzombies, Kreuzungen und die Flucht warten, bis eine Kurve oder Brücke vorbei ist.
+- In der Ödnis gibt es keine Kurven, dafür einzelne Wracks und Fässer am Straßenrand (`litter`). Sonst käme man dort nicht an Zahnräder.
 - Kurven und Brücken wechseln sich ab. Auf ihnen stehen Kisten, Fässer, Betonsperren und Wracks, die sich wegschießen lassen.
 
 ## Regeln der Flucht
 
 - Helle Ranken brauchen 2 Hiebe, dornige 4 (`hits` bei `BLOCKS`). Nach vorn und zur Seite schneidet man gleich gut.
-- Waffen, Upgrades, Level und Figur ändern nichts. Neue Waffen brauchen deshalb hier keine Abstimmung.
+- Waffen, Level und Figur ändern nichts. Neue Waffen brauchen deshalb hier keine Abstimmung. Nur das Buschmesser aus dem Unterschlupf schlägt schneller zu.
 - Schwerer wird es nur mit der Nummer der Flucht: längere Hecke, schnellere Horde.
 - Fässer sprengen Ranken weg.
-- Wer entkommt, lässt alle Verfolger explodieren. Dafür gibt es keine Punkte, keine Kristalle und keine Abschüsse. Kristalle hängen nur in der Hecke.
+- Wer entkommt, lässt alle Verfolger explodieren. Dafür gibt es keine Punkte, keine Kristalle und keine Abschüsse. Rote Kristalle und blaue Perlen hängen nur in der Hecke.
 
 ## Wenn etwas nicht ankommt
 
