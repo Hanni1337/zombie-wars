@@ -1,6 +1,7 @@
 // Das Leben der Figur: Bisse, Heilung und das Ende der Runde.
 import { PLAYER } from '../config/player.ts';
 import { ZOMBIES } from '../config/zombies.ts';
+import { risen, shielded } from './gifts.ts';
 import type { Game } from './game.ts';
 import type { Enemy } from './types.ts';
 
@@ -13,13 +14,15 @@ export function lose(g: Game, amount: number, invuln = PLAYER.invuln) {
   g.life = Math.max(0, g.life - amount);
   g.invuln = invuln;
   g.events.push({ t: 'hurt', x: g.x, y: g.py });
-  if (g.life > 0)
+  if (g.life > 0 || risen(g))
     return;
   g.over = true;
   g.events.push({ t: 'over' });
 }
 
 export function bite(g: Game, e: Enemy) {
+  if (shielded(g, e))
+    return;
   if (e.kind === 'boss')
     e.push = 210;
   else

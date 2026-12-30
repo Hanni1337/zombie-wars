@@ -22,8 +22,9 @@ import { heal } from './life.ts';
 import { moveItems, moveGems } from './loot.ts';
 import { price, canBuy, buy, rerollShop, slotAt, moveGate } from './shop.ts';
 import { fireArms, moveArms, newArm } from './weapons.ts';
+import { moveGifts } from './gifts.ts';
 import { moveSpecial, newSpecial, trigger } from './special.ts';
-import { choose, levelUp, xpFor } from './levels.ts';
+import { choose, levelUp, rerollChoice, xpFor } from './levels.ts';
 import type { Character } from '../config/player.ts';
 import type { Bullet, Crossing, Enemy, Flare, GameEvent, Gate, Gem, Item, Shot, Zone } from './types.ts';
 import type { Choice } from './levels.ts';
@@ -94,6 +95,11 @@ export class Game {
     refused: string[] = []; // Superwaffen, die man in dieser Runde nicht wollte
     still = 0; // so viele Sekunden steht die Figur schon
     special = newSpecial(); // Spezialfähigkeit der Figur
+    auraIn = 0; // Sekunden, bis die heilige Aura wieder schützt
+    poisonIn = 0;
+    revived = false; // schon einmal aufgestanden
+    booming = false;
+    hoard = -1; // bei so vielen verbleibenden Zombies kommt in dieser Welle ein Schatzzombie
     autoSpecial = true; // löst sie von selbst aus? Einstellung des Spielers
     choice: Choice | null = null; // offene Auswahl nach einem Aufstieg. Solange steht das Spiel still.
     left = 0; // so viele kommen in dieser Welle noch ...
@@ -115,12 +121,16 @@ export class Game {
         this.rnd = rnd;
         this.enlist(who);
         this.life = this.maxLife;
+        this.rerolls = SHELTER.reroll * this.perk('reroll');
+        // Vorsprung: Die Erfahrung für die ersten Level gibt es geschenkt, gewählt wird wie sonst auch.
+        for (let i = 1; i <= this.perk('start'); i++)
+            this.xp += xpFor(i);
     }
     enlist(who: string) {
         this.character = CHARACTERS.find(c => c.id === who) ?? CHARACTERS[0]!;
         this.arms = [newArm(this.character.weapon)];
     }
-    get maxLife() { return PLAYER.life + this.character.life + SHELTER.perkLife * this.perk('heart'); }
+    get maxLife() { return (PLAYER.life + this.character.life) * (1 + SHELTER.life * this.perk('life')); }
     heal(amount: number) { heal(this, amount); }
     get xpProgress() { return clamp(this.xp / xpFor(this.rank), 0, 1); }
     choose(i: number) { choose(this, i); }
@@ -134,16 +144,16 @@ export class Game {
     // Hohe und flache Bildschirme sollen gleich schwer sein.
     get stretch() { return this.span / 235; }
     level(id: string) { return this.levels[id] ?? 0; }
-    // Laden und Unterschlupf wirken auf alle Waffen gleich.
-    get power() { return (1 + this.boost.damage) * Math.pow(1 + SHELTER.perkDamage, this.perk('damage')); }
-    get haste() { return 1 / (1 + this.boost.rate) / (1 + SHELTER.perkRate * this.perk('rate')); }
+    // Kaliber, Schnellfeuer und Unterschlupf wirken auf alle Waffen gleich.
+    get power() { return (1 + this.boost.damage) * (1 + SHELTER.dmg * this.perk('dmg')); }
+    get haste() { return 1 / (1 + this.boost.rate); }
     get dropProgress() { return clamp((this.kills - this.lastDrop) / (this.nextDrop - this.lastDrop), 0, 1); }
     // Münzen, die beim Scheitern auf dem Spiel stehen, und was insgesamt übrig bliebe
     get risk() { return minus(this.bag, this.safe); }
     get kept() { return plus(this.safe, rescued(this.risk)); }
     save() {
-        const { special, flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels, boost, rerolls, gateCount, dropCount, nextDrop, lastDrop, red, crystalCount, owed, xp, rank, refused, choice, crossings, nextCrossing, extra } = this;
-        return { special: { ...newSpecial(), charge: special.charge }, flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels: { ...levels }, boost: { ...boost }, rerolls, gateCount, dropCount, nextDrop, lastDrop, red, bag: { ...this.bag }, safe: { ...this.safe }, crystalCount, owed, xp, rank, refused: [...refused], choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
+        const { special, flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels, boost, rerolls, gateCount, dropCount, nextDrop, lastDrop, red, crystalCount, owed, xp, rank, revived, refused, choice, crossings, nextCrossing, extra } = this;
+        return { special: { ...newSpecial(), charge: special.charge }, flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels: { ...levels }, boost: { ...boost }, rerolls, gateCount, dropCount, nextDrop, lastDrop, red, bag: { ...this.bag }, safe: { ...this.safe }, crystalCount, owed, xp, rank, revived, refused: [...refused], choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
     }
     load(s: ReturnType<Game['save']> & { nextGate?: number; lastGate?: number }) {
         const { nextGate, lastGate, who, ...rest } = s;
@@ -202,6 +212,7 @@ export class Game {
         moveBullets(this, dt);
         moveArms(this, dt);
         moveSpecial(this, dt);
+        moveGifts(this, dt);
         this.enemies = this.enemies.filter(e => e.hp > 0);
         moveEnemies(this, dt);
         moveItems(this, dt);
@@ -220,6 +231,7 @@ export class Game {
     price(id: string) { return price(this, id); }
     canBuy(id: string) { return canBuy(this, id); }
     buy(id: string) { return buy(this, id); }
+    rerollChoice() { return rerollChoice(this); }
     rerollShop() { return rerollShop(this); }
     useSpecial() { return trigger(this); }
     closeShop() { this.shop = null; }

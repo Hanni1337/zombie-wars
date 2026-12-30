@@ -2,12 +2,14 @@
 import { CHARACTERS } from '../config/player.ts';
 import { FEATURES } from '../config/features.ts';
 import { plus, purse, rescued } from '../game/purse.ts';
+import { VERSION, renew, unlocked } from '../game/shelter.ts';
 import type { Purse } from '../game/purse.ts';
 import type { Run } from '../online/types.ts';
 import { trialWave } from './trial.ts';
 
 const KEY = FEATURES.saveKey;
 interface Store {
+  v: number; // Fassung des Spielstands, siehe game/shelter.ts
   best: number;
   bestWave: number;
   muted: boolean;
@@ -23,14 +25,14 @@ interface Store {
   player: string; // geheime Kennung dieses Geräts, siehe online/types.ts
   pending: Run | null; // bestes Ergebnis, das der Server noch nicht hat
 }
-export const store: Store = { best: 0, bestWave: 0, muted: false, auto: true, played: false, coins: purse(), risk: purse(), perks: {}, hints: {}, who: CHARACTERS[0]!.id, name: '', player: '', pending: null };
-// Früher gab es nur grüne Kristalle.
-function renew(old: Partial<Store> & { green?: number }): Partial<Store> {
-  const { green = 0, ...rest } = old;
-  return rest.coins ? rest : { ...rest, coins: purse(id => id === 'green' ? green : 0), risk: purse() };
-}
+export const store: Store = { v: VERSION, best: 0, bestWave: 0, muted: false, auto: true, played: false, coins: purse(), risk: purse(), perks: {}, hints: {}, who: CHARACTERS[0]!.id, name: '', player: '', pending: null };
 try {
-  Object.assign(store, renew(JSON.parse(localStorage.getItem(KEY) ?? '{}')));
+  const old = localStorage.getItem(KEY);
+  if (old)
+    Object.assign(store, renew(JSON.parse(old)));
+  // Diese Figur gab es früher geschenkt, jetzt muss man sie freikaufen.
+  if (!unlocked(store.perks).some(c => c.id === store.who))
+    store.who = CHARACTERS[0]!.id;
 }
 catch { /* ohne Speicher weiterspielen */ }
 export function persist(): void {

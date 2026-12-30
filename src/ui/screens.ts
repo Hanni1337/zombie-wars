@@ -104,6 +104,7 @@ export function finish(): void {
 export function titleScreen(): void {
   setGame(new Game(render.H, {}, store.who));
   $('t-best').textContent = store.best ? `Rekord ${store.best.toLocaleString('de-DE')}, Welle ${store.bestWave}` : 'Schieb die Figur mit dem Finger. Schieß dir den Weg frei und weich aus.';
+  $('t-base').classList.toggle('dot', canImprove());
   show('title');
 }
 

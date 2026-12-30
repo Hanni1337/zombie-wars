@@ -3,7 +3,6 @@ import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { BOUNTY, EPIC, LEGENDARY, LOOT, ODDS, WARES, wareOf } from '../config/loot.ts';
 import type { Ware } from '../config/loot.ts';
 import { PLAYER } from '../config/player.ts';
-import { SHELTER } from '../config/shelter.ts';
 import { clamp } from './math.ts';
 import type { Game } from './game.ts';
 
@@ -58,7 +57,7 @@ export function rerollShop(g: Game): boolean {
 
 export function price(g: Game, key: string) {
   const w = wareOf(key), step = w.id === 'heal' ? g.bossCount - 1 : w.rarity < EPIC ? g.level(w.id) : 0;
-  return Math.round(w.price * (1 + LOOT.priceGrow * step) * (1 - SHELTER.perkHaggle * g.perk('haggle')));
+  return Math.round(w.price * (1 + LOOT.priceGrow * step));
 }
 
 // 'sold': hier schon gekauft, 'full': mehr geht nicht, 'poor': zu wenig rote Kristalle, 'ok': kaufbar

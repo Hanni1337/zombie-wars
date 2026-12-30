@@ -1,5 +1,6 @@
 // Was die jüngeren Waffen zeigen: Türme, Krähen, Kettensäge, Fackeln, Pfützen und Schüsse.
 import { parts } from '../game/evolutions.ts';
+import { auraReady, poisonReach } from '../game/gifts.ts';
 import { birdsOf, chainsawReach, turretsAt } from '../game/newarms.ts';
 import { Pen } from './sprites.js';
 import type { Game } from '../game/game.ts';
@@ -60,6 +61,25 @@ export function tumble(scene: Renderer, f: HTMLCanvasElement, x: number, py: num
   g.rotate(Math.floor(t * 14) % 4 * Math.PI / 2);
   g.drawImage(f, -f.width / 2, -f.height / 2);
   g.restore();
+}
+
+// Heilige Aura: ein feiner goldener Ring, solange sie schützt. Darunter die Giftwolke.
+export function auras(scene: Renderer, game: Game, py: number) {
+  const { g, ox, t } = scene, x = game.x + ox, y = py - 7, foul = poisonReach(game);
+  if (game.over || game.flight) return;
+  if (foul)
+    for (let i = 0; i < 26; i++) {
+      const w = i * 2.4 + t * (0.5 + (i % 3) * 0.2), k = 0.45 + 0.55 * ((i * 0.618 + t * 0.12) % 1), p = (t * 0.8 + i * 0.37) % 1;
+      g.fillStyle = `rgba(${i % 2 ? '127,174,46' : '77,122,34'},${0.6 * (1 - p)})`;
+      const s = 3 + i % 4;
+      g.fillRect(Math.round(x + Math.cos(w) * foul * k - s / 2), Math.round(y + Math.sin(w) * foul * k * 0.8 - p * 6), s, s);
+    }
+  if (auraReady(game))
+    for (let i = 0; i < 16; i++) {
+      const w = i / 16 * 6.283 + t * 0.9;
+      g.fillStyle = i % 4 === Math.floor(t * 4) % 4 ? '#fffbe8' : 'rgba(255,213,138,.75)';
+      g.fillRect(Math.round(x + Math.cos(w) * 15), Math.round(y - 3 + Math.sin(w) * 15), 1 + i % 2, 1 + i % 2);
+    }
 }
 
 // Lichtring beim Auslösen, beim Segen über das ganze Bild. Dazu das Geschütz der Mechanikerin.

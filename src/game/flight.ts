@@ -2,6 +2,7 @@
 import { FLIGHT } from '../config/flight.ts';
 import { PLAYER } from '../config/player.ts';
 import { ROAD_L, ROAD_R, WORLD_W } from '../config/world.ts';
+import { SHELTER } from '../config/shelter.ts';
 import { shapeOf } from '../config/course.ts';
 import { clamp } from './math.ts';
 import { NOSE, hurtBlock } from './course.ts';
@@ -120,7 +121,7 @@ function inReach(g: Game): Block[] {
 
 export const cutting = (g: Game): boolean => g.flight?.phase === 'run' || g.flight?.phase === 'pan';
 
-// Das Buschmesser schlägt von selbst zu, nach vorn und zur Seite gleich stark und bei allen Figuren gleich schnell.
+// Das Buschmesser schlägt von selbst zu, nach vorn und zur Seite gleich stark. Schneller wird es nur im Unterschlupf.
 export function chop(g: Game, dt: number) {
   const f = g.flight!;
   f.chop = Math.max(0, f.chop - dt);
@@ -129,7 +130,7 @@ export function chop(g: Game, dt: number) {
   const hit = inReach(g);
   if (!hit.length)
     return;
-  f.chop = FLIGHT.chop;
+  f.chop = FLIGHT.chop / (1 + SHELTER.machete * g.perk('machete'));
   f.hand = -f.hand;
   g.events.push({ t: 'chop', side: f.hand, turn: g.aim });
   for (const b of hit)

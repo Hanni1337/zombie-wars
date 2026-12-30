@@ -84,7 +84,36 @@ const MENU: Record<string, Draw> = {
   bang(p) { for (let i = 0; i < 12; i++) p.r(8 + Math.cos(i * 0.5236) * 7 - 1, 7.5 + Math.sin(i * 0.5236) * 7 - 1, 2, 2, i % 2 ? '#ffc24a' : '#e8742a'); p.e(8, 7.5, 5.5, 5.5, '#c2481f').e(8, 7.5, 4, 4, '#ffb040').e(8, 7.5, 2, 2, GOLD_L); },
   reroll(p) { p.r(3, 3, 11, 11, BONE).r(3, 3, 11, 1, GOLD_L).r(7, 7, 3, 3, BLUE); for (const [x, y] of [[5, 5], [10, 5], [5, 10], [10, 10]] as const) p.r(x, y, 2, 2, DARK); },
 };
-export const menuIcons = (): Record<string, string> => Object.fromEntries(Object.entries(MENU).map(([id, draw]) => [id, picture(17, 16, draw)]));
+const GOLDEN = '#ffd58a', LEAF = '#4be03c', LEAF_D = '#1f9a2c';
+const ZOMBIE = '#97a58c';
+const plus = (p: Pen, x: number, y: number) => p.r(x + 1, y, 2, 4, LEAF).r(x, y + 1, 4, 2, LEAF);
+// Felder im Unterschlupf, benannt nach ihrer id in config/shelter.ts
+const FIELD: Record<string, Draw> = {
+  weapons(p) { p.r(1, 9, 11, 3, '#8a9197').r(12, 10, 4, 1, '#c9d0d2').r(5, 12, 3, 3, STEEL_D).r(1, 12, 3, 3, WOOD).r(2, 9, 8, 1, '#c9d0d2').r(11, 1, 2, 6, '#ffb040').r(9, 3, 6, 2, '#ffb040'); },
+  perks(p) { cog(p, 6, 9, 5, 1); p.r(12, 1, 2, 6, GOLDEN).r(10, 3, 6, 2, GOLDEN).r(13, 10, 1, 4, GOLDEN).r(12, 11, 3, 2, GOLDEN); },
+  machete(p) { p.line(4, 12, 12, 3, STEEL, 3).line(4, 11, 11, 3, STEEL_L).r(1, 12, 4, 3, WOOD).r(12, 1, 3, 4, STEEL).r(9, 11, 1, 3, LEAF).r(12, 9, 1, 2, LEAF).r(13, 12, 2, 1, LEAF_D); },
+  evo(p) { p.r(0, 2, 7, 2, '#8a9197').r(0, 4, 2, 3, WOOD).r(0, 12, 7, 2, '#8a9197').r(0, 10, 2, 2, WOOD).r(7, 7, 3, 2, '#e8dcb0').e(12, 8, 3.5, 4.5, '#c2481f').e(12, 9, 2, 3, '#ffb040').r(11, 2, 2, 3, '#e8742a'); },
+  aura(p) { for (let i = 0; i < 14; i++) p.r(8 + Math.cos(i * 0.4488) * 7, 7.5 + Math.sin(i * 0.4488) * 7, 2, 2, i % 2 ? GOLDEN : GOLD_L); p.r(7, 3, 2, 10, '#e8c884').r(5, 5, 6, 2, '#e8c884').r(7, 3, 1, 10, GOLD_L); },
+  revive(p) { p.r(3, 6, 10, 9, '#7e868b').r(4, 4, 8, 2, '#7e868b').r(7, 7, 2, 6, DARK).r(5, 9, 6, 2, DARK).r(1, 14, 14, 2, '#4b3a2a').r(7, 0, 2, 3, GOLDEN).r(3, 1, 1, 2, GOLDEN).r(12, 1, 1, 2, GOLDEN); },
+  life(p) { p.r(2, 3, 5, 6, RED).r(9, 3, 5, 6, RED).r(1, 4, 14, 4, RED).r(3, 9, 10, 2, RED).r(5, 11, 6, 2, RED).r(7, 13, 2, 1, RED).r(3, 4, 2, 2, '#ef6a63').r(11, 5, 1, 5, '#e8dcb0').r(9, 7, 5, 1, '#e8dcb0'); },
+  regen(p) { p.r(0, 5, 16, 6, '#2a3034').r(1, 6, 10, 4, RED).r(1, 6, 10, 1, '#ef6a63').r(11, 6, 2, 4, '#7a2b30'); plus(p, 11, 0); p.r(3, 12, 1, 3, LEAF).r(2, 13, 3, 1, LEAF); },
+  chars(p) { p.e(5, 5, 3, 3, '#7e868b').r(1, 9, 8, 6, '#5b6468').e(11, 6, 3, 3.4, '#d0a88a').r(8, 2, 7, 2, '#7a5f3e').r(7, 10, 9, 5, '#5f5a4c').r(8, 9, 6, 2, RED); },
+  poison(p) { for (let i = 0; i < 12; i++) p.e(8 + Math.cos(i * 0.5236) * 6, 7.5 + Math.sin(i * 0.5236) * 6, 1.6, 1.6, i % 2 ? '#7fae2e' : '#4d7a22'); p.e(8, 6, 5, 4.6, '#d6e0a4').r(5, 10, 7, 3, '#d6e0a4').r(5, 5, 2, 3, DARK).r(9, 5, 2, 3, DARK).r(7, 11, 1, 2, DARK).r(9, 11, 1, 2, DARK); },
+  special(p) { p.r(8, 0, 4, 5, GOLDEN).line(8, 4, 4, 8, GOLDEN, 3).r(4, 7, 8, 2, GOLDEN).line(9, 9, 5, 14, '#ffb040', 2).r(9, 0, 2, 4, GOLD_L).r(1, 2, 2, 2, BONE).r(13, 11, 2, 2, BONE); },
+  dmg(p) { p.r(5, 5, 7, 9, '#c79a4a').r(5, 3, 7, 3, '#e8dcb0').r(6, 1, 5, 2, '#e8dcb0').r(7, 0, 3, 1, '#e8dcb0').r(5, 13, 7, 2, '#8a6428').r(6, 6, 1, 7, '#e8c884').r(9, 2, 3, 4, RED).r(10, 6, 1, 3, RED); },
+  crit(p) { p.e(8, 8, 7, 7, STEEL_D).e(8, 8, 5.5, 5.5, '#1b2327').e(8, 8, 3, 3, RED).r(7, 0, 2, 4, '#e8dcb0').r(7, 12, 2, 4, '#e8dcb0').r(0, 7, 4, 2, '#e8dcb0').r(12, 7, 4, 2, '#e8dcb0').r(7, 7, 2, 2, '#ffb0a8'); },
+  vamp(p) { p.r(1, 2, 14, 4, '#5c0a12').r(2, 3, 12, 2, BLOOD).r(3, 5, 3, 5, '#e8dcb0').r(4, 10, 1, 3, '#e8dcb0').r(10, 5, 3, 5, '#e8dcb0').r(11, 10, 1, 3, '#e8dcb0').r(4, 13, 1, 2, RED).r(11, 13, 1, 3, RED).r(7, 5, 2, 2, '#e8dcb0'); },
+  boom(p) { for (const [x, y] of [[1, 1], [13, 1], [1, 13], [13, 13], [7, 0], [0, 7], [14, 7]] as const) p.r(x, y, 2, 2, '#e8742a'); p.e(8, 8, 6, 6, '#c2481f').e(8, 8, 4.5, 4.5, '#ffb040').r(5, 5, 6, 6, ZOMBIE).r(6, 7, 2, 2, DARK).r(9, 7, 2, 2, DARK).r(6, 10, 4, 2, BLOOD); },
+  magnet(p) { p.r(2, 2, 4, 9, RED).r(10, 2, 4, 9, RED).r(3, 9, 10, 4, RED).r(5, 12, 6, 2, RED).r(2, 1, 4, 3, BONE).r(10, 1, 4, 3, BONE).r(7, 1, 2, 3, BLUE).r(7, 6, 2, 2, BLUE); },
+  offer(p) { for (const [x, h, c, d] of [[0, 4, '#a3aeaa', '#77827f'], [3, 6, LEAF, LEAF_D], [6, 8, BLUE, BLUE_D], [9, 11, '#b46cff', '#7a35c4'], [12, 14, '#ffc24a', '#c77a18']] as const) p.r(x, 15 - h, 3, h, c).r(x + 2, 15 - h, 1, h, d); p.r(13, 0, 1, 1, GOLD_L); },
+  treasure(p) { p.r(5, 0, 6, 6, ZOMBIE).r(6, 2, 1, 2, DARK).r(9, 2, 1, 2, DARK).r(6, 5, 4, 1, BLOOD).r(3, 6, 10, 3, '#6d4a3f').r(1, 8, 14, 7, WOOD).r(1, 8, 14, 2, '#8a6428').r(7, 9, 3, 4, '#e2b45c').r(2, 6, 2, 2, '#ff2f55').r(12, 6, 2, 2, LEAF); },
+  xp(p) { for (let y = 0; y < 8; y++) { const r = Math.min(3, y, 7 - y); p.r(4 - r, 7 + y, r * 2 + 1, 1, LEAF).r(4, 7 + y, r + 1, 1, LEAF_D).r(4 - r, 7 + y, Math.max(1, r), 1, y < 4 ? '#ccff9e' : LEAF); } p.r(12, 1, 2, 13, '#e8dcb0').r(10, 3, 6, 2, '#e8dcb0').r(9, 5, 2, 1, '#e8dcb0').r(15, 5, 1, 1, '#e8dcb0'); },
+  start(p) { p.r(1, 11, 4, 4, STEEL_D).r(6, 7, 4, 8, STEEL).r(11, 3, 4, 12, LEAF).r(11, 3, 4, 1, '#ccff9e').r(3, 2, 2, 6, '#e8dcb0').r(1, 4, 6, 1, '#e8dcb0').r(2, 3, 4, 1, '#e8dcb0'); },
+  early(p) { p.e(8, 8, 7, 7, STEEL_D).e(8, 8, 5.5, 5.5, BONE).r(7, 4, 2, 5, DARK).r(8, 7, 4, 2, DARK).r(7, 3, 1, 1, RED).r(3, 8, 1, 1, RED).r(7, 12, 2, 1, LEAF); },
+  choice(p) { for (const x of [0, 4, 8]) p.r(x, 4, 5, 9, STEEL_D).r(x + 1, 5, 3, 3, '#e8dcb0').r(x + 1, 10, 3, 1, STEEL); p.r(11, 1, 5, 10, LEAF).r(12, 2, 3, 3, '#ccff9e').r(12, 7, 3, 1, LEAF_D); },
+};
+FIELD.reroll = MENU.reroll!;
+export const menuIcons = (): Record<string, string> => Object.fromEntries([...Object.entries(MENU), ...Object.entries(FIELD).map(([id, draw]) => ['up-' + id, draw] as const)].map(([id, draw]) => [id, picture(17, 16, draw)]));
 
 // Klein genug, um zwischen Zombies auf der Straße zu liegen. lit: blitzt kurz auf
 const SMALL: Record<Exclude<Coin, 'green'>, Draw> = {

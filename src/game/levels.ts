@@ -1,7 +1,8 @@
 // Erfahrung, Level und die Auswahl dazwischen: neue Waffe, Power-up, Perk oder Superwaffe.
 import { PLAYER } from '../config/player.ts';
 import { LEVELS, WEAPONS, weapon } from '../config/weapons.ts';
-import { EXTRA_PERKS } from '../config/evolutions.ts';
+import { EXTRA_PERKS, evolution } from '../config/evolutions.ts';
+import { SHELTER } from '../config/shelter.ts';
 import { evolve, ripe } from './evolutions.ts';
 import { newArm, upsOf } from './weapons.ts';
 import type { Game as Host } from './game.ts';
@@ -24,12 +25,30 @@ function shuffle<T>(list: T[], rnd: () => number): T[] {
   return list;
 }
 
-// Drei Karten. Wer mehrere Waffen hat, sieht immer mindestens zwei davon.
+// Drei Karten, mit Glück vier. Wer mehrere Waffen hat, sieht immer mindestens zwei davon.
 function cards(g: Host): { arm: number; what: Kind }[] {
   const all = shuffle(g.arms.flatMap((a, arm) => upsOf(a) < LEVELS.upMax ? (['dmg', 'rate', 'special'] as const).map(what => ({ arm, what })) : []), g.rnd);
-  const pick = all.slice(0, 3), other = all.find(c => c.arm !== pick[0]?.arm);
+  const more = g.perk('choice') > 0 && g.rnd() < SHELTER.choice[g.perk('choice') - 1]!, pick = all.slice(0, more ? 4 : 3), other = all.find(c => c.arm !== pick[0]?.arm);
   if (other && pick.every(c => c.arm === pick[0]!.arm)) pick[2] = other;
   return pick;
+}
+
+// Auf diesen Leveln gibt es eine Waffe statt eines Power-ups.
+export const weaponLevels = (g: Host): number[] => SHELTER.early[g.perk('early') - 1] ?? LEVELS.weaponLevels;
+
+// Drei Waffen, die man noch nicht hat, auch nicht als Teil einer Superwaffe
+function finds(g: Host): { id: WeaponId }[] {
+  const have = new Set(g.arms.flatMap(a => [a.id, ...(evolution(a.id)?.from ?? [])]));
+  const free = (Object.keys(WEAPONS) as WeaponId[]).filter(id => !weapon(id).starter && !weapon(id).evolved && (weapon(id).lock ?? 0) <= g.perk('weapons') && !have.has(id));
+  return shuffle(free, g.rnd).slice(0, 3).map(id => ({ id }));
+}
+
+// Neu würfeln: dieselbe Art von Auswahl noch einmal. Perks und Superwaffen stehen fest.
+export function rerollChoice(g: Host): boolean {
+  if (g.rerolls <= 0 || (g.choice?.kind !== 'weapon' && g.choice?.kind !== 'power')) return false;
+  g.rerolls--;
+  g.choice = g.choice.kind === 'weapon' ? { kind: 'weapon', options: finds(g) } : { kind: 'power', options: cards(g) };
+  return true;
 }
 
 // Steht ein Aufstieg an, hält das Spiel an, bis gewählt ist. Mehrere kommen nacheinander.
@@ -37,10 +56,8 @@ export function levelUp(g: Host): void {
   while (!g.over && !g.shop && !g.choice && g.xp >= xpFor(g.rank)) {
     g.xp -= xpFor(g.rank);
     g.rank++;
-    if (LEVELS.weaponLevels.includes(g.rank)) {
-      const free = (Object.keys(WEAPONS) as WeaponId[]).filter(id => !weapon(id).starter && !weapon(id).evolved && (weapon(id).lock ?? 0) <= g.perk('weapons') && !g.arms.some(a => a.id === id));
-      g.choice = { kind: 'weapon', options: shuffle(free, g.rnd).slice(0, 3).map(id => ({ id })) };
-    } else {
+    if (weaponLevels(g).includes(g.rank)) g.choice = { kind: 'weapon', options: finds(g) };
+    else {
       const options = cards(g);
       if (options.length) g.choice = { kind: 'power', options };
       else {

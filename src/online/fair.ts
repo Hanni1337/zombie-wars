@@ -29,7 +29,7 @@ export const mostKills = (r: Run): number => r.seconds * flow(r) * (1 + hardest(
 export function mostPoints(r: Run): number {
   let points = r.kills * ZOMBIES.points.runner + Math.floor(r.wave / ZOMBIES.crystalEvery) * ZOMBIES.points.crystal;
   for (let w = 1; w <= r.wave; w++)
-    points += elitesIn(w) * ZOMBIES.points.elite;
+    points += elitesIn(w) * ZOMBIES.points.elite + ZOMBIES.points.treasure;
   for (let boss = 1; boss <= r.bosses; boss++)
     points += boss * ZOMBIES.points.boss + LOOT.bounty;
   // Jeder Träger bringt selbst Punkte und lässt vielleicht ein Kopfgeld liegen.

@@ -60,7 +60,7 @@ export function gem(g: Game, kind: GemKind, x: number, y: number) {
 }
 
 export function moveGems(g: Game, dt: number) {
-  const tx = g.x, ty = g.py - 9, reach = LOOT.gemPull * (1 + SHELTER.perkMagnet * g.perk('magnet'));
+  const tx = g.x, ty = g.py - 9, reach = LOOT.gemPull * (1 + SHELTER.magnet * g.perk('magnet'));
   g.gems = g.gems.filter(c => {
     c.age += dt;
     const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
@@ -76,7 +76,7 @@ export function moveGems(g: Game, dt: number) {
     if (d <= way + 5) {
       if (c.kind === 'red') {
         g.red += c.n;
-        g.xp += c.n;
+        g.xp += c.n * (1 + SHELTER.xp * g.perk('xp'));
       }
       else {
         g.bag[c.kind] += c.n;

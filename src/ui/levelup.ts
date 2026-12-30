@@ -33,6 +33,14 @@ function card(box: HTMLElement, i: number, icon: string, name: string, effect: s
   box.append(b);
 }
 
+$('l-roll').onclick = () => {
+  if (tooSoon() || !game.rerollChoice())
+    return;
+  openLevel();
+  sound.roll();
+  buzz(25);
+};
+
 export function openLevel(): void {
   const c = game.choice, box = $('l-cards');
   if (!c)
@@ -68,6 +76,9 @@ export function openLevel(): void {
       card(box, i, spr.icons[a.id]!, k.name, `${w.name}: ${k.effect}`, a.perk ? `${upsOf(a)} von ${LEVELS.upMax}` : 'Perk' + pips(a, true));
     });
   }
+  const roll = $('l-roll');
+  roll.hidden = !game.rerolls || (c.kind !== 'weapon' && c.kind !== 'power');
+  roll.querySelector('span')!.textContent = `Neu würfeln (${game.rerolls})`;
   if (c.kind === 'perk' || c.kind === 'evolve')
     sound.rage();
   else

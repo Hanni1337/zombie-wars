@@ -17,7 +17,7 @@ import { available, openGate, openShop, take } from '../src/game/shop.ts';
 import { spawn } from '../src/game/waves.ts';
 import { newArm } from '../src/game/weapons.ts';
 import type { WeaponId } from '../src/game/weapons.ts';
-import { play, seeded } from './bot.ts';
+import { play, seeded, strong } from './bot.ts';
 
 const STEP = 1 / 60;
 const start = (who = 'guard', perks = {}, seed = 1) => new Game(400, perks, who, seeded(seed));
@@ -79,7 +79,7 @@ test('Ein Zombie, der daneben ankommt, kann nicht mehr von der Seite beißen', (
 });
 
 test('Vor dem Boss stehen drei Wellen, danach öffnet der Laden mit vier Angeboten', () => {
-  const g = start('guard', { damage: 5, rate: 5 });
+  const g = strong(start());
   let offers = 0;
   for (let i = 0; i < 60 * 200 && !offers; i++) {
     g.invuln = 1;
@@ -125,7 +125,7 @@ test('Ungesicherte Münzen: Beim Scheitern bleibt von jeder Sorte die Hälfte, e
 });
 
 test('Kristallzombie: kommt in jeder zweiten Welle, steht still und verschwindet wieder', () => {
-  const g = start('guard', { damage: 8, rate: 7 }), waves = new Set<number>();
+  const g = strong(start()), waves = new Set<number>();
   run(g, 90, () => {
     if (g.events.some(e => e.t === 'crystal')) waves.add(g.wave);
   });

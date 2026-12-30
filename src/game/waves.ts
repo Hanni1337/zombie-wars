@@ -2,6 +2,7 @@
 import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { FLIGHT } from '../config/flight.ts';
 import { WAVES } from '../config/waves.ts';
+import { SHELTER } from '../config/shelter.ts';
 import { ZOMBIES } from '../config/zombies.ts';
 import { BOSSES } from '../config/bosses.ts';
 import { LOOT } from '../config/loot.ts';
@@ -75,6 +76,11 @@ export function direct(g: Game, dt: number) {
         g.elites--;
         spawn(g, 'elite');
       }
+      if (g.left <= g.hoard) {
+        g.hoard = -1;
+        spawn(g, 'treasure');
+        g.events.push({ t: 'treasure' });
+      }
       // Vor den Toren etwas Luft lassen, damit man in Ruhe wählen kann.
       g.spawnIn = pack / (flow(g) * (1 + g.extra)) * (g.gate ? 1.4 : 1);
     }
@@ -124,6 +130,8 @@ function nextWave(g: Game) {
 export function startWave(g: Game) {
   g.left = g.whole = Math.round(waveSize(g.wave) * (1 + g.extra));
   g.elites = elitesIn(g.wave);
+  // Mit Glück ist einer mit einer Schatzkiste dabei, irgendwo mitten in der Welle.
+  g.hoard = g.perk('treasure') && g.rnd() < SHELTER.treasure * g.perk('treasure') ? g.whole * (0.3 + g.rnd() * 0.4) : -1;
   g.lull = 1.2;
   g.spawnIn = 0.6;
   if (g.wave % ZOMBIES.crystalEvery === 0 && !g.crystal)
@@ -169,9 +177,10 @@ const BODY = {
   runner: [5, 15, ZOMBIES.runnerSpeed],
   carrier: [6.5, 19, ZOMBIES.walkerSpeed],
   elite: [9, 27, ZOMBIES.eliteSpeed],
+  treasure: [7.5, 22, ZOMBIES.treasureSpeed],
 } as const;
 
-export function spawn(g: Game, kind: 'walker' | 'runner' | 'carrier' | 'elite', x = ROAD_L + 10 + g.rnd() * (ROAD_R - ROAD_L - 20), row = 0) {
+export function spawn(g: Game, kind: 'walker' | 'runner' | 'carrier' | 'elite' | 'treasure', x = ROAD_L + 10 + g.rnd() * (ROAD_R - ROAD_L - 20), row = 0) {
   const w = Math.max(0, g.wave - 1), [L, R] = bounds(g, g.horizon);
   const base = kind === 'runner' ? ZOMBIES.runnerHp : ZOMBIES.walkerHp;
   let hp = Math.round(base * toughness(g) * (1 + g.extra));
@@ -179,11 +188,13 @@ export function spawn(g: Game, kind: 'walker' | 'runner' | 'carrier' | 'elite', 
     hp = hp * ZOMBIES.carrierHp + ZOMBIES.carrierExtra;
   if (kind === 'elite')
     hp *= ZOMBIES.eliteHp;
+  if (kind === 'treasure')
+    hp *= ZOMBIES.treasureHp;
   const [half, tall, pace] = BODY[kind];
   g.enemies.push({
     kind, hp, max: hp, half, tall,
     x: clamp(x, L + 7, R - 7), y: g.horizon + 4 - row * 10 - g.rnd() * 8,
     speed: pace * (1 + w * WAVES.speedGrow) * (0.88 + g.rnd() * 0.24),
-    look: kind === 'carrier' ? 0 : Math.floor(g.rnd() * (kind === 'elite' ? 2 : 4)), phase: g.rnd() * 6, flash: 0, push: 0, shove: 0, past: false,
+    look: kind === 'carrier' || kind === 'treasure' ? 0 : Math.floor(g.rnd() * (kind === 'elite' ? 2 : 4)), phase: g.rnd() * 6, flash: 0, push: 0, shove: 0, past: false,
   });
 }

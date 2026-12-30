@@ -2,6 +2,7 @@
 import { WORLD_W } from '../config/world.ts';
 import { bounds, obstruct } from './course.ts';
 import { PLAYER } from '../config/player.ts';
+import { SHELTER } from '../config/shelter.ts';
 import { WEAPONS } from '../config/weapons.ts';
 import { ZOMBIES } from '../config/zombies.ts';
 import { bossDown, bossLoot, moveBoss } from './bosses.ts';
@@ -9,6 +10,7 @@ import { clamp } from './math.ts';
 import { moveCrystal, crystalPay } from './crystal.ts';
 import { bite } from './life.ts';
 import { drop, loot } from './loot.ts';
+import { afterKill, critical } from './gifts.ts';
 import { lured } from './newarms.ts';
 import { chargeUp } from './special.ts';
 import { spreadFire } from './weapons.ts';
@@ -101,7 +103,8 @@ export function moveEnemies(g: Game, dt: number) {
 export function hurtEnemy(g: Game, e: Enemy, amount: number, x: number, y: number, quiet = false) {
   if (e.hp <= 0)
     return;
-  e.hp -= amount * ((e.melt ?? 0) > 0 ? 1 + WEAPONS.acid.melt : 1);
+  const crit = !quiet && critical(g);
+  e.hp -= amount * (crit ? SHELTER.critTimes : 1) * ((e.melt ?? 0) > 0 ? 1 + WEAPONS.acid.melt : 1);
   if (!quiet) {
     e.flash = 0.09;
     if (e.kind !== 'boss')
@@ -112,6 +115,8 @@ export function hurtEnemy(g: Game, e: Enemy, amount: number, x: number, y: numbe
     crystalPay(g, e);
   if (e.hp > 0)
     return;
+  if (crit && e.kind !== 'boss' && e.kind !== 'crystal')
+    g.events.push({ t: 'burst', x: e.x, y: e.y, kind: e.kind });
   const points = ZOMBIES.points[e.kind] * (e.kind === 'boss' ? g.bossCount : 1);
   g.score += points;
   g.kills++;
@@ -129,4 +134,5 @@ export function hurtEnemy(g: Game, e: Enemy, amount: number, x: number, y: numbe
     g.crystal = null;
   if (e === g.boss)
     bossDown(g, points);
+  afterKill(g, e);
 }

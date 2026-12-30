@@ -4,7 +4,7 @@ import type { BlockKind } from '../config/course.ts';
 import type { Purse } from './purse.ts';
 import type { WeaponId } from './weapons.ts';
 
-export type EnemyKind = 'walker' | 'runner' | 'elite' | 'carrier' | 'crystal' | 'boss';
+export type EnemyKind = 'walker' | 'runner' | 'elite' | 'treasure' | 'carrier' | 'crystal' | 'boss';
 export type GemKind = 'red' | Coin; // rote gelten für die Runde, Münzen nimmt man mit nach Hause
 
 export interface Enemy {
@@ -121,20 +121,20 @@ export type GameEvent =
   | { t: 'hit'; x: number; y: number; boss: boolean }
   | { t: 'blast'; x: number; y: number; r: number }
   | { t: 'kill'; x: number; y: number; kind: EnemyKind; look: number; points: number }
-  | { t: 'hurt'; x: number; y: number }
+  | { t: 'hurt' | 'shield' | 'revive'; x: number; y: number } // gebissen, Aura fängt den Biss ab, wieder aufgestanden
   // Ablauf der Runde
   | { t: 'wave' | 'warn' | 'boss' | 'crystal' | 'level'; n: number }
   | { t: 'crossing'; side: -1 | 1; more: number } // Kreuzung voraus, side ist der schwerere Weg
   | { t: 'turn'; side: -1 | 1; more: number } // abgebogen, more ist 0 auf dem leichteren Weg
   | { t: 'sprint'; last: boolean } // die Horde legt zu
   | { t: 'steps'; near: number }
-  | { t: 'burst'; x: number; y: number; kind: Enemy['kind'] } // ein Verfolger explodiert
+  | { t: 'burst'; x: number; y: number; kind: Enemy['kind'] } // ein Zombie zerplatzt
   | { t: 'chop'; side: number; turn: number } // Hieb mit dem Buschmesser, turn: -1 links, 0 vorn, 1 rechts
   | { t: 'held' | 'flight' | 'caught' | 'escaped' | 'thrown' }
   | { t: 'chip'; kind: BlockKind; x: number; y: number }
   | { t: 'smash'; kind: BlockKind; x: number; y: number; half: number; deep: number }
   | { t: 'boom'; x: number; y: number; r: number }
-  | { t: 'carrier' | 'gate' | 'shop' | 'levelheal' | 'over' }
+  | { t: 'carrier' | 'gate' | 'shop' | 'levelheal' | 'treasure' | 'over' }
   // Beute
   | { t: 'drop'; x: number; y: number }
   | { t: 'pickup'; id: string; x: number; y: number }

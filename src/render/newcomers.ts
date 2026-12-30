@@ -31,6 +31,17 @@ export function elite(i: number) {
   })), [[-2, 26], [3, 26]], '#ff9a3a');
 }
 
+// Schatzzombie: schleppt eine Truhe voller Kristalle auf dem Bauch.
+export const treasure = () => look(FRAMES.map(f => sprite(22, 24, (p: Pen) => {
+  const a = [0, 1, 0, -1][f]!, y = f % 2, skin = '#9fa57f';
+  p.r(6, 17, 4, 6 - Math.max(0, a) * 2, '#3b3a36').r(12, 17, 4, 6 - Math.max(0, -a) * 2, '#3b3a36').r(5, 22 - Math.max(0, a) * 2, 5, 1, '#1a1a1c').r(12, 22 - Math.max(0, -a) * 2, 5, 1, '#1a1a1c');
+  p.r(5, 9 + y, 12, 9, '#5a4668').r(7, 1 + y, 8, 8, skin).r(6, 3 + y, 10, 4, skin).r(6, 0 + y, 10, 2, '#e2b45c').r(7, -1 + y, 2, 1, '#e2b45c').r(13, -1 + y, 2, 1, '#e2b45c');
+  p.r(8, 4 + y, 2, 2, '#1c1d1a').r(12, 4 + y, 2, 2, '#1c1d1a').r(8, 7 + y, 6, 1, '#2a0b0d');
+  p.r(3, 11 + y, 16, 7, '#8a5a2c').r(3, 11 + y, 16, 2, '#b97a3a').r(9, 12 + y, 4, 4, '#ffd58a').r(3, 14 + y, 16, 1, '#5b3a1c');
+  for (const [x, c] of [[4, '#ff2f55'], [7, '#ff93a4'], [11, '#ff2f55'], [15, '#ff93a4']] as const) p.r(x, 9 + y, 3, 2, c);
+  p.r(1, 11 + y, 3, 5, skin).r(18, 11 + y, 3, 5, skin);
+})), [[-2, 19], [3, 19]], '#ffd58a');
+
 // ---- Figuren, von hinten. bare: ohne Waffe in der Hand, für die Flucht ----
 // Mechanikerin: rotes Kopftuch, Zopf, Latzhose, Schraubenschlüssel am Gürtel
 export function mechanic(bare = false): HTMLCanvasElement[] {

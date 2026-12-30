@@ -5,7 +5,7 @@ import { WEAPONS } from './weapons.ts';
 
 export const LOOT = {
   // ---- Kristalle ----
-  gemRed: { walker: 0.6, runner: 0.8, carrier: 1, elite: 5 }, // so viele rote Kristalle, unter 1 ist es die Chance auf einen
+  gemRed: { walker: 0.6, runner: 0.8, carrier: 1, elite: 5, treasure: 35 }, // so viele rote Kristalle, unter 1 ist es die Chance auf einen
   gemPull: 25, // so nah muss die Figur vorbeilaufen, damit ein Kristall zu ihr fliegt
   gemMax: 170, // liegen mehr herum, werden neue auf die letzten draufgelegt
 

@@ -7,7 +7,7 @@ import { enemy, eyes, afflicted, crystalBars, blink } from './figures.ts';
 import { splash, splashDown, pool, moveBits, bits, flames, arsenal, bullets, muzzleFlash, rings, number, SLASH } from './effects.ts';
 import { gems, crates, gatePosts, gateGlow } from './loot.ts';
 import { active } from '../game/special.ts';
-import { DIVE, blessing, gear, puddle, tumble } from './gear.ts';
+import { DIVE, auras, blessing, gear, puddle, tumble } from './gear.ts';
 import { lights } from './lights.ts';
 import type { Art } from './art.ts';
 import type { Coin } from '../config/coins.ts';
@@ -35,7 +35,7 @@ interface Trail { x: number; y: number; x1: number; y1: number; life: number }
 interface Bolt { pts: [number, number][]; life: number; zig: number; cols: [string, string] }
 
 // Farben der Ringe: außen beginnend, dann verblassend
-const COLD: [string, string] = ['#d6fff4', '#4fc4b0'], GREEN: [string, string] = ['#ccff9e', '#4be03c'];
+const COLD: [string, string] = ['#d6fff4', '#4fc4b0'], GOLD: [string, string] = ['#fffbe8', '#ffd58a'], GREEN: [string, string] = ['#ccff9e', '#4be03c'];
 
 export class Renderer {
     view: HTMLCanvasElement;
@@ -117,6 +117,12 @@ export class Renderer {
     // ---- Ereignisse ----
     react(e: GameEvent) {
         const R = Math.random;
+        if (e.t === 'shield')
+            this.rings.push({ x: e.x, y: e.y - 10, r: 70, life: 0.22, tint: GOLD }, { x: e.x, y: e.y - 10, r: 38, life: 0.22, tint: GOLD });
+        if (e.t === 'revive') {
+            this.cast = { who: 'nun', life: 0.7 };
+            this.kick(6);
+        }
         if (e.t === 'special')
             this.cast = { who: e.who, life: 0.7 };
         if (e.t === 'dive')
@@ -342,6 +348,7 @@ export class Renderer {
             crystalBars(this, game.crystal);
         afflicted(this, list);
         arsenal(this, game, py, dt);
+        auras(this, game, py);
         gear(this, game, py, dt);
         blessing(this, game, py, dt);
         bullets(this, game);

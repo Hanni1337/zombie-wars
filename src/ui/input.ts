@@ -49,7 +49,7 @@ for (const n of ['pointerup', 'pointercancel'] as const)
   });
 stage.addEventListener('contextmenu', e => e.preventDefault());
 stage.addEventListener('touchmove', e => {
-  if (!inside(e, '.wares, .cards, #heroes, #ranks'))
+  if (!inside(e, '.wares, .cards, #b-detail, #heroes, #ranks'))
     e.preventDefault();
 }, { passive: false });
 

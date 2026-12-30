@@ -33,7 +33,7 @@ export function splashDown(scene: Renderer, x: number, y: number, kind: 'flask' 
 
 export function pool(scene: Renderer, x: number, y: number, r: number, kind: EnemyKind) {
   const X = x + scene.ox, R = Math.random, blobs = Array.from({ length: 7 }, (): [number, number, number] => [(R() - 0.5) * r * 1.9, (R() - 0.5) * r * 0.9, r * (0.2 + R() * 0.35)]);
-  const bones = Array.from({ length: kind === 'boss' ? 14 : kind === 'elite' ? 8 : 4 }, (): [number, number, boolean] => [(R() - 0.5) * r * 1.6, (R() - 0.5) * r * 0.8, R() < 0.5]);
+  const bones = Array.from({ length: kind === 'boss' ? 14 : kind === 'elite' || kind === 'treasure' ? 8 : 4 }, (): [number, number, boolean] => [(R() - 0.5) * r * 1.6, (R() - 0.5) * r * 0.8, R() < 0.5]);
   scene.stain(y, (p: Pen, d: number) => {
     p.e(X, y + d, r, r * 0.5, '#5a0d14');
     for (const [bx, by, br] of blobs)

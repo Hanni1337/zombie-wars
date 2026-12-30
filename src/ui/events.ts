@@ -51,6 +51,18 @@ export function handle(e: GameEvent): void {
       sound.rage();
       toast('Blutrausch', '', true, 900);
       break;
+    case 'shield':
+      sound.shield();
+      buzz(40);
+      break;
+    case 'revive':
+      sound.special('nun');
+      toast('Auferstanden', 'Das klappt nur einmal pro Runde', false, 2200);
+      buzz([80, 60, 200]);
+      break;
+    case 'treasure':
+      hint('treasure', 'Schatzzombie', 'Schieß ihn ab, bevor er vorbei ist');
+      break;
     case 'special':
       sound.special(e.who);
       toast(ABILITIES[e.who]!.name, '', false, 900);
