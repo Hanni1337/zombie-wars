@@ -1,20 +1,21 @@
 // Upgrades für diese Runde: Laden nach dem Boss und Tore.
 import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { LOOT, UPGRADES } from '../config/loot.ts';
+import { PLAYER } from '../config/player.ts';
 import { SHELTER } from '../config/shelter.ts';
 import { clamp } from './math.ts';
 import type { Game } from './game.ts';
 
 // Upgrades, die es gerade zu holen gibt
 export function available(g: Game) {
-  return UPGRADES.filter(u => u.id !== 'bounty' && g.level(u.id) < u.max && !(u.id === 'heal' && g.hearts >= g.maxHearts));
+  return UPGRADES.filter(u => u.id !== 'bounty' && g.level(u.id) < u.max && !(u.id === 'heal' && g.life >= g.maxLife));
 }
 
 export function openShop(g: Game) {
   const pool = available(g), offers: string[] = [];
   // Wer verletzt ist, findet immer einen Verband.
   const heal = pool.findIndex(u => u.id === 'heal');
-  if (heal >= 0 && g.hearts < g.baseHearts)
+  if (heal >= 0 && g.life < g.maxLife * 0.7)
     offers.push(pool.splice(heal, 1)[0]!.id);
   while (offers.length < LOOT.shopOffers && pool.length)
     offers.push(pool.splice(Math.floor(g.rnd() * pool.length), 1)[0]!.id);
@@ -79,7 +80,7 @@ export function moveGate(g: Game, dt: number) {
 
 export function take(g: Game, id: string) {
   if (id === 'heal')
-    g.hearts = Math.min(g.maxHearts, g.hearts + 1);
+    g.heal(g.maxLife * PLAYER.bandage);
   else if (id === 'bounty')
     g.score += LOOT.bounty;
   else

@@ -10,7 +10,7 @@ import { LOOT, UPGRADES } from '../src/config/loot.ts';
 import { Game, rescued } from '../src/game/game.ts';
 import { spawnBoss } from '../src/game/bosses.ts';
 import { spawnCrystal } from '../src/game/crystal.ts';
-import { bite } from '../src/game/enemies.ts';
+import { bite } from '../src/game/life.ts';
 import { xpFor } from '../src/game/levels.ts';
 import { available, openGate } from '../src/game/shop.ts';
 import { spawn } from '../src/game/waves.ts';
@@ -52,9 +52,10 @@ for (const c of CHARACTERS)
       }
   });
 
-test('Wer dreimal gebissen wird, scheitert', () => {
+test('Jeder Biss kostet Leben, ohne Leben ist Schluss', () => {
   const g = start();
-  for (let i = 0; i < PLAYER.hearts; i++) {
+  for (let i = 0; i < Math.ceil(PLAYER.life / ZOMBIES.bite.walker); i++) {
+    assert.equal(g.life, PLAYER.life - i * ZOMBIES.bite.walker);
     assert.equal(g.over, false);
     spawn(g, 'walker');
     bite(g, g.enemies.at(-1)!);
@@ -73,7 +74,7 @@ test('Ein Zombie, der daneben ankommt, kann nicht mehr von der Seite beißen', (
     g.target = 45;
     g.step(STEP);
   }
-  assert.equal(g.hearts, PLAYER.hearts);
+  assert.equal(g.life, PLAYER.life);
 });
 
 test('Vor dem Boss stehen drei Wellen, danach öffnet der Laden mit vier Angeboten', () => {
@@ -167,7 +168,7 @@ test('Vier Power-ups auf einer Waffe schalten einen von zwei Perks frei', () => 
 test('Laden, Kisten und Tore bieten nichts an, das schon voll ausgebaut ist', () => {
   const g = start();
   for (const u of UPGRADES) g.levels[u.id] = u.max;
-  g.hearts = g.maxHearts;
+  g.life = g.maxLife;
   assert.ok(available(g).every(u => u.max === Infinity && u.id !== 'heal'));
   openGate(g);
   assert.equal(g.gate!.options.length, 3);
@@ -178,7 +179,7 @@ test('Speichern und Laden: Die Runde geht mit demselben Stand am Anfang der Well
   run(g, 45);
   const again = start('guard');
   again.load(JSON.parse(JSON.stringify(g.save())));
-  for (const key of ['score', 'kills', 'red', 'green', 'safe', 'xp', 'rank', 'hearts', 'levels'] as const) assert.deepEqual(again[key], g[key], key);
+  for (const key of ['score', 'kills', 'red', 'green', 'safe', 'xp', 'rank', 'life', 'levels'] as const) assert.deepEqual(again[key], g[key], key);
   assert.equal(again.character.id, 'berserker');
   assert.deepEqual(again.arms, g.arms);
   assert.equal(again.wave, g.wave - 1);

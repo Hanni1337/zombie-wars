@@ -1,4 +1,5 @@
 // Alles, was auf der Straße liegt oder nach dem Boss verkauft wird: Kristalle, Kisten, Tore und Laden.
+import { PLAYER } from './player.ts';
 import { percent } from './text.ts';
 import { WEAPONS } from './weapons.ts';
 
@@ -46,6 +47,6 @@ export const UPGRADES: Upgrade[] = [
   { id: 'spread', name: 'Streuung', effect: '+2 schräg', price: 130, max: 2, with: { axe: `${percent(WEAPONS.axe.wider)} breiterer Hieb` } },
   { id: 'pierce', name: 'Durchschlag', effect: '+1 Zombie', price: 110, max: 3, with: { axe: 'Stößt Zombies weiter zurück' } },
   { id: 'blast', name: 'Splitter', effect: 'Explodiert', price: 130, max: 3 },
-  { id: 'heal', name: 'Verband', effect: '+1 Herz', price: 90, max: Infinity },
+  { id: 'heal', name: 'Verband', effect: `Heilt ${percent(PLAYER.bandage)}`, price: 90, max: Infinity },
   { id: 'bounty', name: 'Kopfgeld', effect: `+${LOOT.bounty} Punkte`, price: 0, max: Infinity },
 ];

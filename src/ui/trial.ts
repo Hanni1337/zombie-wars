@@ -12,5 +12,5 @@ export function tryFrom(wave: number): void {
 
 export function protect(g: Game): void {
   if (trialWave)
-    g.hearts = g.maxHearts;
+    g.life = g.maxLife;
 }

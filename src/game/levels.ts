@@ -1,4 +1,5 @@
 // Erfahrung, Level und die Auswahl dazwischen: neue Waffe, Power-up oder Perk.
+import { PLAYER } from '../config/player.ts';
 import { LEVELS, WEAPONS } from '../config/weapons.ts';
 import { newArm, upsOf } from './weapons.ts';
 import type { GameEvent } from './types.ts';
@@ -15,8 +16,8 @@ interface Host {
   choice: Choice | null;
   xp: number;
   rank: number;
-  hearts: number;
-  maxHearts: number;
+  maxLife: number;
+  heal(amount: number): void;
   invuln: number;
   arms: Arm[];
   events: GameEvent[];
@@ -54,8 +55,8 @@ export function levelUp(g: Host): void {
       const options = cards(g);
       if (options.length) g.choice = { kind: 'power', options };
       else {
-        // Alles ausgebaut: ein Herz
-        g.hearts = Math.min(g.maxHearts, g.hearts + 1);
+        // Alles ausgebaut: ein Verband
+        g.heal(g.maxLife * PLAYER.bandage);
         g.events.push({ t: 'levelheal' });
       }
     }

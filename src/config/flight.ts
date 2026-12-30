@@ -32,7 +32,8 @@ export const FLIGHT = {
   sprintLast: 0.84, // Anteil des Wegs, bei dem der letzte Sprint beginnt
   sprintTime: 2.8, // Sekunden
   sprintSpeed: 17, // so viel schneller ist sie dabei
-  bite: 75, // so weit wirft sie ein Biss zurück
+  hurt: 35, // so viel Leben kostet es, wenn sie einen erwischt ...
+  bite: 75, // ... so weit wirft sie das zurück
   barrel: 42, // ... und eine Explosion in ihrer Nähe
 
   // ---- Kamera und Finale ----

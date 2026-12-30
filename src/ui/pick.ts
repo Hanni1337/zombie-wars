@@ -1,8 +1,9 @@
 // Figur wählen, vor jeder Runde.
-import { CHARACTERS, PLAYER } from '../config/player.ts';
+import { CHARACTERS } from '../config/player.ts';
 import { WEAPONS } from '../config/weapons.ts';
+import { Game } from '../game/game.ts';
 import type { Screen } from './app.ts';
-import { $, show, spr, state } from './app.ts';
+import { $, render, show, spr, state } from './app.ts';
 import { titleScreen } from './screens.ts';
 import { persist, store } from './storage.ts';
 
@@ -17,9 +18,10 @@ export function openPick(): void {
     b.className = 'hero';
     b.dataset.id = c.id;
     b.setAttribute('role', 'radio');
-    b.innerHTML = `<img alt="" src="${spr.portraits[c.id]}"><span><b></b><small class="gun"><img alt="" src="${spr.icons[c.weapon]}"><span></span></small><small></small><span class="hp">${`<img alt="" src="${spr.heart}">`.repeat(PLAYER.hearts + c.hearts + (store.perks.heart ?? 0))}</span></span>`;
+    b.innerHTML = `<img alt="" src="${spr.portraits[c.id]}"><span><b></b><small class="gun"><img alt="" src="${spr.icons[c.weapon]}"><span></span></small><small></small><span class="hp"><img alt="" src="${spr.heart}"><span></span></span></span>`;
     b.querySelector('b')!.textContent = c.name;
     b.querySelector('.gun span')!.textContent = w.name;
+    b.querySelector('.hp span')!.textContent = `${new Game(render.H, store.perks, c.id).maxLife} Leben`;
     b.querySelectorAll('small')[1]!.textContent = c.text;
     b.onclick = () => { store.who = c.id; persist(); mark(); };
     box.append(b);

@@ -1,4 +1,4 @@
-// Anzeige während der Runde: Punkte, Herzen, Kristalle, Tore und kurze Meldungen.
+// Anzeige während der Runde: Punkte, Leben, Kristalle, Tore und kurze Meldungen.
 import { ROAD_L, ROAD_R } from '../config/world.ts';
 import { BOSS_NAMES } from '../config/bosses.ts';
 import { LEVELS } from '../config/weapons.ts';
@@ -15,7 +15,7 @@ const gateEls = [0, 1, 2].map(() => {
   $('gates').append(d);
   return d;
 });
-const fresh = () => ({ score: -1, hearts: -1, gate: '-', wave: -1, bar: -1, rank: -1, arms: '', boss: -2, red: -1, safe: -1, risk: -1 });
+const fresh = () => ({ score: -1, life: -1, gate: '-', wave: -1, bar: -1, rank: -1, arms: '', boss: -2, red: -1, safe: -1, risk: -1 });
 export let shown = fresh(); // was gerade dasteht. Nur was sich ändert, wird neu geschrieben.
 export const resetHud = (): void => { shown = fresh(); };
 
@@ -42,10 +42,13 @@ export function hud(): void {
     shown.wave = game.wave;
     $('wave').textContent = 'Welle ' + Math.max(1, game.wave);
   }
-  if (shown.hearts !== game.hearts) {
-    shown.hearts = game.hearts;
-    $('hearts').innerHTML = Array.from({ length: Math.max(game.baseHearts, game.hearts) }, (_, i) => `<img alt="" src="${i < game.hearts ? spr.heart : spr.heartOff}">`).join('');
-    $('hearts').setAttribute('aria-label', `${game.hearts} Herzen`);
+  const life = Math.ceil(game.life), full = Math.round(game.maxLife);
+  if (shown.life !== life) {
+    shown.life = life;
+    $('lifefill').style.width = life / full * 100 + '%';
+    $('lifenum').textContent = String(life);
+    $('life').classList.toggle('low', life < full * 0.3);
+    $('life').setAttribute('aria-label', `${life} von ${full} Leben`);
   }
   if (shown.rank !== game.rank) {
     shown.rank = game.rank;

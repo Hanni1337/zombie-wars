@@ -8,6 +8,7 @@ export const ZOMBIES = {
   carrierExtra: 20, // ... plus dieser feste Zuschlag
   dodge: 60, // auf den letzten Pixeln vor dir laufen Zombies nur noch geradeaus
   pull: 0.2, // wie stark die Horde in deine Richtung zieht
+  bite: { walker: 35, runner: 30, carrier: 35, crystal: 0, boss: 50 }, // so viel Leben kostet ein Biss
   points: { walker: 10, runner: 30, carrier: 50, crystal: 200, boss: 500 },
 
   // ---- Kristallzombie: steht still am Straßenrand und gibt grüne Kristalle, solange man auf ihn hält ----

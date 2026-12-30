@@ -17,6 +17,7 @@ import { bounds, moveRoad, sidestep, sweep } from './course.ts';
 import { aimAside, chop, cutting, moveFlight } from './flight.ts';
 import type { Block, Segment } from './course.ts';
 import type { Flight } from './flight.ts';
+import { heal } from './life.ts';
 import { moveItems, moveGems } from './loot.ts';
 import { price, canBuy, buy, slotAt, moveGate } from './shop.ts';
 import { fireArms, moveArms, newArm } from './weapons.ts';
@@ -33,7 +34,7 @@ export class Game {
     h: number;
     x = WORLD_W / 2;
     target = WORLD_W / 2;
-    hearts = PLAYER.hearts;
+    life = PLAYER.life;
     invuln = 0;
     score = 0;
     kills = 0;
@@ -105,14 +106,14 @@ export class Game {
         this.perks = perks;
         this.rnd = rnd;
         this.enlist(who);
-        this.hearts = Math.min(this.maxHearts, this.baseHearts + this.perk('heart'));
+        this.life = this.maxLife;
     }
     enlist(who: string) {
         this.character = CHARACTERS.find(c => c.id === who) ?? CHARACTERS[0]!;
         this.arms = [newArm(this.character.weapon)];
     }
-    get baseHearts() { return PLAYER.hearts + this.character.hearts; }
-    get maxHearts() { return PLAYER.maxHearts + this.character.hearts; }
+    get maxLife() { return PLAYER.life + this.character.life + SHELTER.perkLife * this.perk('heart'); }
+    heal(amount: number) { heal(this, amount); }
     get xpProgress() { return clamp(this.xp / xpFor(this.rank), 0, 1); }
     choose(i: number) { choose(this, i); }
     perk(id: string) { return this.perks[id] ?? 0; }
@@ -133,8 +134,8 @@ export class Game {
     get risk() { return this.green - this.safe; }
     get kept() { return this.safe + rescued(this.risk); }
     save() {
-        const { flights, nextFlight, bridged, told, score, kills, wave, bossCount, hearts, levels, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra } = this;
-        return { flights, nextFlight, bridged, told, score, kills, wave, bossCount, hearts, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
+        const { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra } = this;
+        return { flights, nextFlight, bridged, told, score, kills, wave, bossCount, life, levels: { ...levels }, gateCount, dropCount, nextDrop, lastDrop, red, green, safe, crystalCount, owed, xp, rank, choice, crossings, nextCrossing, extra, who: this.character.id, arms: this.arms.map(a => ({ ...a })), shopIn: this.shop ? 0.5 : this.shopIn };
     }
     load(s: ReturnType<Game['save']> & { nextGate?: number; lastGate?: number }) {
         const { nextGate, lastGate, who, ...rest } = s;

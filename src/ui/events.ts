@@ -1,5 +1,6 @@
 // Übersetzt Ereignisse aus der Spiellogik in Ton, Meldungen und Menüs. Das Bild dazu macht render.react.
 import { BOSS_NAMES } from '../config/bosses.ts';
+import { PLAYER } from '../config/player.ts';
 import { percent } from '../config/text.ts';
 import type { GameEvent } from '../game/types.ts';
 import { lookAt } from '../game/scenery.ts';
@@ -41,7 +42,7 @@ export function handle(e: GameEvent): void {
       break;
     case 'levelheal':
       sound.upgrade();
-      toast('Level ' + game.rank, '+1 Herz', false, 1100);
+      toast('Level ' + game.rank, `Heilt ${percent(PLAYER.bandage)}`, false, 1100);
       break;
     case 'hit':
       sound.hit();

@@ -6,6 +6,7 @@ import { ZOMBIES } from '../config/zombies.ts';
 import { bossDown, bossLoot, moveBoss } from './bosses.ts';
 import { clamp } from './math.ts';
 import { moveCrystal, crystalPay } from './crystal.ts';
+import { bite } from './life.ts';
 import { drop, loot } from './loot.ts';
 import { spreadFire } from './weapons.ts';
 import type { Game } from './game.ts';
@@ -118,22 +119,4 @@ export function hurtEnemy(g: Game, e: Enemy, amount: number, x: number, y: numbe
     g.crystal = null;
   if (e === g.boss)
     bossDown(g, points);
-}
-
-export function bite(g: Game, e: Enemy) {
-  g.hearts--;
-  g.invuln = PLAYER.invuln;
-  g.events.push({ t: 'hurt', x: g.x, y: g.py });
-  if (e.kind === 'boss')
-    e.push = 210;
-  else
-    e.hp = 0;
-  // Ein bisschen Luft verschaffen: Die vorderen Reihen taumeln zurück.
-  for (const o of g.enemies)
-    if (o.kind !== 'boss' && o !== e && !o.past && g.py - o.y < 90)
-      o.shove = 190;
-  if (g.hearts <= 0) {
-    g.over = true;
-    g.events.push({ t: 'over' });
-  }
 }

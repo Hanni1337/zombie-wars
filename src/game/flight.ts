@@ -7,6 +7,7 @@ import { clamp } from './math.ts';
 import { NOSE, hurtBlock } from './course.ts';
 import type { Block } from './course.ts';
 import { roll } from './math.ts';
+import { lose } from './life.ts';
 import { startWave } from './waves.ts';
 import type { Game } from './game.ts';
 import type { Enemy } from './types.ts';
@@ -181,14 +182,9 @@ export function moveFlight(g: Game, dt: number) {
       }
     if (f.front < g.py + 7 && g.invuln <= 0) {
       f.bites++;
-      g.hearts--;
-      g.invuln = PLAYER.invuln + 0.4;
       f.front = g.py + FLIGHT.bite;
-      g.events.push({ t: 'hurt', x: g.x, y: g.py }, { t: 'caught' });
-      if (g.hearts <= 0) {
-        g.over = true;
-        g.events.push({ t: 'over' });
-      }
+      g.events.push({ t: 'caught' });
+      lose(g, FLIGHT.hurt, PLAYER.invuln + 0.4);
     }
     // Nie ganz abgehängt: Man soll sie immer im Nacken sehen.
     f.front = clamp(f.front, g.py + 6, Math.min(g.h - 34, g.py + FLIGHT.gap));

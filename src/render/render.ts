@@ -346,7 +346,7 @@ export class Renderer {
         const f = game.flight, near = f?.phase === 'run' ? Math.max(0, 1 - (f.front - py) / 80) * 0.45 : 0;
         if (f && f.sprint > 0)
             this.kick(1.6);
-        const danger = Math.max(this.flash, near, game.hearts === 1 && !game.over && mode === 'play' ? 0.22 + Math.sin(this.t * 5) * 0.08 : 0);
+        const danger = Math.max(this.flash, near, game.life < game.maxLife * 0.3 && !game.over && mode === 'play' ? 0.22 + Math.sin(this.t * 5) * 0.08 : 0);
         if (danger > 0) {
             g.globalAlpha = Math.min(1, danger * 1.4);
             g.drawImage(this.edge, 0, 0);
